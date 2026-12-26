@@ -23,7 +23,7 @@ const TOOLS = [
 ];
 const HELP = 'You are building one house in Oslo Simulator, a game set in the real Oslo. Call look first: it has the measures, the rules and, if the person has photos of a real house, step by step how to build it from them. Then make a design, check it with try_design, look closely at the picture and improve it, and save it with save_design when the person is happy or has asked you to finish.';
 const PHOTOS = `To build a real house from photos, use style custom:
-1. Ask for photos if you have none: each side straight on, the corners, the roof if it can be seen, and one known measure, such as the width of the door.
+1. Ask for photos if you have none: each side straight on, the corners, the roof if it can be seen, and one known measure, such as the width of the door. In the game, “Sort my photos” tells the person which side each photo shows; that list is a help, not a fact.
 2. Set w, d, u, v from the outline above, and h and rh so that h + rh is the real height. An L shape or an extension is a block.
 3. Read each photo: count floors and windows, and work out where they are from the known widths. A door is about 2.1 m high, a storey 2.6 to 3 m.
 4. Add parts: blocks first (extensions, porches, bays, dormers, chimneys; a dormer is a block that starts in the roof), then windows and doors, then bands (plinth, corner boards, cornices, window heads), then balconies. side is seen from the street: right is plus u. at is metres from the left end of the side for somebody standing outside. on is 0 for the house, 1 for the first block, and so on. z is metres above the floor.
