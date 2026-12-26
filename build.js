@@ -28,8 +28,8 @@ async function load(){{const v=/^#hus=([0-9a-f]{16})$/.exec(location.hash);if(v)
   const k=new Set();for(const t of[...shown(),...mine.filter(h=>h.shared)])for(const q of tilesOf(t))k.add(q);O.setExtra(all(),[...k]);door();if(on)panel()}
 async function login(who){const v=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join(''),c=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,'0')).join('');LS.set('oslo-home-login',JSON.stringify({verifier:v,id:cur?.id||'new'}));location.href=API+'/login/'+who+'?'+new URLSearchParams({back:location.origin+location.pathname,challenge:c})}
 // the account on the start page: log in at once, and go straight to your own house afterwards
-function door(){const A=$('account');if(!A)return;A.style.display=logins.length||token?'':'none';const l=$('bLogin'),o=$('bLogout'),m=$('loginMsg');l.textContent=!token||!me?'Log in with Google':my?'Go to my house':'Find my house';o.style.display=token&&me?'':'none';m.textContent=O.st.playing?'':told;
-  l.onclick=()=>{if(!token||!me){login(logins.includes('google')?'google':logins[0]);return}resume=my?mine.find(h=>h.shared===my.id)?.id||'new':'new';if(!O.st.ready)$('loginMsg').textContent='The city is loading. You go in by yourself in a moment.'};
+function door(){const A=$('account');if(!A)return;const l=$('bLogin'),o=$('bLogout'),m=$('loginMsg');l.textContent=!token?'Log in with Google':my?'Go to my house':'Find my house';o.style.display=token&&me?'':'none';m.textContent=O?.st.playing?'':told;
+  l.onclick=()=>{if(!token){login(!logins.length||logins.includes('google')?'google':logins[0]);return}resume=my?mine.find(h=>h.shared===my.id)?.id||'new':'new';if(!O?.st.ready)$('loginMsg').textContent='The city is loading. You go in by yourself in a moment.'};
   o.onclick=async()=>{try{await api('POST','/me/out')}catch(e){}token=me=my=null;ai='';told='You are logged out.';LS.set('oslo-home-token',null);door()}}
 const doing=async f=>{if(busy)return;busy=true;told='One moment …';panel();try{told=await f()||''}catch(e){told=e.message}busy=false;if(on)panel()};
 const wire=h=>({...(h.map?{map:h.map}:{}),v:1,id:'x',origin:h.origin,u:h.u,level:h.level,size:h.size,hide:h.hide,near:h.near||[],design:h.design});
@@ -172,6 +172,8 @@ function start(o){O=o;load();const v=$('view');let down=null;$('bBuild').onclick
   // keys belong to the builder while it is open; light, season and view still work
   addEventListener('keydown',e=>{if(!on){if(e.code==='KeyB'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.target?.tagName!=='INPUT'&&free())open();return}const k=e.code;if((e.metaKey||e.ctrlKey)&&k==='KeyZ'&&cur){e.preventDefault();undo()}
     else if(k==='Escape'){if(tool||sel>=0){tool=null;sel=-1;note='';panel()}else close()}else if(sel>=0&&k==='KeyR')turn();else if(sel>=0&&(k==='Delete'||k==='Backspace'))remove();if(!/^Key[TNC]$|^Equal$|^Minus$/.test(k))e.stopImmediatePropagation()},true)}
+// the login does not wait for the city
+door();
 const free=()=>O.st.playing&&!O.st.map&&!O.st.hold&&self.OSLO_RACE?.S.mode==='free';
 return{all,setBase:b=>{base=b},start,open,close,draw,tick(){follow();if(going?.h&&O.st.ready&&!O.st.playing){const h=going.h;going=null;guest(h)}else if(going&&O.st.playing)going=null;if(resume&&O.st.ready){const h=mine.find(q=>q.id===resume);resume=null;if(!O.st.playing){O.hooks.free?.();O.begin()}open();if(on&&h)choose({own:h}).then(()=>{if(me){told='You are logged in.';panel()}})}$('bBuild').style.display=free()?'':'none'},get on(){return on},get still(){return on||!!visiting&&!!O.st.free},get cur(){return cur},get mine(){return mine},_:{guest,standsAt,ask,exif,seenFrom,metres,ground,houseAt,choose,change,clickLot,axes,outlines,lotAt,near,undo,restore,front,tool(k){tool=k;panel()}}};
 })();
