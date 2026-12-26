@@ -20,8 +20,8 @@ const inLot = (h, x, y, m = 0) => { const [u, v] = into(h, x, y); return Math.ab
 const corners = h => { const [a, b] = frame(h), [w, d] = h.size; return [[-w / 2, 0], [w / 2, 0], [w / 2, d], [-w / 2, d]].map(([u, v]) => [h.origin[0] + a * u - b * v, h.origin[1] + b * u + a * v]); };
 export const meet = (g, h) => { const G = corners(g), H = corners(h); for (const q of [g, h]) { const [a, b] = frame(q); for (const [x, y] of [[a, b], [-b, a]]) { const s = P => P.map(p => p[0] * x + p[1] * y), S = s(G), T = s(H); if (Math.max(...S) < Math.min(...T) + .3 || Math.max(...T) < Math.min(...S) + .3) return false; } } return true; };
 // only the fields we know, so nothing else can be stored or passed on
-const clean = h => ({ v: 1, id: 'x', origin: h.origin, u: h.u, level: h.level, size: h.size, hide: h.hide, near: h.near ?? [], design: cleanDesign(h.design) });
-const cleanDesign = d => ({ style: d.style, floors: d.floors, w: d.w, d: d.d, u: d.u, v: d.v, roof: d.roof, top: d.top, wall: d.wall, roofColour: d.roofColour, trim: d.trim, fence: d.fence, yard: d.yard, items: d.items.map(({ k, u, v, a }) => ({ k, u, v, a })) });
+const clean = h => ({ v: 1, id: 'x', origin: h.origin, u: h.u, level: h.level, size: h.size, hide: h.hide, near: h.near ?? [], ...(h.map ? { map: { h: h.map.h, outline: h.map.outline } } : {}), design: cleanDesign(h.design) });
+const cleanDesign = d => ({ style: d.style, floors: d.floors, w: d.w, d: d.d, u: d.u, v: d.v, roof: d.roof, top: d.top, wall: d.wall, roofColour: d.roofColour, trim: d.trim, fence: d.fence, yard: d.yard, ...(d.style === 'custom' ? { h: d.h, rh: d.rh, parts: d.parts.map(p => Object.fromEntries(['t', ...Object.keys(House.PART[p.t])].map(k => [k, p[k]]))) } : {}), items: d.items.map(({ k, u, v, a }) => ({ k, u, v, a })) });
 function sound(h) {
   const bad = House.valid(h && typeof h === 'object' ? { ...h, id: 'x' } : h); if (bad.length) throw new No(400, bad[0]);
   if (h.size.some(v => v > 45) || h.level < -5 || h.level > 600) throw new No(400, 'That lot is not possible');
@@ -86,7 +86,7 @@ export class Homes extends DurableObject {
       return reply(await this.call(req, url.pathname), origin);
     } catch (e) { if (!(e instanceof No)) console.error(e); return reply({ error: e instanceof No ? e.message : 'Something went wrong' }, origin, e.status || 500); }
   }
-  async body(req) { const t = await req.text(); if (t.length > 20000) throw new No(413, 'Too much'); try { const q = JSON.parse(t); if (q && typeof q === 'object') return q; } catch {} throw new No(400, 'Not JSON'); }
+  async body(req) { const t = await req.text(); if (t.length > 80000) throw new No(413, 'Too much'); try { const q = JSON.parse(t); if (q && typeof q === 'object') return q; } catch {} throw new No(400, 'Not JSON'); }
 
   // ---------- logging in: the page makes a secret, and only the page that knows it can fetch the login
   async login(url) {
@@ -109,7 +109,7 @@ export class Homes extends DurableObject {
 
   async call(req, path) {
     const m = req.method + ' ' + path, now = Date.now();
-    if (m === 'GET /homes') return { homes: this.rows('SELECT id,json FROM home WHERE hidden=0').map(r => ({ ...JSON.parse(r.json), id: r.id })), login: Object.keys(LOGIN).filter(k => LOGIN[k].on(this.env)) };
+    if (m === 'GET /homes') return { homes: this.rows('SELECT id,json FROM home WHERE hidden=0').map(r => { const { map, ...h } = JSON.parse(r.json); return { ...h, id: r.id }; }), login: Object.keys(LOGIN).filter(k => LOGIN[k].on(this.env)) };
     if (m === 'POST /login/done') {
       const q = await this.body(req), d = this.rows('DELETE FROM done WHERE code=? RETURNING *', await hash(String(q.code)))[0]; if (!d || await hash(String(q.verifier)) !== d.challenge) throw new No(403, 'That login has run out. Try again');
       const token = secret(); this.sql.exec('INSERT INTO session VALUES(?,?,?)', await hash(token), d.user, now); return { token, home: this.mine(d.user) };

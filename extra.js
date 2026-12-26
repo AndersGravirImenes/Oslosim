@@ -5,7 +5,7 @@ const extraAxes=h=>{const l=Math.hypot(h.u[0],h.u[1]),a=h.u[0]/l,b=h.u[1]/l,s=h.
 // is this ordinary building replaced by one of ours? Coordinates inside the tile
 const replaced=(ring,ox,oy)=>EXTRA.some(h=>(h.hide||[]).some(([x,y])=>inRing(ring,x-ox,y-oy)));
 const lotOf=(h,ox,oy)=>{const X=extraAxes(h);return h.lot.flatMap(([u,v])=>{const p=X.at(u,v);return[p[0]-ox,p[1]-oy]})};
-const MATS={plain:23,stone:30,leaf:29,metal:31,tile:20,slate:21,neon:40,gold:41,pool:42,disco:43};
+const MATS={plain:23,stone:30,leaf:29,metal:31,tile:20,slate:21,glass:24,neon:40,gold:41,pool:42,disco:43};
 
 // a house with `foot` stands on the highest ground under those points; the others say how high they stand themselves
 function drawExtra(h,env){const X=extraAxes(h),z=h.foot&&Math.max(...h.foot.map(([u,v])=>{const p=X.at(u,v);return env.HG(p[0]-env.ox,p[1]-env.oy)}))+.15;drawParts(X,h.foot?z:h.level,h.parts,env)}
