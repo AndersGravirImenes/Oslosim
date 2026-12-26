@@ -100,6 +100,7 @@ body.carded :is(#jobs,#jstrip){display:none!important}
 body.air :is(#pE,#pR,#bView){display:none!important}#card .one{columns:1}
 @media(max-width:700px){body.air #rh{left:14px;transform:none;width:min(246px,calc(100vw - 140px))}}
 /* the house builder */
+#account{align-items:center}#bLogin{background:#fff;color:#16181c;border-color:#fff}#bLogin:hover{background:#e8edf2}#loginMsg{margin:0}
 #guest{position:fixed;z-index:4;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;background:rgba(12,16,22,.92);border-radius:12px;padding:12px 14px;font-weight:700;width:max-content;max-width:calc(100vw - 24px)}#guest span{padding:2px 6px 0}#guest button{border:1px solid rgba(255,255,255,.4);border-radius:7px;min-height:44px;padding:4px 16px 2px;font-weight:900}#guest button:last-child{background:var(--hot);color:#16181c;border-color:var(--hot)}
 #lot{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}#lot polygon{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:9 6}#lot .s{stroke:var(--hot);stroke-width:4;stroke-dasharray:none;fill:rgba(255,210,60,.16)}
 #build{position:fixed;z-index:4;right:0;top:0;bottom:0;width:min(350px,100vw);overflow-y:auto;background:rgba(12,16,22,.93);padding:16px 18px 0;display:none}
@@ -183,6 +184,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
   <p>The real Oslo, with its streets, hills and buildings. Walk, cycle, drive or take the tram wherever you like.</p>
   <form id="nameForm" autocomplete="off"><label for="who">Your name</label><div><input id="who" maxlength="20" placeholder="Type your name to begin" list="names" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><datalist id="names"></datalist><button class="sec" type="submit">OK</button><button class="sec" type="button" id="nameNo">Cancel</button></div><p id="nameMsg" role="alert"></p><p class="note">Shown beside your best results. A new name starts its own results.</p></form>
   <p id="nameIs" style="display:none">Playing as <b id="nameNow"></b><button type="button" id="nameEdit">Change player</button></p>
+  <div class="cta" id="account" style="display:none"><button class="sec" id="bLogin" type="button"></button><button class="sec" id="bLogout" type="button">Log out</button><span class="note" id="loginMsg" role="status"></span></div>
   <div class="cta"><button id="go" disabled><span>Loading the city</span><i></i></button></div>
   <h2 class="gh">Play a game</h2>
   <div class="games">
