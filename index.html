@@ -100,6 +100,7 @@ body.carded :is(#jobs,#jstrip){display:none!important}
 body.air :is(#pE,#pR,#bView){display:none!important}#card .one{columns:1}
 @media(max-width:700px){body.air #rh{left:14px;transform:none;width:min(246px,calc(100vw - 140px))}}
 /* the house builder */
+#guest{position:fixed;z-index:4;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;background:rgba(12,16,22,.92);border-radius:12px;padding:12px 14px;font-weight:700;width:max-content;max-width:calc(100vw - 24px)}#guest span{padding:2px 6px 0}#guest button{border:1px solid rgba(255,255,255,.4);border-radius:7px;min-height:44px;padding:4px 16px 2px;font-weight:900}#guest button:last-child{background:var(--hot);color:#16181c;border-color:var(--hot)}
 #lot{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}#lot polygon{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:9 6}#lot .s{stroke:var(--hot);stroke-width:4;stroke-dasharray:none;fill:rgba(255,210,60,.16)}
 #build{position:fixed;z-index:4;right:0;top:0;bottom:0;width:min(350px,100vw);overflow-y:auto;background:rgba(12,16,22,.93);padding:16px 18px 0;display:none}
 #build h2{font-size:24px;font-weight:900;line-height:1.1;margin:0}#build h3{font-size:15px;margin:0 0 6px}#build p{margin:0 0 12px}#build p a{color:var(--hot)}#build .dim{font-size:14px;color:#c3ccd6}.bhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.bset{margin:14px 0}
@@ -168,6 +169,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 <div id="jobs"></div>
 <button id="jstrip" type="button" aria-label="Show orders"></button>
 <div id="card"></div>
+<div id="guest" role="status"></div>
 <svg id="lot" aria-hidden="true"></svg>
 <div id="build" role="region" aria-label="House builder"></div>
 <div id="invite"><span></span><button id="bJoin">Join</button><button id="bSkip">No thanks</button></div>

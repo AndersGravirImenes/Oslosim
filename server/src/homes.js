@@ -4,6 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import House from '../../house.js';
 import { mcp, refuse } from './mcp.js';
+import { picture } from './picture.js';
 
 const MIN = 60e3, DAY = 864e5, LIFE = 30 * DAY, REPORTS = 3, HOUSES = 5000, CALLS = 60;
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -58,12 +59,12 @@ const LOGIN = {
     },
   },
 };
-export const homesPath = p => p === '/homes' || /^\/(home|login|me|key|mcp|report|admin)(\/|$)/.test(p);
+export const homesPath = p => p === '/homes' || /^\/(h|home|login|me|key|mcp|report|admin)(\/|$)/.test(p);
 const reply = (o, origin, status = 200, more = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {}), ...more } });
 
 export class Homes extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql; this.calls = new Map();
+    super(ctx, env); this.sql = ctx.storage.sql; this.calls = new Map(); this.shots = new Map();
     this.sql.exec(`CREATE TABLE IF NOT EXISTS flow(state TEXT PRIMARY KEY, who TEXT, nonce TEXT, challenge TEXT, back TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS done(code TEXT PRIMARY KEY, challenge TEXT, user TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS session(token TEXT PRIMARY KEY, user TEXT, at INTEGER);
@@ -79,6 +80,7 @@ export class Homes extends DurableObject {
     try {
       this.sweep(Date.now());
       if (url.pathname.startsWith('/login/') && req.method === 'GET') return await this.login(url);
+      if (url.pathname.startsWith('/h/') && ['GET', 'HEAD'].includes(req.method)) return await this.card(url);
       if (url.pathname.startsWith('/mcp')) return await this.agent(req, url);
       if (url.pathname === '/admin' && req.method === 'POST') return await this.admin(req);
       if (!origin) throw new No(403, 'This page may not use the server');
@@ -134,6 +136,17 @@ export class Homes extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO report VALUES(?,?,?)', id, s.user, now); if (this.rows('SELECT count(*) c FROM report WHERE home=?', id)[0].c >= REPORTS) this.sql.exec('UPDATE home SET hidden=1 WHERE id=?', id); return { ok: true };
     }
     throw new No(404, 'Not found');
+  }
+  // the link people share: a page with a picture for the chat it is pasted in, which sends everybody else on to the house in the game
+  async card(url) {
+    const [, id, png] = /^\/h\/([0-9a-f]{16})(\.png)?$/.exec(url.pathname) || [], h = id && this.rows('SELECT json FROM home WHERE id=? AND hidden=0', id)[0], game = this.env.GAME || 'https://oslosim.no/';
+    if (!h) return new Response(null, { status: 302, headers: { location: game, 'cache-control': 'no-store' } });
+    if (png) {
+      let s = this.shots.get(id); if (s?.json !== h.json) { const q = JSON.parse(h.json); s = { json: h.json, png: b64(await picture(q.design, q.size)) }; if (this.shots.size > 200) this.shots.clear(); this.shots.set(id, s); }
+      return new Response(s.png, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=600' } });
+    }
+    const to = game + '#hus=' + id, at = url.origin + '/h/' + id, t = 'Come and see my house in Oslo', d = 'Built in Oslo Simulator, a free game in the real Oslo. Click to go straight there.', v = (h.json.length * 7 + JSON.parse(h.json).design.items.length).toString(36);
+    return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${t}</title><meta name="description" content="${d}"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:type" content="website"><meta property="og:url" content="${at}"><meta property="og:image" content="${at}.png?${v}"><meta property="og:image:width" content="840"><meta property="og:image:height" content="420"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${to}"></head><body><p><a href="${to}">${t}</a></p></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'content-security-policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'" } });
   }
   // the lot stays where it is: only the design changes, and the one before it is kept for undo
   save(user, design) {
