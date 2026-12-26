@@ -5,8 +5,8 @@
   "main": "server/src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "City" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["City"] }],
+  "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "City" }, { "name": "HOMES", "class_name": "Homes" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["City"] }, { "tag": "v2", "new_sqlite_classes": ["Homes"] }],
   // The only web pages that may use the shared records
-  "vars": { "PAGES": "https://akselfridstrom-dotcom.github.io", "GAME": "https://akselfridstrom-dotcom.github.io/Oslosim/" }
+  "vars": { "PAGES": "https://akselfridstrom-dotcom.github.io https://oslosim.no https://www.oslosim.no", "GAME": "https://akselfridstrom-dotcom.github.io/Oslosim/" }
 }

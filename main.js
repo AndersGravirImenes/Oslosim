@@ -45,22 +45,25 @@ const world={snow:0,hgt,hg,
 const get=async(u,b)=>{const r=await fetch('data/'+u);if(!r.ok)throw new Error(u+' '+r.status);return b?r.blob():r.text()};
 const pic=async u=>{const b=await get(u,true),i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i};
 // coloured light on the ground round the buildings in data/extra.json: [x, y, reach, r, g, b]
-let glows=[];
+let glows=[];const lightOf=L=>L.flatMap(h=>{const l=Math.hypot(...h.u),a=h.u[0]/l,b=h.u[1]/l,s=h.flip?-1:1;return(h.glow||[]).map(([u,v,r,...c])=>[h.origin[0]+a*u-b*s*v,h.origin[1]+b*u+a*s*v,r,...c])});
+// new hand-drawn buildings: the tiles they stand on are built again, one at a time, and the old picture stays until the new one is ready
+const redo=new Set();let redoing=null;
+function setExtra(L,keys){glows=lightOf(L);for(const w of workers)w.postMessage({extra:L});for(const k of keys)redo.add(k)}
+function again(){if(redoing)return;for(const k of redo){if(pending.has(k))continue;redo.delete(k);if(!tiles.get(k))continue;redoing=k;const[i,j]=k.split(',').map(Number);bundle(i,j).then(text=>{const w=workers.reduce((a,b)=>b.busy<a.busy?b:a);w.busy++;w.postMessage({ti:i,tj:j,text})}).catch(e=>{console.warn(k,e.message);redoing=null});return}}
 let prog=0;const bar=(n,t)=>{prog=Math.max(prog,n);go.lastChild.style.width=prog*100+'%';if(t)go.firstChild.textContent=t};
 (async()=>{
   try{
     bar(.05);const[m,roads,tx,mp,tr,rc,ro]=await Promise.all([get('meta.json').then(t=>(bar(.12),JSON.parse(t))),get('roads.json').then(t=>(bar(.35),t)),pic('tex.webp').then(t=>(bar(.45),t)),pic('map.webp').then(t=>(bar(.5),t)),get('transit.json').then(JSON.parse),get('race.json').then(JSON.parse),pic('rough.webp')]);
     meta=m;mapImg=mp;{const c=document.createElement('canvas');c.width=ro.width;c.height=ro.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(ro,0,0);const a=x.getImageData(0,0,ro.width,ro.height).data,d=new Uint16Array(ro.width*ro.height);for(let i=0;i<d.length;i++)d[i]=a[i*4]<<8|a[i*4+1];RG={d,nx:ro.width,ny:ro.height,s:31.25};Gfx.origin(m.grid[0],m.grid[1])}
     Gfx.textures(tx);Gfx.backdrop(mp);const pal=m.pal.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
-    const extra=await get('extra.json').then(JSON.parse).catch(e=>(console.warn('extra',e.message),[]));
-    glows=extra.flatMap(h=>{const l=Math.hypot(...h.u),a=h.u[0]/l,b=h.u[1]/l,s=h.flip?-1:1;return(h.glow||[]).map(([u,v,r,...c])=>[h.origin[0]+a*u-b*s*v,h.origin[1]+b*u+a*s*v,r,...c])});
+    Homes.setBase(await get('extra.json').then(JSON.parse).catch(e=>(console.warn('extra',e.message),[])));const extra=Homes.all();glows=lightOf(extra);
     // one self-contained worker script, so it runs the same wherever the page is hosted
     const src=await Promise.all(['common.js','earcut.js','extra.js','worker.js'].map(u=>fetch(u).then(r=>r.text()))),code=URL.createObjectURL(new Blob([src[0]+'\n'+src[1]+'\n;'+src[2]+'\n;'+src[3].replace(/^importScripts.*$/m,'')],{type:'text/javascript'}));
     for(let i=0;i<2;i++){const w=new Worker(code);w.busy=0;w.onerror=e=>console.error('worker',e.message);w.onmessage=({data})=>got(w,data);w.postMessage({rough:RG});w.postMessage({extra});w.postMessage({roads,pal,grid:m.grid});workers.push(w)}
     await new Promise(r=>setTimeout(r));const R=parseRoads(roads);bar(.62);await new Promise(r=>setTimeout(r));
     city=new City(R,m.grid);bar(.7);tunnels(R);pl=new Player(city,world);bus=new Transit(tr,city);
     pl.place(rc.legs[0].s[0]-60,rc.legs[0].s[1]-40);lanes();city.prepare(against);spots();
-    bar(.72,'Building the streets');window.OSLO={hud,mapDraw,act,st,city,pl,bus,world,tiles,meta,Gfx,frame,tick,cam,inp,touch,hooks,say,begin,save,race:rc,MARK,docks,restock};Race(window.OSLO);requestAnimationFrame(loop);
+    bar(.72,'Building the streets');window.OSLO={hud,mapDraw,act,st,city,pl,bus,world,tiles,meta,Gfx,frame,tick,cam,inp,touch,hooks,say,begin,save,race:rc,MARK,docks,restock,bundle,setExtra};Race(window.OSLO);Homes.start(window.OSLO);requestAnimationFrame(loop);
   }catch(e){console.error(e);fail('The city data did not load. Reload to retry.')}
 })();
 // a coarse index of every tram and bus path
@@ -77,7 +80,7 @@ function tunnels(R){
 }
 function got(w,o){
   if(o.dec){landed(o);return}
-  w.busy--;const k=o.ti+','+o.tj;if(o.err){pending.delete(k);console.error(k,o.err);tiles.set(k,null);return}
+  w.busy--;const k=o.ti+','+o.tj;if(o.err&&k===redoing){redoing=null;console.error(k,o.err);return}if(o.err){pending.delete(k);console.error(k,o.err);tiles.set(k,null);return}
   const[X,Y,,,T]=meta.grid;o.ox=X+o.ti*T;o.oy=Y+o.tj*T;
   // no parked cars where a tram or bus needs the space
   for(let i=0;i<o.cf.length;i+=6){const x=o.cf[i]+o.ox,y=o.cf[i+1]+o.oy;if(inWay(x,y,o.cf[i+3],o.cf[i+4]))o.cf[i]=-1e6}const t=Gfx.upload(o);t.k=k;t.used=st.t;coming.push(t);
@@ -85,7 +88,7 @@ function got(w,o){
 // new parts of the city and new heights are taken in bit by bit while playing
 const coming=[],heights=[];
 function intake(){const all=!st.playing||st.gapNow;let n=all?9:1;while(heights.length&&n-->0)settle(heights.shift());
-  Gfx.pump(all?4e7:1.6e6);while(coming.length&&!coming[0].W.wait){const t=coming.shift();pending.delete(t.k);tiles.set(t.k,t)}st.jobs=coming.length+heights.length}
+  Gfx.pump(all?4e7:1.6e6);while(coming.length&&!coming[0].W.wait){const t=coming.shift();pending.delete(t.k);const old=tiles.get(t.k);if(old){for(const q of city.taken)if(q[0]===old)for(let i=0;i<t.cars.length;i+=6)if(t.cars[i]===q[2]&&t.cars[i+1]===old.cars[q[1]*6+1]){t.cars[i]=-1e6;q[0]=t;q[1]=i/6;break}Gfx.drop(old)}tiles.set(t.k,t);if(t.k===redoing)redoing=null}again();st.jobs=coming.length+heights.length}
 // heights and open sky come as pictures of 3 x 3 tiles, unpacked by a worker
 const lands=new Map();
 function fetchLand(f){if(lands.has(f))return;lands.set(f,1);Promise.all([get('h'+f+'.webp',true),get('s'+f+'.webp',true)]).then(async([hb,sb])=>{if(typeof OffscreenCanvas==='undefined'||st.noOff)return landed({dec:f,o:split(await px(hb),await px(sb))});const w=workers.reduce((a,b)=>b.busy<a.busy?b:a);w.postMessage({dec:f,hb,sb})}).catch(e=>{console.warn(f,e.message);setTimeout(()=>lands.delete(f),3000)})}
@@ -161,7 +164,7 @@ function tick(dt){
     if(hooks.flying?.());else if(here&&!st.hold&&!pl.fresh&&!pl.wait&&!pl.ride&&!(pl.busy>0))pl.step(dt,inp);else if(!pl.ride)pl.vx=pl.vy=0;
     docks();hooks.tick?.(dt*f,dt)}else bus.step(st.playing?0:dt,cam,!!here);
   const v=Math.hypot(pl.vx,pl.vy),base=pl.tun?48:st.playing?(pl.ride?105:pl.wait?60:pl.car?(light(pl.car)?50+v*1.7:62+v*1.5):44):118;
-  st.h+=(base-st.h)*(1-Math.exp(-dt*(st.playing?1.5:.4)));cam.h=clamp(st.h*st.zoom,20,1150);
+  if(!Homes.on)st.h+=(base-st.h)*(1-Math.exp(-dt*(st.playing?1.5:.4)));cam.h=clamp(st.h*st.zoom,20,1150);
   const tx=st.free?st.free.x:pl.x+pl.vx*.55,ty=st.free?st.free.y:pl.y+pl.vy*.55,far=Math.hypot(tx-cam.x,ty-cam.y)>600,q=st.free||far||pl.jump?1:1-Math.exp(-dt*7);pl.jump=false;cam.x+=(tx-cam.x)*q;cam.y+=(ty-cam.y)*q;if(pl.shake>.03&&!matchMedia('(prefers-reduced-motion:reduce)').matches){cam.x+=(Math.random()-.5)*pl.shake*.9;cam.y+=(Math.random()-.5)*pl.shake*.9}
   {const t=pl.tun?0:Math.max(hgt(cam.x,cam.y),hgt(pl.x,pl.y)*.5+hgt(cam.x,cam.y)*.5)+(st.free?0:Math.min(pl.z,8));st.zc=st.zc===undefined||far?t:st.zc+(t-st.zc)*(1-Math.exp(-dt*4))}
   const av=st.air=hooks.air?.(dt)||null;if(av){cam.x=av.x;cam.y=av.y;cam.h=av.h;st.zc=av.zc;st.free=null}
@@ -250,7 +253,7 @@ let last=0,slow=0,fast=0,ups=0,avg=16;const Q0=st.q;
 function loop(t){
   requestAnimationFrame(loop);const ms=last?t-last:16;last=t;if(document.hidden)return;const dt=Math.min(.05,ms/1000);
   tick(dt);if(st.map){if(mapDirty||true)mapDraw();return}frame(dt);
-  hudT-=dt;if(hudT<=0){hudT=.1;hud()}
+  Homes.draw();hudT-=dt;if(hudT<=0){hudT=.1;hud();Homes.tick()}
   avg+=(Math.min(ms,100)-avg)*.05;const lim=st.air?20.5:24;if(avg>lim){fast=0;if((slow+=dt)>(st.air?.8:1.5)&&st.q>.6){if(st.air)st.q=Math.min(st.q,Math.sqrt(2.1e6/(innerWidth*innerHeight)));st.q=Math.max(.6,st.q*.85);slow=0;avg=17}}else{slow=Math.max(0,slow-dt*.5);if(avg<17.6&&st.q<Q0&&ups<3&&(fast+=dt)>9){st.q=Math.min(Q0,st.q*1.15);fast=0;ups++}}
 }
 setInterval(()=>{if(pl&&st.playing&&!st.air)save()},5000);

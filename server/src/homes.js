@@ -1,0 +1,156 @@
+// Houses that people have built in the city, seen by everyone. Separate from the records: its own Durable Object, its own tables.
+// Anyone who logs in with Google (or Facebook, when its secrets are set) may take one free house, their own or not: first come, first served.
+// The login only tells accounts apart. No name, e-mail or address is asked for or kept: only a hash of the account.
+import { DurableObject } from 'cloudflare:workers';
+import House from '../../house.js';
+import { mcp, refuse } from './mcp.js';
+
+const MIN = 60e3, DAY = 864e5, LIFE = 30 * DAY, REPORTS = 3, HOUSES = 5000, CALLS = 60;
+const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+const hash = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+const secret = (n = 32) => hex(crypto.getRandomValues(new Uint8Array(n)));
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const pages = env => env.PAGES.split(/[\s,]+/);
+class No extends Error { constructor(status, why) { super(why); this.status = status; } }
+
+// ---------- a lot, and whether two of them meet
+const frame = h => { const l = Math.hypot(...h.u); return [h.u[0] / l, h.u[1] / l]; };
+const into = (h, x, y) => { const [a, b] = frame(h), p = x - h.origin[0], q = y - h.origin[1]; return [p * a + q * b, q * a - p * b]; };
+const inLot = (h, x, y, m = 0) => { const [u, v] = into(h, x, y); return Math.abs(u) <= h.size[0] / 2 + m && v >= -m && v <= h.size[1] + m; };
+const corners = h => { const [a, b] = frame(h), [w, d] = h.size; return [[-w / 2, 0], [w / 2, 0], [w / 2, d], [-w / 2, d]].map(([u, v]) => [h.origin[0] + a * u - b * v, h.origin[1] + b * u + a * v]); };
+export const meet = (g, h) => { const G = corners(g), H = corners(h); for (const q of [g, h]) { const [a, b] = frame(q); for (const [x, y] of [[a, b], [-b, a]]) { const s = P => P.map(p => p[0] * x + p[1] * y), S = s(G), T = s(H); if (Math.max(...S) < Math.min(...T) + .3 || Math.max(...T) < Math.min(...S) + .3) return false; } } return true; };
+// only the fields we know, so nothing else can be stored or passed on
+const clean = h => ({ v: 1, id: 'x', origin: h.origin, u: h.u, level: h.level, size: h.size, hide: h.hide, near: h.near ?? [], design: cleanDesign(h.design) });
+const cleanDesign = d => ({ style: d.style, floors: d.floors, w: d.w, d: d.d, u: d.u, v: d.v, roof: d.roof, top: d.top, wall: d.wall, roofColour: d.roofColour, trim: d.trim, fence: d.fence, yard: d.yard, items: d.items.map(({ k, u, v, a }) => ({ k, u, v, a })) });
+function sound(h) {
+  const bad = House.valid(h && typeof h === 'object' ? { ...h, id: 'x' } : h); if (bad.length) throw new No(400, bad[0]);
+  if (h.size.some(v => v > 45) || h.level < -5 || h.level > 600) throw new No(400, 'That lot is not possible');
+  if (!h.hide.every(p => inLot(h, ...p, 1)) || (h.near || []).some(p => !inLot(h, ...p, 40))) throw new No(400, 'The house is not on its lot');
+  return clean(h);
+}
+
+// ---------- the services outside. Each address can be changed, so the tests can bring their own
+const ask = async (url, o = {}) => { let r; try { r = await fetch(url, { ...o, signal: AbortSignal.timeout(8000) }); } catch { throw new No(502, 'A service we need did not answer. Try again'); } return r; };
+const LOGIN = {
+  google: {
+    on: e => e.GOOGLE_ID && e.GOOGLE_SECRET,
+    url: (e, back, state, nonce) => (e.GOOGLE_AUTH || 'https://accounts.google.com/o/oauth2/v2/auth') + '?' + new URLSearchParams({ client_id: e.GOOGLE_ID, redirect_uri: back, response_type: 'code', scope: 'openid', state, nonce, prompt: 'select_account' }),
+    async who(e, code, back, nonce) {
+      const r = await ask(e.GOOGLE_TOKEN || 'https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code, client_id: e.GOOGLE_ID, client_secret: e.GOOGLE_SECRET, redirect_uri: back, grant_type: 'authorization_code' }) });
+      const [h, b, s] = ((r.ok && (await r.json()).id_token) || '').split('.'); if (!s) throw new No(403, 'Google did not confirm the login');
+      const txt = v => JSON.parse(new TextDecoder().decode(b64(v))), head = txt(h), c = txt(b), keys = (await (await ask(e.GOOGLE_KEYS || 'https://www.googleapis.com/oauth2/v3/certs')).json()).keys, jwk = keys.find(k => k.kid === head.kid);
+      if (!jwk || head.alg !== 'RS256') throw new No(403, 'Google did not confirm the login');
+      const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+      const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), new TextEncoder().encode(h + '.' + b));
+      if (!ok || c.aud !== e.GOOGLE_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || !(c.exp * 1000 > Date.now() - 30e3) || c.nonce !== nonce || !c.sub) throw new No(403, 'Google did not confirm the login');
+      return c.sub;
+    },
+  },
+  facebook: {
+    on: e => e.FACEBOOK_ID && e.FACEBOOK_SECRET,
+    url: (e, back, state) => (e.FACEBOOK_AUTH || 'https://www.facebook.com/v22.0/dialog/oauth') + '?' + new URLSearchParams({ client_id: e.FACEBOOK_ID, redirect_uri: back, response_type: 'code', scope: 'public_profile', state }),
+    async who(e, code, back) {
+      const g = e.FACEBOOK_GRAPH || 'https://graph.facebook.com/v22.0', r = await ask(g + '/oauth/access_token', { method: 'POST', body: new URLSearchParams({ code, client_id: e.FACEBOOK_ID, client_secret: e.FACEBOOK_SECRET, redirect_uri: back }) });
+      const t = r.ok && (await r.json()).access_token; if (!t) throw new No(403, 'Facebook did not confirm the login');
+      const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(e.FACEBOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), proof = hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(t)));
+      const m = await ask(g + '/me?' + new URLSearchParams({ fields: 'id', access_token: t, appsecret_proof: proof })), v = m.ok ? await m.json() : {}; if (!v.id) throw new No(403, 'Facebook did not confirm the login');
+      return String(v.id);
+    },
+  },
+};
+export const homesPath = p => p === '/homes' || /^\/(home|login|me|key|mcp|report|admin)(\/|$)/.test(p);
+const reply = (o, origin, status = 200, more = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {}), ...more } });
+
+export class Homes extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql; this.calls = new Map();
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS flow(state TEXT PRIMARY KEY, who TEXT, nonce TEXT, challenge TEXT, back TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS done(code TEXT PRIMARY KEY, challenge TEXT, user TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS session(token TEXT PRIMARY KEY, user TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS home(id TEXT PRIMARY KEY, user TEXT UNIQUE, json TEXT, at INTEGER, hidden INTEGER DEFAULT 0, prev TEXT);
+      CREATE TABLE IF NOT EXISTS key(user TEXT PRIMARY KEY, key TEXT UNIQUE);
+      CREATE TABLE IF NOT EXISTS report(home TEXT, user TEXT, at INTEGER, PRIMARY KEY(home,user));`);
+  }
+  rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
+  sweep(now) { for (const [t, l] of [['flow', 10 * MIN], ['done', 2 * MIN], ['session', LIFE]]) this.sql.exec(`DELETE FROM ${t} WHERE at<?`, now - l); }
+
+  async fetch(req) {
+    const url = new URL(req.url), o = req.headers.get('Origin') || '', origin = pages(this.env).includes(o) ? o : '';
+    try {
+      this.sweep(Date.now());
+      if (url.pathname.startsWith('/login/') && req.method === 'GET') return await this.login(url);
+      if (url.pathname.startsWith('/mcp')) return await this.agent(req, url);
+      if (url.pathname === '/admin' && req.method === 'POST') return await this.admin(req);
+      if (!origin) throw new No(403, 'This page may not use the server');
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET,POST,PUT,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400', vary: 'Origin' } });
+      return reply(await this.call(req, url.pathname), origin);
+    } catch (e) { if (!(e instanceof No)) console.error(e); return reply({ error: e instanceof No ? e.message : 'Something went wrong' }, origin, e.status || 500); }
+  }
+  async body(req) { const t = await req.text(); if (t.length > 20000) throw new No(413, 'Too much'); try { const q = JSON.parse(t); if (q && typeof q === 'object') return q; } catch {} throw new No(400, 'Not JSON'); }
+
+  // ---------- logging in: the page makes a secret, and only the page that knows it can fetch the login
+  async login(url) {
+    const [, , who, step] = url.pathname.split('/'), P = Object.hasOwn(LOGIN, who) ? LOGIN[who] : null, here = url.origin + '/login/' + who + '/svar', now = Date.now(); if (!P || !P.on(this.env)) throw new No(404, 'This login is not set up');
+    if (!step) {
+      const back = url.searchParams.get('back') || '', challenge = url.searchParams.get('challenge') || ''; let b; try { b = new URL(back); } catch {}
+      if (!b || !pages(this.env).includes(b.origin) || !/^[0-9a-f]{64}$/.test(challenge)) throw new No(400, 'Start from the game');
+      if (this.rows('SELECT count(*) c FROM flow')[0].c > 5000) throw new No(429, 'Too many logins right now');
+      const state = secret(), nonce = secret(16); this.sql.exec('INSERT INTO flow VALUES(?,?,?,?,?,?)', state, who, nonce, challenge, b.origin + b.pathname, now);
+      return new Response(null, { status: 302, headers: { location: P.url(this.env, here, state, nonce), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+    }
+    if (step !== 'svar') throw new No(404, 'Not found');
+    const f = this.rows('DELETE FROM flow WHERE state=? AND who=? RETURNING *', url.searchParams.get('state') || '', who)[0]; if (!f) throw new No(400, 'That login has run out. Start again from the game');
+    const to = h => new Response(null, { status: 302, headers: { location: f.back + '#' + h, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } }), code = url.searchParams.get('code'); if (!code) return to('login=no');
+    let sub; try { sub = await P.who(this.env, code, here, f.nonce); } catch (e) { if (!(e instanceof No)) console.error(e); return to('login=no'); }
+    const once = secret(); this.sql.exec('INSERT INTO done VALUES(?,?,?,?)', await hash(once), f.challenge, await hash(who + ':' + sub + ':' + (this.env.ID_SALT || '')), now); return to('login=' + once);
+  }
+  async user(req) { const t = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || '')?.[1], s = t && this.rows('SELECT * FROM session WHERE token=?', await hash(t))[0]; if (!s) throw new No(401, 'Log in first'); return s; }
+  mine(user) { const h = this.rows('SELECT id,json,hidden FROM home WHERE user=?', user)[0]; return h ? { ...JSON.parse(h.json), id: h.id, hidden: !!h.hidden } : null; }
+
+  async call(req, path) {
+    const m = req.method + ' ' + path, now = Date.now();
+    if (m === 'GET /homes') return { homes: this.rows('SELECT id,json FROM home WHERE hidden=0').map(r => ({ ...JSON.parse(r.json), id: r.id })), login: Object.keys(LOGIN).filter(k => LOGIN[k].on(this.env)) };
+    if (m === 'POST /login/done') {
+      const q = await this.body(req), d = this.rows('DELETE FROM done WHERE code=? RETURNING *', await hash(String(q.code)))[0]; if (!d || await hash(String(q.verifier)) !== d.challenge) throw new No(403, 'That login has run out. Try again');
+      const token = secret(); this.sql.exec('INSERT INTO session VALUES(?,?,?)', await hash(token), d.user, now); return { token, home: this.mine(d.user) };
+    }
+    const s = await this.user(req);
+    if (m === 'GET /me') return { home: this.mine(s.user) };
+    if (m === 'POST /me/out') { this.sql.exec('DELETE FROM session WHERE token=?', s.token); return { ok: true }; }
+    if (m === 'POST /home') {
+      const h = sound((await this.body(req)).house); if (this.mine(s.user)) throw new No(409, 'You already have a house. Remove it first');
+      const R = this.rows('SELECT json FROM home'); if (R.length >= HOUSES) throw new No(429, 'The city is full'); if (R.some(r => meet(h, JSON.parse(r.json)))) throw new No(409, 'Somebody has already moved in here');
+      this.sql.exec('INSERT INTO home(id,user,json,at) VALUES(?,?,?,?)', secret(8), s.user, JSON.stringify(h), now); return { home: this.mine(s.user) };
+    }
+    if (m === 'PUT /home') {
+      if (!this.mine(s.user)) throw new No(404, 'You have no house here yet'); return { home: this.save(s.user, (await this.body(req)).design) };
+    }
+    if (m === 'DELETE /home') { const h = this.rows('DELETE FROM home WHERE user=? RETURNING id', s.user)[0]; if (h) this.sql.exec('DELETE FROM report WHERE home=?', h.id); this.sql.exec('DELETE FROM key WHERE user=?', s.user); return { ok: true }; }
+    // the address an AI uses to build on this house, and nothing else. A new one replaces the old
+    if (m === 'POST /key') { if (!this.mine(s.user)) throw new No(404, 'You have no house here yet'); const k = secret(24); this.sql.exec('INSERT OR REPLACE INTO key VALUES(?,?)', s.user, await hash(k)); return { key: k }; }
+    if (m === 'DELETE /key') { this.sql.exec('DELETE FROM key WHERE user=?', s.user); return { ok: true }; }
+    if (m === 'POST /report') {
+      const id = String((await this.body(req)).id); if (!this.rows('SELECT 1 FROM home WHERE id=?', id).length) throw new No(404, 'That house is gone'); if (this.rows('SELECT count(*) c FROM report WHERE user=? AND at>?', s.user, now - DAY)[0].c >= 10) throw new No(429, 'That is enough reports for today');
+      this.sql.exec('INSERT OR IGNORE INTO report VALUES(?,?,?)', id, s.user, now); if (this.rows('SELECT count(*) c FROM report WHERE home=?', id)[0].c >= REPORTS) this.sql.exec('UPDATE home SET hidden=1 WHERE id=?', id); return { ok: true };
+    }
+    throw new No(404, 'Not found');
+  }
+  // the lot stays where it is: only the design changes, and the one before it is kept for undo
+  save(user, design) {
+    const h = this.rows('SELECT id,json FROM home WHERE user=?', user)[0], n = JSON.stringify(sound({ ...JSON.parse(h.json), design })); if (n !== h.json) this.sql.exec('UPDATE home SET json=?,prev=?,at=? WHERE id=?', n, h.json, Date.now(), h.id); return this.mine(user);
+  }
+  undo(user) { return this.rows('UPDATE home SET json=prev,prev=NULL,at=? WHERE user=? AND prev IS NOT NULL RETURNING id', Date.now(), user).length ? this.mine(user) : null; }
+  // the key is in the address, since not every AI can send a header of its own; a header works too
+  async agent(req, url) {
+    const k = /^\/mcp\/([0-9a-f]{48})$/.exec(url.pathname)?.[1] || /^Bearer ([0-9a-f]{48})$/.exec(req.headers.get('Authorization') || '')?.[1], u = k && this.rows('SELECT user FROM key WHERE key=?', await hash(k))[0]?.user; if (!u) return refuse(404, 'This address is not in use. The owner can make a new one in the game');
+    const now = Date.now(), c = this.calls.get(u); if (!c || now - c.at > MIN) { if (this.calls.size > 2000) this.calls.clear(); this.calls.set(u, { at: now, n: 1 }); } else if (++c.n > CALLS) return refuse(429, 'Too fast. Wait a minute');
+    return mcp(req, { get: () => this.mine(u), save: d => this.save(u, d), undo: () => this.undo(u) });
+  }
+  // hide, show or remove a house by hand: needs the secret ADMIN_KEY
+  async admin(req) {
+    const k = req.headers.get('Authorization') || ''; if (!this.env.ADMIN_KEY || await hash(k) !== await hash('Bearer ' + this.env.ADMIN_KEY)) throw new No(403, 'No'); const q = await this.body(req), id = String(q.id);
+    if (q.do === 'list') return reply({ homes: this.rows('SELECT id,hidden,(SELECT count(*) FROM report WHERE home=id) reports FROM home ORDER BY reports DESC LIMIT 200') });
+    if (q.do === 'remove') { this.sql.exec('DELETE FROM key WHERE user=(SELECT user FROM home WHERE id=?)', id); this.sql.exec('DELETE FROM home WHERE id=?', id); } else if (q.do === 'hide' || q.do === 'show') this.sql.exec('UPDATE home SET hidden=? WHERE id=?', q.do === 'hide' ? 1 : 0, id); else throw new No(400, 'What?');
+    if (q.do !== 'hide') this.sql.exec('DELETE FROM report WHERE home=?', id); return reply({ ok: true });
+  }
+}

@@ -2,6 +2,8 @@
 // A browser is known by a random secret it made itself. Others only ever see a hash of it.
 import { DurableObject } from 'cloudflare:workers';
 import { N, FL, NF, checkLeg, checkFlight, costOf, valueOf, okPay, cleanName, okName, keyOf, cleanVia } from './check.js';
+import { homesPath } from './homes.js';
+export { Homes } from './homes.js';
 import HIDDEN from './hidden-names.json' with { type: 'json' };
 
 const TOP = 10, KEEP = 5, NAMES = 12, MAX = 600000, PER_MINUTE = 90;
@@ -15,6 +17,7 @@ export default {
       if (!env.PAGES.split(/[\s,]+/).includes(req.headers.get('Origin') || '')) return new Response('This page may not use the server', { status: 403 });
       return city().fetch(req);
     }
+    if (homesPath(url.pathname)) return env.HOMES.get(env.HOMES.idFromName('oslo'), { locationHint: 'weur' }).fetch(req);
     if (url.pathname === '/') return Response.redirect(env.GAME, 302);
     if (url.pathname === '/status') return new Response('The Oslo Simulator server is running.\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     return new Response('Not found', { status: 404 });

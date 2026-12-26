@@ -282,8 +282,8 @@ function build(ti,tj,text){
     }
     fromFlat(vb0,rings);
   }
-  takeBack();const mine=EXTRA.filter(h=>Math.floor((h.origin[0]-X0)/TS)===ti&&Math.floor((h.origin[1]-Y0)/TS)===tj),own=[];
-  for(const h of mine)drawExtra(h,{ox,oy,M,I,B,K,HG,seg,ras,rf,cars:own});
+  takeBack();const mine=EXTRA.filter(h=>Math.floor((h.origin[0]-X0)/TS)===ti&&Math.floor((h.origin[1]-Y0)/TS)===tj),own=[],wood=[];
+  for(const h of mine)drawExtra(h,{ox,oy,M,I,B,K,HG,seg,ras,rf,cars:own,wood});
   // ---- paths, walls, fences, streams
   const lift=q=>{const a=Float32Array.from(q),h=[];for(let i=0;i<a.length;i+=3){const g=HG(a[i],a[i+1]);h.push(g);a[i+2]+=g}return[a,h]};
   r.reset();const walkPaths=[],decks=[];
@@ -365,7 +365,7 @@ function build(ti,tj,text){
   const chunk=(L,k)=>{const b=Array.from({length:16},()=>[]);for(const t of L)b[Math.min(3,Math.max(0,t[1]/250|0))*4+Math.min(3,Math.max(0,t[0]/250|0))].push(t);const f=new Float32Array(L.length*k),o=[0];let i=0;for(const c of b){for(const t of c){f.set(t,i);i+=k}o.push(i/k)}return[f,o]};
   for(const t of trees)t[3]+=rand()*.98;
   for(const h of EXTRA){const q=lotOf(h,ox,oy);for(let i=trees.length;i--;)if(inRing(q,trees[i][0],trees[i][1]))trees.splice(i,1)}
-  cars.push(...own);
+  cars.push(...own);trees.push(...wood);
   // trees in 16 x 16 cells, twice: first those that are always drawn, then those left out of a dense wood seen from far above
   const TC=[[],[]].map(()=>Array.from({length:256},()=>[]));{const c=Array.from({length:256},()=>[]);for(const t of trees)c[Math.min(15,Math.max(0,t[1]/62.5|0))*16+Math.min(15,Math.max(0,t[0]/62.5|0))].push(t);c.forEach((L,q)=>{const d=L.length>22;for(const t of L){if(!d)TC[0][q].push(t);else if(rand()<.42){t[3]+=4;TC[0][q].push(t)}else TC[1][q].push(t)}})}
   const tf=new Float32Array(trees.length*4),to=new Uint32Array(514);{let n=0;TC.forEach((C,k)=>{C.forEach((L,q)=>{to[k*257+q]=n;for(const t of L){tf.set(t,n*4);n++}});to[k*257+256]=n})}

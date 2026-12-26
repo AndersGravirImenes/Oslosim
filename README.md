@@ -6,6 +6,7 @@ A browser game set in a true-scale model of Oslo, seen from above. Walk, cycle, 
 - **Race:** ten linked legs between landmarks, against the clock.
 - **Bike courier:** a ten minute shift with orders between real shops and street addresses.
 - **Paraglider:** take off from Holmenkollen, find rising air and land on a mark.
+- **Build your home:** pick a house in the city, change it and fill the garden. It is saved in your own browser, and you can log in to show one house to everyone.
 
 ## Run it
 
@@ -31,6 +32,19 @@ Players type a name to begin. Each name's best results are saved in the player's
 - To hide a name from the lists, add it to `server/src/hidden-names.json`.
 - Tests: in `server/`, run `npm install`, then `npm run dev -- --var "PAGES:http://localhost:8126"`, and `npm test` in another terminal.
 
+## Shared houses
+
+`server/src/homes.js` keeps the houses that people show to everyone, in a Durable Object of its own (`Homes`).
+
+- Anyone who logs in with Google may take one free house, their own or not. First come, first served.
+- Only a hash of the account and the house itself are stored. No name, e-mail or address is asked for.
+- `house.js` holds the rules for a design. The page and the server use the same file.
+- `server/src/mcp.js` lets an AI build: the owner gets an address under `/mcp/` in the builder and adds it to their AI as an MCP server. It can look, try a design, save it and undo, for that one house. `picture.js` draws what the AI sees, from the same shapes as the game.
+- Secrets, set with `wrangler secret put`: `GOOGLE_ID`, `GOOGLE_SECRET`, `ID_SALT`, `ADMIN_KEY`. Facebook login is written too, and is off until `FACEBOOK_ID` and `FACEBOOK_SECRET` are set; then one person can take a house with each, and `privacy.html` must mention it. A login without its secrets is not offered. In Google Cloud, make an OAuth client of the type Web application with the return address `https://<the server>/login/google/svar`. Only the scope `openid` is used.
+- Houses that three people report are hidden. `POST /admin` with `Authorization: Bearer <ADMIN_KEY>` and `{"do":"list"}`, or `show`, `hide` or `remove` with an `id`, handles them.
+- The houses can also run on an ordinary Linux server, without Cloudflare: `server/node/serve.js`, with `server/node/oslosim-hus.service` as an example. That is what runs at `hus.oslosim.no`, the address `build.js` uses; `OSLO_HOMES` in the page overrides it.
+- Tests: in `server/`, run `node dev/homes.js` (or `node dev/homes.js --node` for the Linux version), and `node --test test/homes.test.js` in another terminal.
+
 Live races still only work in the Claude version (`Net` in `race.js`).
 
 ## Files
@@ -44,11 +58,13 @@ Live races still only work in the Claude version (`Net` in `race.js`).
 | `online.js`, `server/` | Shared records: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
 | `extra.js`, `data/extra.json` | Buildings drawn by hand, and which mapped buildings they replace. `tools/` does not touch them |
+| `house.js` | Player houses: what a design may contain, its limits, and how it becomes parts. Uses nothing from the page |
+| `build.js` | The house builder: picking a house, estimating the lot, the panel |
 | `common.js`, `earcut.js` | Data decoder, polygon triangulation |
 | `fonts/` | The Overpass typeface |
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
-| `tools/tests/` | Automated play tests |
+| `tools/tests/` | Automated play tests. `node tools/tests/house.js` checks the rules for player houses |
 
 The scripts in `tools/` are working scripts, kept as they were used. They expect folders under `/home/claude/` (`build`, `city`, `site3`) and the raw downloads, which are too large to keep here: the OpenStreetMap extract of Oslo from BBBike, and Kartverket's 1 m height models (DTM1 and DOM1) from hoydedata.no. To run the game you do not need them.
 

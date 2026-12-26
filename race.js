@@ -89,8 +89,9 @@ const enter=()=>{O.begin();pl.only=S.mode[0]==='c'&&S.mode!=='count'};
 $('bRace').onclick=()=>{$('bRace').blur();S.full=true;S.live=null;S.times=[];S.via=[];mem.run=null;keep();brief(0)};
 $('bResume').onclick=()=>{const r=mem.run;S.full=true;S.live=null;S.times=r.times.slice();S.via=r.via.slice();brief(r.i)};
 $('go').onclick=()=>{if(!st.ready)return;$('go').blur();S.mode='free';enter();document.body.classList.remove('race');st.hold=false;S.wp=[];S.wi=0;pl.place(O.MARK[0][1]-120,O.MARK[0][2]+120);say('Explore: E takes a bike, scooter or car, R rides from a stop',4200)};
+$('bHome').onclick=()=>{$('go').click();if(st.playing)Homes.open()};
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
-hooks.ready=()=>{for(const b of['bFly','bCour','bRace','bResume','bLive'])$(b).disabled=false;menu()};
+hooks.ready=()=>{for(const b of['bFly','bCour','bHome','bRace','bResume','bLive'])$(b).disabled=false;menu()};
 hooks.free=()=>{S.mode='free';S.wp=[];S.wi=0;st.hold=false;card(null);document.body.classList.remove('race')};
 $('bLive').onclick=()=>{const id=Math.random().toString(36).slice(2,10);Net.seen.add(id);Net.room.presence({nm:mem.me,go:{id,t:Date.now()}}).catch(()=>{});setTimeout(()=>Net.room?.presence({go:null}).catch(()=>{}),66000);joinLive(id,LOBBY)};
 function joinLive(id,left){S.full=true;S.times=[];S.via=[];S.live=id;$('invite').style.display='none';brief(0,left)}

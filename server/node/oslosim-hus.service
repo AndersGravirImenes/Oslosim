@@ -1,0 +1,46 @@
+# systemd service, made to live beside other things: a user of its own, no home folders, writes only to /var/lib/oslosim-hus,
+# a small share of the machine, and no way to reach other services on it or on the local network
+[Unit]
+Description=Oslo Simulator: shared houses and AI address
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=oslosim-hus
+RuntimeDirectory=oslosim-hus
+RuntimeDirectoryMode=0755
+WorkingDirectory=/opt/oslosim/server
+Environment=SOCKET=/run/oslosim-hus/http.sock NODE_OPTIONS=--max-old-space-size=160 DATABASE=/var/lib/oslosim-hus/homes.db PUBLIC_URL=https://hus.oslosim.no
+Environment="PAGES=https://oslosim.no https://www.oslosim.no https://akselfridstrom-dotcom.github.io"
+# GOOGLE_ID, GOOGLE_SECRET, ID_SALT and ADMIN_KEY, one on each line. Readable by root only
+EnvironmentFile=/etc/oslosim-hus.env
+ExecStart=/usr/local/bin/node --disable-warning=ExperimentalWarning node/serve.js
+Restart=on-failure
+RestartSec=3
+MemoryMax=300M
+MemorySwapMax=0
+CPUQuota=50%
+CPUWeight=20
+# only the name lookup is allowed locally; the web server comes in through the socket file
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16 fc00::/7
+IPAddressAllow=127.0.0.53/32
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# Caddy site for the houses. No access log: the AI addresses are secrets, and they are part of the path
+hus.oslosim.no {
+	request_body {
+		max_size 32KB
+	}
+	reverse_proxy unix//run/oslosim-hus/http.sock
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+	}
+}

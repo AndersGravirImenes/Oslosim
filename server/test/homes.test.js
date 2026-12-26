@@ -1,0 +1,68 @@
+// Homes, with stand-ins for Google and Facebook. Start the server with `node dev/homes.js` first; without it these tests are skipped
+import test, { before, after } from 'node:test'; import assert from 'node:assert'; import http from 'node:http';
+import { generateKeyPairSync, createSign, createHash, randomBytes } from 'node:crypto';
+import { FAKE, PORT, PAGE } from '../dev/homes.js';
+const HOST = 'http://localhost:' + PORT, sha = s => createHash('sha256').update(s).digest('hex'), rnd = () => randomBytes(32).toString('hex');
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, u = v => Buffer.from(JSON.stringify(v)).toString('base64url');
+const skip = await fetch(HOST + '/status').then(() => false, () => 'the homes server is not running');
+const PEOPLE = { kari: ['g1', 'Kari', 'Nordmann'], ola: ['g2', 'Ola', 'Nordmann'], per: ['g3', 'Per', 'Hansen'], una: ['g4', 'Una', 'Lie'], ida: ['g5', 'Ida', 'Berg'] }; let twist = {}, nonce = '', key = privateKey, srv;
+before(() => skip || new Promise(ok => { srv = http.createServer(async (q, r) => {
+  let b = ''; for await (const c of q) b += c; const p = new URL(q.url, FAKE), f = new URLSearchParams(b), out = o => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(o)); };
+  if (p.pathname === '/keys') return out({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k' }] });
+  if (p.pathname === '/token') { const w = PEOPLE[f.get('code')]; if (!w || f.get('client_secret') !== 'gs') { r.statusCode = 400; return out({}); } const t = u({ alg: 'RS256', kid: 'k' }) + '.' + u({ iss: 'https://accounts.google.com', aud: 'gid', exp: Date.now() / 1000 + 600, nonce, sub: w[0], ...twist }); return out({ id_token: t + '.' + createSign('RSA-SHA256').update(t).sign(key).toString('base64url') }); }
+  if (p.pathname === '/fb/oauth/access_token') return out({ access_token: 'T' + f.get('code') });
+  if (p.pathname === '/fb/me') return out(p.searchParams.get('appsecret_proof') ? { id: '77' } : {});
+  r.statusCode = 404; r.end();
+}).listen(+new URL(FAKE).port, ok); }));
+after(() => srv?.close());
+const call = async (m, p, t, b, o = PAGE) => { const r = await fetch(HOST + p, { method: m, headers: { Origin: o, ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: b && JSON.stringify(b) }); return { s: r.status, ...(await r.json()) }; };
+const begin = async (who, v, back = PAGE + '/') => { const r = await fetch(HOST + `/login/${who}?` + new URLSearchParams({ back, challenge: sha(v) }), { redirect: 'manual' }); return r.status === 302 ? new URL(r.headers.get('location')) : r.status; };
+const finish = async (who, code, state) => { const r = await fetch(HOST + `/login/${who}/svar?` + new URLSearchParams({ code, state }), { redirect: 'manual' }); return r.status === 302 ? r.headers.get('location') : r.status; };
+const enter = async (code, who = 'google') => { const v = rnd(), a = await begin(who, v); nonce = a.searchParams.get('nonce'); const to = await finish(who, code, a.searchParams.get('state')); assert.ok(to.startsWith(PAGE + '/#login='), String(to)); return call('POST', '/login/done', '', { code: to.split('=')[1], verifier: v }); };
+const design = o => ({ style: 'wood', floors: 2, w: 8, d: 8, u: 0, v: 12, roof: 'gable', top: 'none', wall: '#ffffff', roofColour: '#112233', trim: 'none', fence: 'none', yard: 'keep', items: [{ k: 'palm', u: -5, v: 3, a: 0 }], ...o });
+const house = (x, o) => ({ v: 1, id: 'a', origin: [x, 0], u: [1, 0], level: 5, size: [20, 28], hide: [[x, 12]], near: [], design: design(), ...o });
+
+test('login', { skip }, async () => {
+  const k = await enter('kari'); assert.match(k.token, /^[0-9a-f]{64}$/); assert.equal((await call('GET', '/me', k.token)).home, null); assert.equal((await call('GET', '/me', rnd())).s, 401);
+  assert.equal(await begin('google', 'x', 'https://evil.example/'), 400); assert.equal(await begin('constructor', 'x'), 404); assert.equal(await finish('google', 'kari', rnd()), 400);
+  // the code is worth nothing without the page's own secret, and works once
+  const v = rnd(), a = await begin('google', v); nonce = a.searchParams.get('nonce'); const st = a.searchParams.get('state'), code = (await finish('google', 'kari', st)).split('=')[1]; assert.equal(await finish('google', 'kari', st), 400);
+  assert.equal((await call('POST', '/login/done', '', { code, verifier: rnd() })).s, 403); assert.equal((await call('POST', '/login/done', '', { code, verifier: v })).s, 403);
+  // a forged answer from Google
+  for (const t of [{ aud: 'other' }, { iss: 'https://evil.example' }, { exp: 1 }, { nonce: 'old' }]) { twist = t; const b = await begin('google', rnd()); nonce = b.searchParams.get('nonce'); assert.equal(await finish('google', 'kari', b.searchParams.get('state')), PAGE + '/#login=no'); } twist = {};
+  key = other; const c = await begin('google', rnd()); nonce = c.searchParams.get('nonce'); assert.equal(await finish('google', 'kari', c.searchParams.get('state')), PAGE + '/#login=no'); key = privateKey;
+  const f = await enter('q', 'facebook'); assert.match(f.token, /^[0-9a-f]{64}$/);
+});
+test('first come, first served, one house each', { skip }, async () => {
+  const k = (await enter('kari')).token, p = (await enter('per')).token, h = house(0), put = (t, house) => call('POST', '/home', t, { house });
+  assert.equal((await put('', h)).s, 401);
+  for (const bad of [null, { ...h, hide: [[100, 12]] }, { ...h, size: [50, 55] }, { ...h, level: 9000 }, { ...h, near: [[900, 0]] }, { ...h, design: design({ floors: 99 }) }]) assert.equal((await put(k, bad)).s, 400);
+  const ok = await put(k, { ...h, evil: '<script>' }); assert.equal(ok.s, 200, ok.error);
+  const all = await call('GET', '/homes'), txt = JSON.stringify(all); assert.equal(all.homes.length, 1); for (const w of ['evil', 'g1', 'user']) assert.ok(!txt.includes(w), w + ' leaks');
+  assert.equal((await put(p, house(12))).s, 409); // overlaps
+  assert.equal((await put(k, house(300))).s, 409); // a second house
+  const two = await Promise.all([put(p, house(100)), (await enter('ola'), put((await enter('una')).token, house(105)))]); assert.deepEqual(two.map(r => r.s).sort(), [200, 409]); // two at once
+  assert.equal((await call('GET', '/homes')).homes.length, 2); for (const w of ['per', 'una']) await call('DELETE', '/home', (await enter(w)).token);
+});
+test('the owner changes it, nobody else can', { skip }, async () => {
+  const k = (await enter('kari')).token, p = (await enter('per')).token; assert.equal((await call('PUT', '/home', k, { design: design({ floors: 3 }) })).home.design.floors, 3);
+  assert.equal((await call('PUT', '/home', p, { design: design() })).s, 404); for (const d of [null, design({ floors: 99 }), design({ wall: 'x' }), design({ u: 400 })]) assert.equal((await call('PUT', '/home', k, { design: d })).s, 400);
+  assert.deepEqual((await call('PUT', '/home', k, { design: design(), origin: [500, 500], size: [40, 40] })).home.origin, [0, 0]); assert.equal((await call('GET', '/homes', '', undefined, 'https://evil.example')).s, 403);
+});
+test('reports and removal', { skip }, async () => {
+  const id = (await call('GET', '/homes')).homes[0].id; for (const w of ['ida', 'ida', 'per']) await call('POST', '/report', (await enter(w)).token, { id }); assert.equal((await call('GET', '/homes')).homes.length, 1); await call('POST', '/report', (await enter('una')).token, { id }); assert.equal((await call('GET', '/homes')).homes.length, 0);
+  assert.equal((await call('POST', '/admin', rnd(), { do: 'show', id })).s, 403); assert.equal((await call('POST', '/admin', 'admin', { do: 'show', id })).s, 200); assert.equal((await call('GET', '/homes')).homes.length, 1);
+  const k = (await enter('kari')).token; assert.equal((await call('DELETE', '/home', k)).s, 200); assert.equal((await call('GET', '/homes')).homes.length, 0); await call('POST', '/me/out', k); assert.equal((await call('GET', '/me', k)).s, 401);
+});
+test('an AI builds on one house', { skip }, async () => {
+  const k = (await enter('kari')).token; assert.equal((await call('POST', '/key', k)).s, 404); await call('POST', '/home', k, { house: house(0) }); const { key: ai } = await call('POST', '/key', k); let n = 0;
+  const rpc = async (method, params, a = ai, h = {}) => { const r = await fetch(HOST + '/mcp' + (a ? '/' + a : ''), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...h }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method, params }) }), t = await r.text(); return { s: r.status, ...(t ? JSON.parse(t) : {}) }; }, use = async (name, args = {}) => (await rpc('tools/call', { name, arguments: args })).result;
+  assert.equal((await rpc('initialize', { protocolVersion: '2025-06-18' })).result.protocolVersion, '2025-06-18'); assert.deepEqual((await rpc('tools/list')).result.tools.map(t => t.name), ['look', 'try_design', 'save_design', 'undo']);
+  assert.equal((await rpc('initialize', {}, rnd().slice(0, 48))).s, 404); assert.equal((await rpc('tools/list', {}, '')).s, 404); assert.equal((await rpc('tools/list', {}, '', { Authorization: 'Bearer ' + ai })).s, 200); assert.equal((await rpc('nothing')).error.code, -32601); assert.equal((await rpc('tools/call', { name: 'toString' })).error.code, -32602);
+  const see = await use('look'), png = Buffer.from(see.content.find(c => c.type === 'image').data, 'base64'); assert.equal(png.subarray(1, 4).toString(), 'PNG'); assert.ok(png.length > 2000); assert.match(see.content[0].text, /20 m wide/);
+  const now = async () => (await call('GET', '/me', k)).home.design; const before_ = await now(), t = await use('try_design', { design: { floors: 3 } }); assert.ok(!t.isError); assert.deepEqual(await now(), before_); // trying saves nothing
+  for (const d of [{ floors: 99 }, { size: [90, 90] }, { u: 400 }, { wall: 'red' }, { items: [{ k: 'pool', u: 0, v: 12, a: 0 }] }, { items: 'x' }, null, [], { items: [null] }]) assert.equal((await use('save_design', { design: d })).isError, true, JSON.stringify(d)); assert.deepEqual(await now(), before_);
+  assert.ok(!(await use('save_design', { design: { style: 'castle', roof: 'hip' } })).isError); assert.equal((await now()).style, 'castle'); assert.ok(!(await use('undo')).isError); assert.deepEqual(await now(), before_); assert.equal((await use('undo')).isError, true);
+  const p = (await enter('per')).token; await call('POST', '/home', p, { house: house(100) }); await use('save_design', { design: { floors: 4 } }); assert.equal((await call('GET', '/me', p)).home.design.floors, 2); // nobody else's house
+  const fresh = (await call('POST', '/key', k)).key; assert.equal((await rpc('ping')).s, 404); assert.equal((await rpc('ping', {}, fresh)).s, 200); let last; for (let i = 0; i < 61; i++) last = (await rpc('ping', {}, fresh)).s; assert.equal(last, 429); await call('DELETE', '/home', k); assert.equal((await rpc('ping', {}, fresh)).s, 404);
+});
