@@ -4,7 +4,7 @@ import http from 'node:http'; import fs from 'node:fs'; import { registerHooks }
 registerHooks({ resolve: (name, ctx, next) => name === 'cloudflare:workers' ? { url: new URL('./cloudflare.js', import.meta.url).href, shortCircuit: true } : next(name, ctx) });
 const { Homes, homesPath } = await import('../src/homes.js');
 
-const env = process.env, PUBLIC = new URL(env.PUBLIC_URL).origin, MAX = 20000, PER_MINUTE = +env.PER_MINUTE || 240;
+const env = process.env, PUBLIC = new URL(env.PUBLIC_URL).origin, MAX = 80000, PER_MINUTE = +env.PER_MINUTE || 240;
 const db = new DatabaseSync(env.DATABASE || 'homes.db'); db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=3000;');
 const known = new Map(), run = (q, a) => { if (/^\s*CREATE/.test(q)) { db.exec(q); return []; } let s = known.get(q); if (!s) known.set(q, s = db.prepare(q)); return s.all(...a); };
 const homes = new Homes({ storage: { sql: { exec(q, ...a) { const r = run(q, a); return { toArray: () => r }; } } } }, env);
