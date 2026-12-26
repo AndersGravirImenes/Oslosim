@@ -1,0 +1,52 @@
+# Help improve Oslo Simulator
+
+*Norsk lenger ned.*
+
+This copy runs [oslosim.no](https://oslosim.no). The original is [akselfridstrom-dotcom/Oslosim](https://github.com/akselfridstrom-dotcom/Oslosim).
+
+## Found something wrong?
+
+[Tell us in a form](https://github.com/AndersGravirImenes/Oslosim/issues/new/choose). You need a free GitHub account, but no code. For trams, metro and buses, say which line and which stop.
+
+Is the real map wrong, such as a missing stop or a street that has moved? Fix it in [OpenStreetMap](https://www.openstreetmap.org). The game's lines come from there, and are brought in again now and then.
+
+## Want to change it yourself?
+
+1. Fork this repository, and make a branch.
+2. Run it: `python3 -m http.server 8000`, and open http://localhost:8000. There is no build step.
+3. Make one change at a time.
+4. Check it: `node tools/tests/transit.js` and `node tools/tests/house.js`. You need Node 22 or later.
+5. Try it in the game, and open a pull request. Say what you changed and what you looked at. A picture helps.
+
+The checks run by themselves on every pull request, and somebody looks at it before it goes out. Working with an AI is fine. It should read `CLAUDE.md` first, and you should have tried the result yourself.
+
+There is no licence for the code yet, so ask before you use it anywhere else. By sending a change, you say that you made it or may share it, and that it may be used in both copies of the game.
+
+## Trams, metro and buses
+
+| What | Where |
+|---|---|
+| Lines, stops, tunnels, metro entrances and city bikes | `data/transit.json` |
+| Timetable, how vehicles move, and the space between them | `transit.js` |
+| Boarding, departures and getting off | `race.js`, from `// riding` |
+| How the vehicles look | `gfx.js` |
+| The scripts that made the lines from OpenStreetMap | `tools/city/gen/pt2.py`, `pt3.py` |
+
+In `data/transit.json`, `pv` has top speed (m/s), acceleration, seconds at a stop and seconds between departures for metro (`T`), tram (`t`) and bus (`b`). Each line runs one way, and has:
+
+| Field | Meaning |
+|---|---|
+| `m`, `r`, `to` | Kind, number and last stop |
+| `p` | The route: a start, then steps east and north, in tenths of a metre |
+| `z` | Height over the ground at each point, in tenths of a metre |
+| `u` | `1` for each point in a tunnel, `0` in the open, or just 0 if there are none |
+| `st` | Stops: metres from the start, and name |
+| `ph` | When the first departure leaves, in seconds |
+
+Everyone in a race meets the same timetable, so changes to speed or departures also change what is a good time. Mention it if you change them.
+
+## Norsk
+
+**Har du funnet en feil?** [Meld fra i skjemaet](https://github.com/AndersGravirImenes/Oslosim/issues/new/choose). Du trenger en gratis GitHub-konto, men ingen kode. Er det kartet som er feil, for eksempel en holdeplass som mangler, kan du rette det i [OpenStreetMap](https://www.openstreetmap.org).
+
+**Vil du endre noe selv?** Lag en fork, gjør én endring om gangen, kjør `node tools/tests/transit.js`, prøv i spillet og send en pull request. Du kan skrive på norsk. Alt blir sjekket automatisk og sett på av et menneske før det går ut. Bruk gjerne en AI, men prøv resultatet selv.

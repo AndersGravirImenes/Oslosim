@@ -66,7 +66,8 @@ Live races still only work in the Claude version (`Net` in `race.js`).
 | `fonts/` | The Overpass typeface |
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
-| `tools/tests/` | Automated play tests. `node tools/tests/house.js` checks the rules for player houses |
+| `CONTRIBUTING.md`, `CLAUDE.md` | How to help, for people and for AI agents |
+| `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro and bus lines. `node tools/tests/house.js` checks the rules for player houses |
 
 The scripts in `tools/` are working scripts, kept as they were used. They expect folders under `/home/claude/` (`build`, `city`, `site3`) and the raw downloads, which are too large to keep here: the OpenStreetMap extract of Oslo from BBBike, and Kartverket's 1 m height models (DTM1 and DOM1) from hoydedata.no. To run the game you do not need them.
 
