@@ -166,7 +166,7 @@ function tick(dt){
     if(hooks.flying?.());else if(here&&!st.hold&&!pl.fresh&&!pl.wait&&!pl.ride&&!(pl.busy>0))pl.step(dt,inp);else if(!pl.ride)pl.vx=pl.vy=0;
     docks();hooks.tick?.(dt*f,dt)}else bus.step(st.playing?0:dt,cam,!!here);
   const v=Math.hypot(pl.vx,pl.vy),base=pl.tun?48:st.playing?(pl.ride?105:pl.wait?60:pl.car?(light(pl.car)?50+v*1.7:62+v*1.5):44):118;
-  if(!Homes.on)st.h+=(base-st.h)*(1-Math.exp(-dt*(st.playing?1.5:.4)));cam.h=clamp(st.h*st.zoom,20,1150);
+  if(!Homes.still)st.h+=(base-st.h)*(1-Math.exp(-dt*(st.playing?1.5:.4)));cam.h=clamp(st.h*st.zoom,20,1150);
   const tx=st.free?st.free.x:pl.x+pl.vx*.55,ty=st.free?st.free.y:pl.y+pl.vy*.55,far=Math.hypot(tx-cam.x,ty-cam.y)>600,q=st.free||far||pl.jump?1:1-Math.exp(-dt*7);pl.jump=false;cam.x+=(tx-cam.x)*q;cam.y+=(ty-cam.y)*q;if(pl.shake>.03&&!matchMedia('(prefers-reduced-motion:reduce)').matches){cam.x+=(Math.random()-.5)*pl.shake*.9;cam.y+=(Math.random()-.5)*pl.shake*.9}
   {const t=pl.tun?0:Math.max(hgt(cam.x,cam.y),hgt(pl.x,pl.y)*.5+hgt(cam.x,cam.y)*.5)+(st.free?0:Math.min(pl.z,8));st.zc=st.zc===undefined||far?t:st.zc+(t-st.zc)*(1-Math.exp(-dt*4))}
   const av=st.air=hooks.air?.(dt)||null;if(av){cam.x=av.x;cam.y=av.y;cam.h=av.h;st.zc=av.zc;st.free=null}
