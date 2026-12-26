@@ -118,6 +118,41 @@ function box(M,I,cx,cy,ux,uy,hl,hw,z0,z1,c,ct){
   for(let i=0;i<4;i++){const a=p[i],b=p[(i+1)%4],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,N=nrm((b[1]-a[1])/l,-(b[0]-a[0])/l,0);quad(I,M.v(a[0],a[1],z0,0,0,0,1,N,c),M.v(b[0],b[1],z0,l,0,0,1,N,c),M.v(b[0],b[1],z1,l,z1-z0,0,1,N,c),M.v(a[0],a[1],z1,0,z1-z0,0,1,N,c))}
   quad(I,...p.map(q=>M.v(q[0],q[1],z1,q[0],q[1],0,1,UP,ct??c)));
 }
+// Houses that people have described themselves. The parts are given in the house's own axes and take the place of the measured shape
+let HOMES=[];
+const NE=new Map(),CP=new Map(); // streets at each junction, bike paths by tile
+const home=(o,ti,tj,ox,oy)=>{if(!HOMES.some(h=>h.t===ti+'_'+tj))return null;let x=0,y=0;const n=o.length/2;for(let i=0;i<n;i++){x+=o[i*2]/n;y+=o[i*2+1]/n}return HOMES.find(h=>h.t===ti+'_'+tj&&Math.hypot(h.c[0]-ox-x,h.c[1]-oy-y)<.6)||null};
+// other pieces of a building that a recipe takes the place of
+const gone=(o,ox,oy)=>{let x=0,y=0;const n=o.length/2;for(let i=0;i<n;i++){x+=o[i*2]/n;y+=o[i*2+1]/n}return HOMES.some(h=>h.gone&&h.gone.some(c=>Math.hypot(c[0]-ox-x,c[1]-oy-y)<.6))};
+// a measured building that keeps its roof: new colours, and the walls along the lines in `cut` make way for a front made from photos
+function adapt(B,K,h,n0,k0,ox,oy){const u=B.u,f=B.f,hx=c=>{const v=parseInt(c.slice(1),16);return(v>>16|(v>>8&255)<<8|(v&255)<<16)>>>0},w=hx(h.keep[0]),r=hx(h.keep[1]);
+  const near=i=>h.cut.some(([a,b,c,d])=>{const x=f[i*9]+ox-a,y=f[i*9+1]+oy-b,X=c-a,Y=d-b,l=Math.hypot(X,Y),t=(x*X+y*Y)/l;return t>-.4&&t<l+.4&&Math.abs(x*Y-y*X)/l<.4});
+  let n=k0;for(let i=k0;i<K.length;i+=3){const a=K[i],b=K[i+1],c=K[i+2];const m=u[a*9+8]>>>24;if((m<9||m===23||m===31)&&near(a)&&near(b)&&near(c))continue;K[n++]=a;K[n++]=b;K[n++]=c}K.length=n;
+  for(let i=n0;i<B.n;i++){const k=i*9+8,m=u[k]>>>24;if(m<9)u[k]=(m<<24|w)>>>0;else if(m>=20&&m<=22||m===30)u[k]=(m<<24|r)>>>0}}
+function custom(M,I,h,ox,oy,G){
+  let a=h.a*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x0=h.o[0]-ox,y0=h.o[1]-oy;const X=(u,v)=>x0+u*c-v*s,Y=(u,v)=>y0+u*s+v*c,col=h.pal.map(p=>[1,3,5].map(i=>parseInt(p.slice(i,i+2),16)));
+  const face=(q,k,m)=>{const e=[1,2].map(i=>q[i].map((v,j)=>v-q[0][j]));let n=[e[0][1]*e[1][2]-e[0][2]*e[1][1],e[0][2]*e[1][0]-e[0][0]*e[1][2],e[0][0]*e[1][1]-e[0][1]*e[1][0]];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
+    // texture runs along the level line of the face and up its slope
+    const g=Math.hypot(n[0],n[1]),t=g>.05?[-n[1]/g,n[0]/g]:[1,0],up=Math.max(.2,g),z0=q[0][2],N=nrm(n[0]*c-n[1]*s,n[0]*s+n[1]*c,n[2]),C=rgbm(...col[k],m),b=M.n;
+    for(const p of q){const u=p[0]*t[0]+p[1]*t[1],v=g>.05?(p[2]-z0)/up:-p[0]*t[1]+p[1]*t[0];M.v(X(p[0],p[1]),Y(p[0],p[1]),p[2],m===24?.8:u,m===24?.8:v+(m===21?.4:0),.5,0,N,C)}
+    for(let i=2;i<q.length;i++)I.push(b,b+i-1,b+i)};
+  const low=h.low??51.5;
+  // a cone or tube between two points, with n sides and, for a fluted column, every other corner drawn in by `g`
+  const tube=(k,m,a,b,ra,rb,n,g=0,sq=1)=>{const d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d)||1,w=d.map(v=>v/l),e=Math.abs(w[2])>.9?[1,0,0]:[0,0,1];let x=[e[1]*w[2]-e[2]*w[1],e[2]*w[0]-e[0]*w[2],e[0]*w[1]-e[1]*w[0]];const q=Math.hypot(...x);x=x.map(v=>v/q);const y=[w[1]*x[2]-w[2]*x[1],w[2]*x[0]-w[0]*x[2],w[0]*x[1]-w[1]*x[0]];
+    const P=(o,r,i)=>{const t=i/n*2*Math.PI,s=r*(g&&i&1?1-g:1),c1=Math.cos(t)*s,s1=Math.sin(t)*s*sq;return o.map((v,j)=>v+x[j]*c1+y[j]*s1)};
+    for(let i=0;i<n;i++)rb<.004?face([P(a,ra,i),P(a,ra,i+1),P(b,rb,i)],k,m):ra<.004?face([P(a,ra,i),P(b,rb,i+1),P(b,rb,i)],k,m):face([P(a,ra,i),P(a,ra,i+1),P(b,rb,i+1),P(b,rb,i)],k,m)};
+  const run=L=>{for(const p of L){const[k,m]=p;
+    // the same group of parts in several places: [u,v,turn] for each
+    if(k==='I'){for(const[u,v,t]of p[1]){const S=[a,c,s,x0,y0],x=X(u,v),y=Y(u,v);x0=x;y0=y;a+=t*Math.PI/180;c=Math.cos(a);s=Math.sin(a);run(p[2]);[a,c,s,x0,y0]=S}continue}
+    if(k==='G'){const[,mt,c,q]=p,b=G.M.n,C=rgbm(...col[c],mt);for(const[u,v]of q)G.M.v(X(u,v),Y(u,v),0,u,v,0,0,UP,C);for(let i=2;i<q.length;i++)G.I[2].push(b,b+i-1,b+i);continue}
+    if(k==='S'){const q=p[1];q.forEach((a,i)=>{const b=q[(i+1)%q.length];G.seg.push(X(...a),Y(...a),X(...b),Y(...b))});continue}
+    if(k==='C'){tube(p[1],p[2],...p.slice(3));continue}
+    if(k==='L'){const[,c,mt,u,v,R,n,sq]=p;for(let i=1;i<R.length;i++)tube(c,mt,[u,v,R[i-1][1]],[u,v,R[i][1]+(R[i][1]===R[i-1][1]?.001:0)],R[i-1][0],R[i][0],n,0,sq);continue}
+    if(Array.isArray(p[2])){face(p[2],k,m);continue}
+    const[,,u0,u1,v0,v1,z0,z1]=p;
+    face([[u0,v0,z0],[u1,v0,z0],[u1,v0,z1],[u0,v0,z1]],k,m);face([[u1,v0,z0],[u1,v1,z0],[u1,v1,z1],[u1,v0,z1]],k,m);face([[u1,v1,z0],[u0,v1,z0],[u0,v1,z1],[u1,v1,z1]],k,m);face([[u0,v1,z0],[u0,v0,z0],[u0,v0,z1],[u0,v1,z1]],k,m);face([[u0,v0,z1],[u1,v0,z1],[u1,v1,z1],[u0,v1,z1]],k,m);if(z0>low)face([[u0,v1,z0],[u1,v1,z0],[u1,v0,z0],[u0,v0,z0]],k,m)}};
+  run(h.parts);
+}
 function build(ti,tj,text){
   const [X0,Y0,,,TS]=G,ox=X0+ti*TS,oy=Y0+tj*TS,sd=(ti*73856093^tj*19349663)|0;let rs=sd;const rand=()=>rnd(rs++);
   const r=new Reader(b64(text));
@@ -207,9 +242,9 @@ function build(ti,tj,text){
   for(let n=r.u();n--;){
     takeBack();const st=r.c(),roof=r.c(),wi=r.c(),ri=r.c(),e=r.u()/10,mh=r.u()/10,rh=r.u()/10,rings=[];
     for(let q=r.u();q--;)rings.push(ring());
-    if(EXTRA.length&&replaced(rings[0],ox,oy))undo={b:B.n,k:K.length,s:seg.length,ras:ras.slice(),rf:rf.slice()};
+    if(EXTRA.length&&replaced(rings[0],ox,oy)||gone(rings[0],ox,oy))undo={b:B.n,k:K.length,s:seg.length,ras:ras.slice(),rf:rf.slice()};
     let sk=[],faces=[],dir=255;
-    if(roof===5){measured(st,wi,ri,mh,rings);continue}
+    if(roof===5){const h=home(rings[0],ti,tj,ox,oy),n0=B.n,k0=K.length;measured(st,wi,ri,mh,rings);if(h){if(h.keep)adapt(B,K,h,n0,k0,ox,oy);else{B.n=n0;K.length=k0}if(h.parts)custom(B,K,h,ox,oy,{M,I,seg})}continue}
     if(roof===1){for(let q=r.u();q--;){r.p();sk.push([r.x/10,r.y/10,r.u()/10])}let tot=0;for(const q of rings)tot+=q.length/2;for(let i=0;i<tot;i++){const c=r.u(),f=[];for(let q=c>>1;q--;)f.push(r.u());faces.push([f,c&1])}}
     else if(roof===2)dir=r.c();
     const o=rings[0],ar=Math.abs(area(o)),seed=rand(),wc=pal(wi,st===7?0:st),canopy=st===7;
@@ -292,7 +327,7 @@ function build(ti,tj,text){
     const ty=r.c(),w=r.u()/10,fl=r.c(),c=r.u(),p=[];for(let i=0;i<c;i++){r.p();p.push(r.x/10,r.y/10,fl&2?r.u()/10:0)}
     if(ty>=6&&ty<=9){
       const h=[1.1,1.15,1.35,4.5][ty-6],cc=[rgbm(150,146,136,28),rgbm(96,84,70,27),rgbm(70,98,48,29),rgbm(140,134,124,28)][ty-6];
-      for(let i=3;i<p.length;i+=3){const dx=p[i]-p[i-3],dy=p[i+1]-p[i-2],l=Math.hypot(dx,dy);if(l<.2)continue;const ns=Math.max(1,Math.ceil(l/5));for(let q=0;q<ns;q++){const x0=p[i-3]+dx*q/ns,y0=p[i-2]+dy*q/ns,x1=p[i-3]+dx*(q+1)/ns,y1=p[i-2]+dy*(q+1)/ns,ex=dx/l,ey=dy/l,mx=-ey*w/2,my=ex*w/2,za=HG(x0,y0),zb=HG(x1,y1),N=nrm(-ey,ex,0),N2=nrm(ey,-ex,0),L=l/ns;for(const sg of[1,-1]){const X=mx*sg,Y=my*sg,n_=sg>0?N:N2,a=[x0+X,y0+Y,za,0],b=[x1+X,y1+Y,zb,L],[s_,t_]=sg>0?[b,a]:[a,b];quad(K,B.v(s_[0],s_[1],s_[2]-.5,s_[3],0,0,1,n_,cc),B.v(t_[0],t_[1],t_[2]-.5,t_[3],0,0,1,n_,cc),B.v(t_[0],t_[1],t_[2]+h,t_[3],h,0,1,n_,cc),B.v(s_[0],s_[1],s_[2]+h,s_[3],h,0,1,n_,cc))}quad(K,B.v(x0-mx,y0-my,za+h,x0,y0,0,1,UP,cc),B.v(x1-mx,y1-my,zb+h,x1,y1,0,1,UP,cc),B.v(x1+mx,y1+my,zb+h,x1,y1,0,1,UP,cc),B.v(x0+mx,y0+my,za+h,x0,y0,0,1,UP,cc))}if(ty===9)seg.push(p[i-3],p[i-2],p[i],p[i+1])}
+      for(let i=3;i<p.length;i+=3){const dx=p[i]-p[i-3],dy=p[i+1]-p[i-2],l=Math.hypot(dx,dy);if(l<.2||HOMES.some(q=>q.bar&&q.bar.some(z=>Math.hypot(z[0]-ox-p[i]+dx/2,z[1]-oy-p[i+1]+dy/2)<z[2])))continue;const ns=Math.max(1,Math.ceil(l/5));for(let q=0;q<ns;q++){const x0=p[i-3]+dx*q/ns,y0=p[i-2]+dy*q/ns,x1=p[i-3]+dx*(q+1)/ns,y1=p[i-2]+dy*(q+1)/ns,ex=dx/l,ey=dy/l,mx=-ey*w/2,my=ex*w/2,za=HG(x0,y0),zb=HG(x1,y1),N=nrm(-ey,ex,0),N2=nrm(ey,-ex,0),L=l/ns;for(const sg of[1,-1]){const X=mx*sg,Y=my*sg,n_=sg>0?N:N2,a=[x0+X,y0+Y,za,0],b=[x1+X,y1+Y,zb,L],[s_,t_]=sg>0?[b,a]:[a,b];quad(K,B.v(s_[0],s_[1],s_[2]-.5,s_[3],0,0,1,n_,cc),B.v(t_[0],t_[1],t_[2]-.5,t_[3],0,0,1,n_,cc),B.v(t_[0],t_[1],t_[2]+h,t_[3],h,0,1,n_,cc),B.v(s_[0],s_[1],s_[2]+h,s_[3],h,0,1,n_,cc))}quad(K,B.v(x0-mx,y0-my,za+h,x0,y0,0,1,UP,cc),B.v(x1-mx,y1-my,zb+h,x1,y1,0,1,UP,cc),B.v(x1+mx,y1+my,zb+h,x1,y1,0,1,UP,cc),B.v(x0+mx,y0+my,za+h,x0,y0,0,1,UP,cc))}if(ty===9)seg.push(p[i-3],p[i-2],p[i],p[i+1])}
       continue;
     }
     const m=[23,6,24,25,26,9,0,0,0,0,20,3][ty],cc=rgbm(0,0,0,m);
@@ -310,12 +345,25 @@ function build(ti,tj,text){
   const loc=e=>{const q=new Float32Array(e.p);for(let i=0;i<q.length;i+=3){q[i]-=ox;q[i+1]-=oy}return q};
   const stamp=(q,hw,m)=>{for(let i=3;i<q.length;i+=3){const L=Math.hypot(q[i]-q[i-3],q[i+1]-q[i-2]);for(let s=0;s<=L;s+=1.5){const x=q[i-3]+(q[i]-q[i-3])*s/L,y=q[i-2]+(q[i+1]-q[i-2])*s/L;for(let a=-hw;a<=hw;a+=1.5)for(let b=-hw;b<=hw;b+=1.5){const X=(x+a)/2|0,Y=(y+b)/2|0;if(X>=0&&Y>=0&&X<N2&&Y<N2)ras[Y*N2+X]=m}}}};
   const LQ=[];
+  // the red lane runs on through a junction where the street has the right of way
+  const through=(e,n)=>R.nf[n]&1||!(R.nr[n]>0)?0:(NE.get(n)||[]).every(f=>f===e||f.n&&f.n===e.n||f.k>e.k)?1:0;
+  // paths for bikes only, and red ones: laid under the streets
+  for(const[f,w,p]of CP.get(ti+','+tj)||[]){const q=p.map((v,i)=>i%3===0?v-ox:i%3===1?v-oy:v);band(M,I[2],q,w/20,rgbm(f,0,0,36),0,0,0,false)}
+  const sign=(q,e,s,o,d,wide)=>{const p=at(e,q,s),c=rgbm(0,0,0,35),x=p[0]-p[4]*o,y=p[1]+p[3]*o;quad(D_,...[[-.75,-.95],[.75,-.95],[.75,3.1],[-.75,3.1]].map(([u,v])=>M.v(x+(p[3]*v+p[4]*u)*d,y+(p[4]*v-p[3]*u)*d,p[2]+DZ,u,v,0,0,UP,c)))};let D_,DZ=0;
+  // trees and lamps that stood at the old kerb move out to the new one
+  for(const e of ES){if(!(e.bl||e.br)||e.f&4)continue;const q=loc(e),h=e.w/2;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<q.length;i+=3){x0=Math.min(x0,q[i]-h);x1=Math.max(x1,q[i]+h);y0=Math.min(y0,q[i+1]-h);y1=Math.max(y1,q[i+1]+h)}
+    for(const L of[trees,lamps])for(const t of L){if(t[0]<x0||t[0]>x1||t[1]<y0||t[1]>y1)continue;let b=null;for(let i=3;i<q.length;i+=3){const dx=q[i]-q[i-3],dy=q[i+1]-q[i-2],l=Math.hypot(dx,dy);if(l<.1)continue;const u=((t[0]-q[i-3])*dx+(t[1]-q[i-2])*dy)/l;if(u<0||u>l)continue;const o=((t[1]-q[i-2])*dx-(t[0]-q[i-3])*dy)/l;if(!b||Math.abs(o)<Math.abs(b[0]))b=[o,dx/l,dy/l]}
+      if(!b)continue;const w=b[0]>0?e.bl:e.br,o=Math.abs(b[0]);if(!w||o>h+.35||o<h-w-.5)continue;const m=(h+.45-o)*Math.sign(b[0]);t[0]-=b[2]*m;t[1]+=b[1]*m;self.MOVED=(self.MOVED||0)+1}}
+  // the bike lanes themselves, under crossings and rails
+  const part=(q,c,a,b)=>{const o=[],L=c[c.length-1],n=c.length,P=s=>{let j=1;while(j<n-1&&c[j]<s)j++;const t=(s-c[j-1])/((c[j]-c[j-1])||1);for(let k=0;k<3;k++)o.push(q[j*3-3+k]+(q[j*3+k]-q[j*3-3+k])*t)};P(a);for(let i=1;i<n-1;i++)if(c[i]>a+.1&&c[i]<b-.1)o.push(q[i*3],q[i*3+1],q[i*3+2]);P(b);return o};
+  for(const e of ES){if(!(e.bl||e.br)||e.f&4||e.L<1)continue;let q=loc(e);const up=e.up&&q.some((v,i)=>i%3===2&&v>.3),hw=e.w/2,A=through(e,e.a)||R.nr[e.a]<0?0:R.nr[e.a],B=through(e,e.b)||R.nr[e.b]<0?0:R.nr[e.b];if(e.L-A-B<1.5)continue;if(up)q=lift(q)[0];q=part(q,e.c,A,e.L-B);
+    for(const l of[1,0]){const w=l?e.bl:e.br;if(!w)continue;const lo=hw-w-.1,hi=hw-(e.s?.16:.05);band(M,up?J[2]:I[3],q,(hi-lo)/2,rgbm(l|(e.cy>>(l?6:7)&1)<<1|(e.cy>>(l?8:9)&1?0:4),0,0,37),0,0,up?.12:0,false,(lo+hi)/2*(l?1:-1))}}
   for(const e of ES){
     if(e.f&4||e.L<.1)continue;
     let q=loc(e);const hw=e.w/2,ra=e.k<7?R.nr[e.a]:0,rb=e.k<7?R.nr[e.b]:0;let up=false;if(e.up)for(let i=2;i<q.length;i+=3)if(q[i]>.3)up=true;
     const W=up?J[0]:I[1],A=up?J[1]:I[2],D=up?J[2]:I[3],d1=up?.06:0,d2=up?.10:(10-Math.min(10,e.k))*.0025+(e.i%12)*.0002,d3=up?.14:0,q0=q;let hb=null;if(up){const v=lift(q);q=v[0];hb=v[1]}
     if(e.k<=10){
-      const m=e.f&32||e.k===10?6:e.f&16?5:e.k===8?3:4,c=rgbm(e.k,Math.min(15,e.l)|(e.f&1)<<4,e.s?1:0,m);
+      const m=e.f&32||e.k===10?6:e.f&16&&!e.bl&&!e.br?5:e.k===8?3:4,y=e.cy||0,c=rgbm(e.k|(y&7)<<4,Math.min(15,e.l)|(e.f&1)<<4|(y>>3&7)<<5,e.s?1:0,m);
       if(e.s)band(M,W,q,hw+e.s,rgbm(0,0,0,3),ra,rb,d1,!up);
       if(up){sides(M,J[0],q,hw+e.s+.3,!(e.f&2),e.f&2,rgbm(0,0,0,22),hb,edgeOf(e.i));if(!e.s)band(M,W,q,hw+.35,rgbm(0,0,0,22),0,0,d1,false)}
       band(M,A,q,hw,c,ra,rb,d2);
@@ -325,6 +373,10 @@ function build(ti,tj,text){
         const s=z===0?2.2:i===q.length-3?-2.2:0,X=q[i]+dx*s*0,Y=q[i+1]+dy*s*0,Z=q[i+2]+d3,c=rgbm(0,0,0,30);
         quad(D,...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>M.v(X+dx*1.7*u-dy*(hw-.2)*v,Y+dy*1.7*u+dx*(hw-.2)*v,Z,(hw-.2)*v,1.7*u,0,hw,UP,c)));
       }
+      if(e.cy){D_=D;DZ=d3;for(const l of[1,0]){const wd=l?e.bl:e.br,sh=e.cy>>(l?12:13)&1;if(!wd&&!sh||e.L<17)continue;
+        let d=l&&!(e.f&1)?-1:1;if(e.cy>>(l?10:11)&1)d=e.f&1?-1:-d;const car=e.w-(e.bl||0)-(e.br||0),o=wd?(hw-wd/2)*(l?1:-1):((e.br||0)-(e.bl||0))/2+(e.f&1?0:car/4*(l?1:-1));
+        const a=Math.max(ra,0)+3,b=e.L-Math.max(rb,0)-3,n=b-a<9?0:b-a<34?1:Math.ceil((b-a)/(sh?70:48))+1;
+        for(let i=0;i<n;i++){const s=n===1?(a+b)/2:a+2+(b-a-4)*i/(n-1);if(n===1&&rnd(e.i*5+l)<.4||e.cr.some(z=>Math.abs(e.c[z]-s)<5))continue;sign(q,e,s,o,d)}}}
       // street lamps along ordinary streets, and parked cars where kerb space allows
       if(e.k<7&&e.L>18){const gap=e.k<2?42:34;for(let s=gap/2,sd=e.i&1?1:-1;s<e.L-4;s+=gap,sd=e.w>9?-sd:sd)LQ.push([e,q0,s,sd*(hw+(e.s?.5:.9))])}
       {const pk=up?0:parkSides(e);
@@ -409,9 +461,13 @@ async function decode(d){try{
   const o=split(await px(d.hb),await px(d.sb));postMessage({dec:d.dec,o},o.flatMap(t=>[t.h.buffer,t.w.buffer,t.s.buffer]))}catch(e){postMessage({dec:d.dec,err:String(e)})}}
 onmessage=({data:d})=>{
   if(d.rough){RG=d.rough;return}
+  if(d.homes){HOMES=d.homes;return}
   if(d.land){const k=d.land.j*32+d.land.i;if(d.land.h)HM.set(k,d.land);else HM.delete(k);blocks.delete(d.land.i+','+d.land.j);lk='';return}
   if(d.dec){decode(d);return} // pictures of heights and sky are unpacked here, away from the page
   if(d.extra){EXTRA=d.extra;return}
-  if(d.roads){R=parseRoads(d.roads);PAL=d.pal;G=d.grid;for(const e of R.E){const n=e.c.length>>1,m=e.c.length>2?n:0,a=m*3,x=e.c.length>2?e.p[a]:(e.p[0]+e.p[3])/2,y=e.c.length>2?e.p[a+1]:(e.p[1]+e.p[4])/2,k=Math.floor((x-G[0])/G[4])+','+Math.floor((y-G[1])/G[4]);(byTile[k]||(byTile[k]=[])).push(e.i)}return}
+  if(d.roads){R=parseRoads(d.roads,d.cyc);NE.clear();for(const e of R.E)if(e.k<7)for(const n of[e.a,e.b]){let a=NE.get(n);if(!a)NE.set(n,a=[]);a.push(e)}
+    // the paths are cut into pieces, one for each tile
+    CP.clear();if(d.cyc)for(const[f,w,...p]of d.cyc.p){let x=0,y=0,k='',run=null;const P=[];for(let i=0;i<p.length;i+=2){x+=p[i]/10;y+=p[i+1]/10;P.push([x,y])}for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],t=Math.floor(((a[0]+b[0])/2-d.grid[0])/d.grid[4])+','+Math.floor(((a[1]+b[1])/2-d.grid[1])/d.grid[4]);if(t!==k){k=t;run=[a[0],a[1],0];if(!CP.has(t))CP.set(t,[]);CP.get(t).push([f,w,run])}run.push(b[0],b[1],0)}}
+    PAL=d.pal;G=d.grid;for(const e of R.E){const n=e.c.length>>1,m=e.c.length>2?n:0,a=m*3,x=e.c.length>2?e.p[a]:(e.p[0]+e.p[3])/2,y=e.c.length>2?e.p[a+1]:(e.p[1]+e.p[4])/2,k=Math.floor((x-G[0])/G[4])+','+Math.floor((y-G[1])/G[4]);(byTile[k]||(byTile[k]=[])).push(e.i)}return}
   try{build(d.ti,d.tj,d.text)}catch(e){postMessage({ti:d.ti,tj:d.tj,err:String(e&&e.stack||e)})}
 };
