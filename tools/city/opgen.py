@@ -4,7 +4,7 @@ src=open('/home/claude/city/dkgen.py').read();a_=src.index("C=dict(");exec(src[:
 import opground as og
 from shapely.geometry import Polygon,Point,LineString
 C=dict(marb='#a5abad',marb2='#a2a8aa',marb3='#a3a9ab',joint='#8a9193',gran='#9a9e9e',gran2='#8c9191',grj='#aeb3b3',alu='#aab3b8',alu2='#9da6aa',alul='#7f898e',dark='#20282d',win='#2d3a42',win2='#3d4d57',teal='#4f6b75',teal2='#668089',teal3='#486570',mull='#39444a',wood='#5b4030',wood2='#674836',wood3='#4d3628',band='#e48a35',lite='#e3c48c',lite2='#cfae78',col='#d5d0c2',lou='#4b4742',lou2='#9b8f7c',perf='#6d777d',perf2='#8b959a',sof='#8f8a80',sofd='#59544e',warm='#94805c',stage='#b4bcc0',stagel='#98a2a7',door='#a9b2b6',ink='#e9ecec',black='#15191b')
-PAL=list(C);ci=PAL.index;random.seed(11)
+PAL=list(C);ci=PAL.index;random.seed(11);PAVE=9.6
 T=House((0,0),0);z=og.z
 A_=(165.5,-224.5);B_=(219.9,-243.5);WN=(99.7,-201.9);H1=(108.6,-264.2);H2=(100.6,-293.0);R1=(65.2,-257.6);R0=(58.5,-286.4)
 S1,S2,S3=(214.1,-361.1),(192.6,-350.8),(170,-340.0);P1,P3=(269.3,-264.9),(259.4,-299.2);Q1,Q2=(241.5,-374.4),(259.6,-312.3);Q1b,Q2b=(238.0,-372.7),(256.0,-310.6)
@@ -133,7 +133,8 @@ def stone(w,s0,s1,zb,zt,ops=(),c='gran',cell=2.4,m=23):
                 h=min(.98,zt(x)-.05-lv)
                 if h>.2 and not any(q[0]<x<q[1] and lv+h>q[2] and lv<q[3] for q in ops):quad(w,'grj',x-.012,x+.02,.012,.012,[lv]*2+[lv+h]*2)
 stone(wT,0,wT.L,lambda s:-1.2,tT,[(.4,11.6,2.4,4.6),(21,44.2,2.65,4.1)]);line(A_,WN)
-for a,b in((WN,(93.6,-199.8)),((79.6,-194.9),(61,-188.6)),((61,-188.6),(59.1,-187.9))):
+BN,BS=((86.4,-176.4),(92.1,-179.3)),((80.0,-195.1),(86.1,-197.0))
+for a,b in((WN,BS[1]),(BS[0],(61,-188.6)),((61,-188.6),(59.1,-187.9))):
     w=wall(a,b);f=lambda s:float(z('F',*pt(w,s)))+.1;stone(w,0,w.L,lambda s:-1.2,f)
     if w.L>3.2:rim('F',a,b,up=.1,fas=.3,wd=4.6,c='marb')
 def recess(w,s0,s1,zb,zt,d,n,back,fr='mull',lit=.4,side='gran2'):
@@ -147,7 +148,49 @@ recess(wT,.4,11.6,2.4,4.6,1.0,8,'win',lit=.7);recess(wT,21,44.2,2.65,4.1,.35,14,
 wT.bx('perf',17.8,20,0,.03,6.8,7.6)
 # steps down to the canal beside the entrance
 g0=2.35
-for i in range(9):wT.bx('dark',11.8+i*.95,11.8+(i+1)*.95,.1,5.2,-.6,g0-.24*(i+1))
+for i in range(10):
+    a,b,h=11.8+i*.95,11.8+(i+1)*.95,g0-.27*(i+1);D1=13.4
+    flat('dark',[pt(wT,a,.05),pt(wT,b,.05),pt(wT,b,D1),pt(wT,a,D1)],[h]*4);flat('gran2',[pt(wT,b-.07,.05),pt(wT,b,.05),pt(wT,b,D1),pt(wT,b-.07,D1)],[h+.012]*4)
+    for k_ in((pt(wT,b,D1),pt(wT,b,.05)),(pt(wT,b,.05),pt(wT,b,D1)),(pt(wT,a,D1),pt(wT,b,D1)),(pt(wT,b,D1),pt(wT,a,D1))):T.poly('dark',[[*k_[0],-1],[*k_[1],-1],[*k_[1],h],[*k_[0],h]])
+# ---------- the footbridge: two high stone sides with light under the handrail, and a floor of slabs between them
+C.update(cob='#474b4e',cobl='#8f9391',slab='#a4a7a6',bench='#3b4043',cob2='#41464a');PAL[:]=list(C)
+nm,sm_=(v2(BN[0])+v2(BN[1]))/2,(v2(BS[0])+v2(BS[1]))/2;ax_=(sm_-nm)/np.hypot(*(sm_-nm));LBR=float(np.hypot(*(sm_-nm)));nE=np.array([-ax_[1],ax_[0]]);HWB=3.2
+bp=lambda s,o:tuple(nm+ax_*s+nE*o)   # s from the street towards the Opera, o to the east
+zd=lambda s:float(np.interp(s,[-3.2,0,LBR*.5,LBR,LBR+5],[2.5,2.56,2.68,2.6,2.62]))
+SP_=[-3.2,0,3.2,6.4,LBR*.5,LBR-6.4,LBR-3.2,LBR,LBR+5]
+for a,b in zip(SP_,SP_[1:]):
+    flat('slab',[bp(a,-HWB),bp(b,-HWB),bp(b,HWB),bp(a,HWB)],[zd(a),zd(b),zd(b),zd(a)],30)
+    if a>=0 and b<=LBR+.01:under('sofd',[bp(a,-HWB),bp(b,-HWB),bp(b,HWB),bp(a,HWB)],[zd(a)-.9,zd(b)-.9,zd(b)-.9,zd(a)-.9])
+for sg in(-1,1):
+    p0,p1=(bp(-1.2,sg*HWB),bp(LBR+1.0,sg*HWB));p0,p1=(p0,p1) if sg<0 else (p1,p0)
+    w=wall(p0,p1)
+    if (w.n@nE)*sg<0:p0,p1=p1,p0;w=wall(p0,p1)
+    n=9
+    for i in range(n):
+        a,b=w.L*i/n,w.L*(i+1)/n;f=lambda q:zd(float((pt(w,q)-nm)@ax_));za,zb_=f(a),f(b)
+        quad(w,'marb2',a,b,0,0,[za-1.25,zb_-1.25,zb_+1.02,za+1.02]);flat('marb',[tuple(pt(w,a)),tuple(pt(w,b)),tuple(pt(w,b,-.34)),tuple(pt(w,a,-.34))],[za+1.02,zb_+1.02,zb_+1.02,za+1.02])
+        q=wall(tuple(pt(w,b,-.34)),tuple(pt(w,a,-.34)));quad(q,'marb',0,q.L,0,0,[zb_-.1,za-.1,za+1.02,zb_+1.02]);quad(q,'lite',0,q.L,.02,.02,[zb_+.84,za+.84,za+.94,zb_+.94],40)
+        w.fl('joint',a,a+.03,.012,za-1.25,za+1.02);w.fl('joint',a,b,.012,za-.12,za-.09)
+    for s in(0,w.L):
+        q=pt(w,s),pt(w,s,-.34);z0=zd(float((q[0]-nm)@ax_))
+        for k_ in(q,q[::-1]):T.poly('marb2',[[*k_[0],z0-1.25],[*k_[1],z0-1.25],[*k_[1],z0+1.02],[*k_[0],z0+1.02]])
+    line(bp(-1.2,sg*(HWB-.17)),bp(LBR+4.8,sg*(HWB-.17)))
+# the promenade along the street: dark cobbles, a pale stone edge and benches by the water
+QE=[(62.8,-164.7),BN[0],BN[1],(146.7,-206.3)]
+for a,b,skip in((QE[0],QE[1],0),(QE[2],QE[3],0)):
+    w=wall(b,a);w=w if w.n[1]<0 else wall(a,b);n=max(2,round(w.L/6))
+    for i in range(n):
+        s,t=w.L*i/n,w.L*(i+1)/n;quad(w,'gran',s,t,.7,.7,[-1.2,-1.2,2.56,2.56]);flat('cobl',[pt(w,s,.7),pt(w,t,.7),pt(w,t,-.7),pt(w,s,-.7)],[2.56]*4,30);flat('cob',[pt(w,s,-.7),pt(w,t,-.7),pt(w,t,-4.7),pt(w,s,-4.7)],[2.53]*4,30);w.fl('grj',s,s+.03,.712,-1,2.5)
+        for h in(.4,1.45):w.fl('grj',s,t,.712,h,h+.03)
+    for s in(0,w.L):
+        for k_ in((pt(w,s,.7),pt(w,s,-4.7)),(pt(w,s,-4.7),pt(w,s,.7))):T.poly('gran2',[[*k_[0],-1.2],[*k_[1],-1.2],[*k_[1],2.49],[*k_[0],2.49]])
+    if a==QE[0]:
+        for i in range(4):s=1.6+i*5.6;g=2.53;w.bx('bench',s,s+4.7,-1.5,-1.0,g+.3,g+.45);[w.bx('mull',q,q+.12,-1.4,-1.1,g,g+.3) for q in(s+.5,s+4.1)];T.solid([tuple(pt(w,s,-1.5)),tuple(pt(w,s+4.7,-1.5)),tuple(pt(w,s+4.7,-1.0)),tuple(pt(w,s,-1.0))])
+SR_=[(146.7,-206.3),(157.7,-206.8),(162.5,-209.5),(153.6,-221.2),(143.1,-216.8)]
+def pave(P_,c,m=39):T.P.append(['G',m,ci(c),[[r3(float(x)),r3(float(y))] for x,y in P_]])
+_u=(v2(QE[3])-v2(QE[0]))/dist(QE[0],QE[3]);_n=np.array([-_u[1],_u[0]]);_n=_n if _n[1]>0 else -_n
+for a,b in((QE[0],BN[0]),(BN[0],BN[1]),(BN[1],QE[3]),(QE[3],(157.7,-206.8))):pave([v2(a),v2(b),v2(b)+_n*PAVE,v2(a)+_n*PAVE],'cob')
+pave(SR_,'cob')
 # ---------- north side towards the street: stone wall that rises as the roof does, louvred glass between them
 wB=wall(B_,A_);LB=wB.L;tb=lambda s:float(np.interp(LB-s,[0,56],[12.1,19.9]));zuS=np.linspace(0,LB,6);zuZ=z('U',*np.array([pt(wB,s) for s in zuS]).T)+UP;tu=lambda s:float(np.interp(s,zuS,zuZ))
 rim('U',B_,A_,light=True,fas=FA,cut1=6);under('sofd',[pt(wB,0,-2),pt(wB,LB,-2),pt(wB,LB),pt(wB,0)],[tu(0)-FA,tu(LB)-FA,tu(LB)-FA,tu(0)-FA])
@@ -297,7 +340,7 @@ line(A_,A_)
 # ---------- together with the rest
 if __name__=='__main__':
     F='/home/claude/site3/data/homes.json';src2=open('/home/claude/city/dkgen.py').read();i=src2.index("# ---- everything together");exec(src2[i:src2.index("if __name__")].replace("!='dk'","!='op'"))
-    I=og.PC;ids=[v for k,v in I.items() if k!='ST'];print('centres',cen(I['ST']),[cen(i) for i in ids])
+    I=og.PC;ids=[v for k,v in I.items() if k!='ST'];LAND=[[v for p in(QE+[(157.7,-206.8),(161,-198),(97,-167),(90,-163.6),(66.5,-152.5)]) for v in p]];print('centres',cen(I['ST']),[cen(i) for i in ids])
     T.P=[p for p in T.P if not(p[0]=='S' and p[1][0]==p[1][1])]
     cir=lambda P,r,st=5:[[round(float(a[0]+(b[0]-a[0])*t),1),round(float(a[1]+(b[1]-a[1])*t),1),r] for a,b in zip(P,P[1:]) for t in np.arange(0,1,st/dist(a,b))]
-    finish(T,H,'op',I['ST'],ids,'7_7',low=1.0,bar=cir([A_,R1,R0,S3,S2,S1,Q1b],3.2)+cir([A_,WN],3.2)+cir([A_,B_,P1,P3,Q2b,Q1b],2.5),quay=cir([(163,-223),WN],3.5)+cir([(59.1,-187.9),(39.1,-257.8),(36.8,-257.3),(30.7,-286.8),(75,-308.3)],5));s=json.dumps(H,separators=(',',':'));open(F,'w').write(s);print(len(T.P),'parts',len(json.dumps(H[-1]))//1000,'of',len(s)//1000,'kB')
+    finish(T,H,'op',I['ST'],ids,'7_7',low=1.0,bar=cir([A_,R1,R0,S3,S2,S1,Q1b],3.2)+cir([A_,WN],3.2)+cir([A_,B_,P1,P3,Q2b,Q1b],2.5),land=LAND,span=dict(w=3.0,off=[[86.5,-186,9]],p=[[*map(r3,map(float,bp(s,0))),round(zd(s),2)] for s in SP_]),quay=cir([(65.4,-156.4),(68,-161),(93.2,-176),(157.7,-206.8),(153.1,-220.3)],7)+cir([(163,-223),WN],3.5)+cir([(59.1,-187.9),(39.1,-257.8),(36.8,-257.3),(30.7,-286.8),(75,-308.3)],5));s=json.dumps(H,separators=(',',':'));open(F,'w').write(s);print(len(T.P),'parts',len(json.dumps(H[-1]))//1000,'of',len(s)//1000,'kB')

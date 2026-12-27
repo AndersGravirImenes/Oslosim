@@ -173,6 +173,7 @@ function build(ti,tj,text){
     fill(ras,rings,m);
     if(m===9)water.push(rings);if(m===16)parks.push(rings[0]);
   }
+  for(const h of HOMES)if(h.land&&h.t===ti+'_'+tj)for(const q of h.land)fill(ras,[q.map((v,i)=>v-(i&1?oy:ox))],205);
   const quay=[],noq=HOMES.flatMap(h=>h.t===ti+'_'+tj&&h.quay||[]),shore=(x,y)=>noq.some(([a,b,r])=>Math.hypot(a-ox-x,b-oy-y)<r);for(const rings of water)rings.forEach((q,h)=>{
     const wl=rings.lv,SI=wl===null?I[3]:WS,sz=wl===null?.3:wl+.012;
     const s=(area(q)>0?1:-1)*(h?-1:1),n=q.length;
@@ -331,12 +332,14 @@ function build(ti,tj,text){
       continue;
     }
     const m=[23,6,24,25,26,9,0,0,0,0,20,3][ty],cc=rgbm(0,0,0,m);
+    if(fl&1&&HOMES.some(h=>h.span&&h.t===ti+'_'+tj&&h.span.off.some(z=>Math.hypot(z[0]-ox-(p[0]+p[c*3-3])/2,z[1]-oy-(p[1]+p[c*3-2])/2)<z[2])))continue;
     if(fl&1){let L=0;const S=[0];for(let i=3;i<p.length;i+=3){L+=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2]);S.push(L)}
       let q=[];const H=L>28?4.9:.35,sl=L>28?Math.max(.12,2*H/L*1.6):.2;for(let s=0;s<=L;s+=Math.min(4,L/2)){let j=1;while(j<S.length-1&&S[j]<s)j++;const t=(s-S[j-1])/((S[j]-S[j-1])||1);q.push(p[j*3-3]+(p[j*3]-p[j*3-3])*t,p[j*3-2]+(p[j*3+1]-p[j*3-2])*t,Math.min(H,s*sl,(L-s)*sl))}
       if(fl&2)q=p;const[qa,hb]=lift(q);band(M,J[0],qa,w/2,cc,0,0,.05,false);sides(M,J[0],qa,w/2,false,Math.max(...q.filter((_,i)=>i%3===2))>1,rgbm(150,146,140,22),hb);walkPaths.push(q);decks.push({w:w/2,p:new Float32Array(q)})}
     else{band(M,I[1],p,w/2,cc,0,0,0,ty<4||ty===5);if(ty<4)walkPaths.push(p);if(ty<5)pave(p,w/2,ty===4?206:205)}
     if(ty===10)for(let i=3;i<p.length;i+=3){const L=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2]);for(let s=0;s<=L;s+=1){const x=(p[i-3]+(p[i]-p[i-3])*s/L)/2|0,y=(p[i-2]+(p[i+1]-p[i-2])*s/L)/2|0;if(x>=0&&y>=0&&x<N2&&y<N2)ras[y*N2+x]=20}}
   }
+  for(const h of HOMES)if(h.span&&h.t===ti+'_'+tj){const q=[];for(const[x,y,z]of h.span.p)q.push(x-ox,y-oy,Math.max(.06,z-HG(x-ox,y-oy)));walkPaths.push(q);decks.push({w:h.span.w,p:new Float32Array(q)})}
   r.reset();for(let n=r.u();n--;){r.p();const c=r.c(),k=c&7;trees.push([r.x/10,r.y/10,c&8?r.u()/20:k?4.4+rand()*2.6:3+rand()*2.4,k])}
   r.reset();for(let n=r.u();n--;){r.p();lamps.push([r.x/10,r.y/10,0,rand()*6.28])}
   const mapped=lamps.length;
