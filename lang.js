@@ -1,0 +1,117 @@
+// Norwegian / English switcher without a build step. Keeps the original English text on each node so switching back is exact.
+(()=>{
+const $=i=>document.getElementById(i);let lang='en';try{lang=localStorage.getItem('oslo-lang')||'en'}catch(e){}
+const PL={'Opera House':'Operaen','the Opera House':'Operaen','the Opera House roof':'Operataket','Royal Palace':'Slottet','the Palace':'Slottet','the Palace Square':'Slottsplassen','City Hall':'Rådhuset','the City Hall Square':'Rådhusplassen','the Monolith':'Monolitten','Frogner Park':'Frognerparken','Botanical Garden':'Botanisk hage','Munch Museum':'Munchmuseet','National Theatre':'Nationaltheatret','Oslo Central Station':'Oslo S','Oslo Cathedral':'Oslo domkirke','Akershus Fortress':'Akershus festning','Holmenkollen ski jump':'Holmenkollbakken'};
+const pl=s=>PL[s]||s;
+const D={
+  'The real Oslo, with its streets, hills and buildings. Walk, cycle, drive or take the tram wherever you like.':'Hele Oslo i riktig målestokk, med gater, bakker og bygg. Gå, sykle, kjør eller ta trikken og båten dit du vil.',
+  'Your name':'Navnet ditt','Type your name to begin':'Skriv inn navnet ditt for å starte','Type your name to begin.':'Skriv inn navnet ditt for å starte.',
+  'Use at least one letter or number.':'Bruk minst én bokstav eller ett tall.','Cancel':'Avbryt','Change player':'Bytt spiller','Playing as ':'Spiller som ',
+  'Shown beside your best results. A new name starts its own results.':'Vises ved dine beste resultater. Et nytt navn starter egne resultater.',
+  'Log in with Google':'Logg inn med Google','Log out':'Logg ut','Go to my house':'Gå til huset mitt','Find my house':'Finn huset mitt',
+  'Loading the city':'Laster inn byen','Building the streets':'Bygger gatene','Explore freely':'Utforsk fritt','Play a game':'Spill et spill',
+  'Race':'Kappløp','Ten legs between landmarks, against the clock':'Ti etapper mellom kjente steder, på tid',
+  'Bike courier':'Sykkelbud','A ten minute shift with orders to real addresses':'Et timinutters skift med leveringer til ekte adresser',
+  'Paraglider':'Paraglider','Take off from Holmenkollen, find rising air and land on a mark':'Ta av fra Holmenkollen, finn stigende luft og land på merket',
+  'Build your home':'Bygg huset ditt','Pick a house in the city and make it your own':'Velg et hus i byen og gjør det til ditt eget',
+  'Show me in the city':'Vis meg i byen','Visible in the city: on':'Synlig i byen: på','Start a live race':'Start et direktekappløp',
+  'No other players are here right now':'Ingen andre spillere er i byen akkurat nå','Privacy':'Personvern',
+  'move':'beveg','sprint':'spurt','brake':'brems','take bike, scooter or car':'ta sykkel, sparkesykkel eller bil','ride from a stop':'reis fra holdeplass','map and waypoints':'kart og veipunkter',
+  'Leg':'Etappe','Best':'Beste','Record':'Rekord','All ten, total':'Alle ti samlet','Race this leg on its own':'Kjør denne etappen alene',
+  'Fastest over all ten':'Raskest over alle ti','Best courier shifts':'Beste sykkelbud-skift',
+  'Names and results are saved in this browser.':'Navn og resultater lagres i denne nettleseren.',
+  'Names and results are shared with everyone who can open this page.':'Navn og resultater deles med alle som åpner siden.',
+  'Menu':'Meny','Orders':'Oppdrag','Hide orders':'Skjul oppdrag','Day':'Dag','Evening':'Kveld','Night':'Natt',
+  'Summer':'Sommer','Winter':'Vinter','Top-down':'Ovenfra','Tilted':'Skrått','Sound':'Lyd','Muted':'Stum','City map':'Bykart','Build':'Bygg',
+  'Open the city map':'Åpne bykartet','Show orders':'Vis oppdrag','House builder':'Husbygger',
+  'Ride':'Reis','In/out':'Inn/ut','Sprint':'Spurt','Speed':'Fart','Brake':'Brems','Undo':'Angre','Clear':'Tøm','Close':'Lukk','Done':'Ferdig','Back':'Tilbake',
+  'Join':'Bli med','No thanks':'Nei takk','Go':'Kjør','Start leg':'Start etappe','Start shift':'Start skift','Take off':'Ta av',
+  'Plan route on the map':'Legg rute på kartet','Change route on the map':'Endre rute på kartet','Look at the map':'Se på kartet',
+  'Restart leg':'Start etappen på nytt','Change route first':'Endre rute først','Another shift':'Nytt skift','Fly again':'Fly igjen','Walk from here':'Gå videre herfra','Other flights':'Andre flyturer',
+  'Click anywhere to go there. Drag and scroll to look around.':'Klikk hvor som helst for å dra dit. Dra og rull for å se deg rundt.',
+  'Explore: E takes a bike, scooter or car, R rides from a stop':'Utforsk: E tar sykkel, sparkesykkel eller bil, R reiser fra en holdeplass eller kai',
+  'No stop here. Look for the T, tram, bus and ferry signs':'Ingen holdeplass her. Se etter skilt for T-bane, trikk, buss eller båt',
+  'No stop here. Look for the T, tram and bus signs':'Ingen holdeplass her. Se etter skilt for T-bane, trikk, buss eller båt',
+  'You got off':'Du gikk av',
+  'Rising air':'Stigende luft','Shared houses':'Delte hus','City bikes':'Bysykler','E-scooters':'Elsparkesykler','Metro':'T-bane','Tram':'Trikk','Bus':'Buss','Ferry':'Båt',
+  'Take a bike':'Ta en bysykkel','Take the e-scooter':'Ta elsparkesykkelen','Take the car':'Ta bilen','Car-free area: slow going by car':'Bilfritt område: lav fart med bil',
+  'Skip ahead':'Spol frem','Skipping ahead':'Spoler frem','Boarding now':'Stiger om bord','Choose a departure. R closes this.':'Velg en avgang. R lukker panelet.',
+  'Pick where to get off, or press E for the next stop.':'Velg hvor du vil av, eller trykk E for neste stopp.',
+  'Hold Space to skip ahead. The race clock runs on.':'Hold Space for å spole frem. Løpsklokka går videre.',
+  'Choose an order':'Velg et oppdrag','Your orders':'Dine oppdrag','Open orders':'Ledige oppdrag','Open orders (your box is full)':'Ledige oppdrag (kassa er full)','Hide':'Skjul','Drop':'Dropp',
+  'A ten minute shift':'Et timinutters skift','Earn as much as you can.':'Tjen så mye du klarer.','Shift over':'Skiftet er over',
+  'Choose a flight':'Velg en flytur','Fly to a mark, against the clock':'Fly til et mål, på tid','Precision landing':'Presisjonslanding','As far as you can':'Så langt du kommer','Free flight':'Friflyging',
+  'Your house':'Huset ditt','Write your address':'Skriv inn adressen din','Use my location':'Bruk posisjonen min','Your houses':'Husene dine',
+  'Or click any house on the map. Drag to move, scroll to zoom.':'Eller klikk på et hus i byen. Dra for å flytte, rull for å zoome.',
+  'This is your house.':'Dette er huset ditt.','Welcome! Somebody built this house.':'Velkommen! Noen har bygget dette huset.',
+  'Walk around':'Gå rundt','Next house':'Neste hus','Build my own':'Bygg mitt eget','Show it to everyone':'Vis det til alle','Move in':'Flytt inn',
+  'Share my house':'Del huset mitt','Copy the link':'Kopier lenke','Stop showing it':'Slutt å vise det','Up to date':'Oppdatert','Show my changes':'Vis endringene mine',
+  'Style':'Stil','Floors':'Etasjer','Wall height':'Vegghøyde','Width':'Bredde','Depth':'Dybde','Sideways':'Sideveis','From the street':'Fra gata',
+  'Walls':'Vegger','Roof':'Tak','Roof colour':'Takfarge','On the roof':'På taket','Trim and lights':'Listverk og lys','Fence':'Gjerde','Garden':'Hage',
+  'Put in the garden':'Sett i hagen','Turn':'Snu','Remove':'Fjern','Bring back the old house':'Tilbake til det gamle huset','Another house':'Et annet hus',
+  'Front to another side':'Forside mot en annen kant','Seen at an angle':'Sett på skrå','Seen from above':'Sett ovenfra',
+  'Visit your house':'Besøk huset ditt',
+  'Play games':'Spill','Co-create':'Bygg byen sammen','Under development':'Under utvikling','Only needed to build a home':'Trengs bare for å bygge hus',
+  'Log in with Google to build. You can do everything else in the game without it.':'Logg inn med Google for å bygge. Alt annet i spillet kan du gjøre uten.',
+  'We keep no name or e-mail. ':'Vi lagrer verken navn eller e-post. '
+};
+const P=[
+  [/^Visit a shared house \((\d+)\)$/,(_,n)=>`Besøk et delt hus (${n})`],
+  [/^Visit a shared house$/,()=>'Besøk et delt hus'],
+  [/^Your house: (.+)$/,(_,a)=>`Ditt hus: ${a}`],
+  [/^Shared house$/,()=>'Delt hus'],
+  [/^(\d+) other players? (?:is|are) in the city now$/,(_,n)=>n==='1'?'1 annen spiller er i byen nå':`${n} andre spillere er i byen nå`],
+  [/^Continue race from leg (\d+)$/,(_,n)=>`Fortsett løpet fra etappe ${n}`],
+  [/^Leg (\d+) of 10$/,(_,n)=>`Etappe ${n} av 10`],
+  [/^Leg (\d+), single race$/,(_,n)=>`Etappe ${n}, enkeltløp`],
+  [/^Leg (\d+) complete$/,(_,n)=>`Etappe ${n} fullført`],
+  [/^All ten legs complete$/,()=>'Alle ti etapper fullført'],
+  [/^Leg (\d+)( of 10)? to (.+)$/,(_,n,all,b)=>`Etappe ${n}${all?' av 10':''} til ${pl(b)}`],
+  [/^Next leg: (.+)$/,(_,b)=>`Neste etappe: ${pl(b)}`],
+  [/^Finish: (.+)$/,(_,b)=>`Mål: ${pl(b)}`],
+  [/^Start: (.+)$/,(_,a)=>`Start: ${pl(a)}`],
+  [/^Land here: (.+)$/,(_,b)=>`Land her: ${pl(b)}`],
+  [/^To (.+)$/,(_,b)=>`Til ${pl(b)}`],
+  [/^(.+) at (.+)$/,(all,m,st)=>/^(Metro|Tram|Bus|Ferry)( and (Metro|Tram|Bus|Ferry))*$/.test(m)?m.replace(/Metro/g,'T-bane').replace(/Tram/g,'Trikk').replace(/Bus/g,'Buss').replace(/Ferry/g,'Båt').replace(/ and /g,' og ')+` på ${st}`:all],
+  [/^Leaves (.+) in (.+)$/,(_,a,t)=>`Går fra ${a} om ${t}`],
+  [/^Up the stairs at (.+)$/,(_,a)=>`Opp trappa på ${a}`],
+  [/^km\/h · (.+)$/,(_,m)=>'km/t · '+m.replace('on foot','til fots').replace('city bike','bysykkel').replace('e-scooter','elsparkesykkel').replace('city bus','buss').replace('bus','buss').replace('tram','trikk').replace('metro','T-bane').replace('ferry','båt').replace('paraglider','paraglider').replace('sedan','bil').replace('suv','SUV').replace('van','varebil').replace('taxi','drosje').replace('lorry','lastebil')],
+  [/^(\d+) deliver(?:y|ies)(\. )?(.*)$/,(_,n,dot,rest)=>(n==='1'?'1 levering':`${n} leveringer`)+(dot||'')+(rest||'')],
+  [/^(.+) earned · (\d+) of 3 in the box$/,(_,kr,n)=>`${kr} tjent · ${n} av 3 i kassa`],
+  [/^(\d+) m up$/,(_,m)=>`${m} m opp`],
+  [/^No waypoints set\.$/,()=>'Ingen veipunkter satt.'],
+  [/^(\d+) waypoints? set\.$/,(_,n)=>n==='1'?'1 veipunkt satt.':`${n} veipunkter satt.`],
+  [/^Light: (day|evening|night)$/,(_,l)=>'Lys: '+({day:'dag',evening:'kveld',night:'natt'}[l]||l)],
+  [/^(.+) to (.+)$/,(all,a,b)=>/^(Holmenkollen|Grefsenkollen|Stortinget|The |the |Frogner|Aker|Oslo|Majorstuen|Nydalen|Ullevaal|Tøyen|Jernbanetorget|Youngstorget|Carl|Alexander|Grønland|Solli|Bislett|St\.|Olaf|Botanical|Ekeberg|Munch|Opera|Royal|City Hall|National)/.test(a)?`${pl(a)} til ${pl(b)}`:all],
+];
+function trNb(s){
+  if(typeof s!=='string'||!s)return s;
+  if(D[s])return D[s];const tr=s.trim();if(tr&&D[tr])return s.replace(tr,D[tr]);
+  for(const[re,fn]of P)if(re.test(tr))return s.replace(tr,tr.replace(re,fn));
+  return s}
+const t=s=>lang==='nb'?trNb(s):s;
+
+let busy=false;
+const skip=el=>!el||el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='KBD'||el.id==='nameNow'||el.id==='street'||el.classList?.contains('bai');
+function walk(root){
+  if(!root)return;
+  if(root.nodeType===3){const p=root.parentElement;if(!p||skip(p))return;const cur=root.nodeValue;
+    if(lang==='nb'){const base=root._en!==undefined&&trNb(root._en)===cur?root._en:(root._en=cur),nx=trNb(base);if(nx!==cur)root.nodeValue=nx}
+    else if(root._en!==undefined&&cur===trNb(root._en)&&cur!==root._en){root.nodeValue=root._en}return}
+  if(root.nodeType!==1||skip(root))return;
+  for(const a of['placeholder','aria-label','title'])if(root.hasAttribute(a)){const cur=root.getAttribute(a),k='_en_'+a;
+    if(lang==='nb'){const base=root[k]!==undefined&&trNb(root[k])===cur?root[k]:(root[k]=cur),nx=trNb(base);if(nx!==cur)root.setAttribute(a,nx)}
+    else if(root[k]!==undefined&&cur!==root[k])root.setAttribute(a,root[k])}
+  for(let c=root.firstChild;c;c=c.nextSibling)walk(c)}
+
+function apply(){
+  busy=true;document.documentElement.lang=lang==='nb'?'nb':'en';
+  const b=$('bLang');if(b)b.textContent=lang==='nb'?'English':'Norsk';
+  walk(document.body);if(typeof Sound!=='undefined')Sound.ui();busy=false}
+
+function set(l){lang=l==='nb'?'nb':'en';try{localStorage.setItem('oslo-lang',lang)}catch(e){}apply();if(self.OSLO?.st?.map)self.OSLO.mapDraw()}
+const toggle=()=>set(lang==='nb'?'en':'nb');
+if($('bLang'))$('bLang').onclick=toggle;
+new MutationObserver(M=>{if(busy||lang!=='nb')return;busy=true;for(const m of M){if(m.type==='characterData')walk(m.target);else for(const n of m.addedNodes)walk(n)}busy=false}).observe(document.body,{subtree:true,childList:true,characterData:true});
+self.OSLO_LANG={get lang(){return lang},set,toggle,t};
+apply()})();

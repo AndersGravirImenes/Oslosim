@@ -24,7 +24,16 @@ test('one player posts, another sees it at once', async () => {
 test('cheating is refused', async () => {
   const a = await join(); const f = route(2); assert.equal((await save(a, { n: 'Juks', legs: [{ ...f, t: 16 }] })).length, 1);
   assert.deepEqual(await save(a, { n: 'Juks', tot: 500 }), ['total']); assert.deepEqual(await save(a, { n: 'Juks', kr: 99999 }), ['shift']); assert.deepEqual(await save(a, { n: '!!', kr: 100 }), ['name']);
-  assert.deepEqual(await save(a, { n: 'Ærlig', kr: 640 }), []); const m = await a.wait(m => m.board); assert.deepEqual(m.board[a.id].map(v => v.n), ['Ærlig']);
+  // high shift without delivery log, teleporting courier, or mismatched sum are all refused
+  assert.deepEqual(await save(a, { n: 'Juks', kr: 2100 }), ['shift']);
+  assert.deepEqual(await save(a, { n: 'Juks', kr: 300, clog: [[0, -56, 544, 0], [2, 3000, 3000, 0], [4, 6000, 6000, 300]] }), ['shift']);
+  assert.deepEqual(await save(a, { n: 'Juks', kr: 300, clog: [[0, -56, 544, 0], [30, 100, 600, 0], [90, 400, 800, 150]] }), ['shift']);
+  assert.deepEqual(await save(a, { n: 'Ærlig', kr: 640 }), []);
+  assert.deepEqual(await save(a, { n: 'Ærlig', kr: 1850, clog: [
+    [0, -56, 544, 0], [25, 110, 610, 0], [85, 480, 920, 370], [120, 520, 960, 0], [190, 120, 520, 370],
+    [220, 80, 480, 0], [295, -350, 310, 370], [330, -390, 290, 0], [410, 90, 610, 370], [450, 140, 640, 0], [540, -180, 420, 370]
+  ] }), []);
+  const m = await a.wait(m => m.board?.[a.id]?.[0].kr > 640); assert.deepEqual(m.board[a.id].map(v => v.n), ['Ærlig']); assert.equal(m.board[a.id][0].kr, 1850);
   await assert.rejects(new Promise((ok, no) => { const w = new WebSocket('ws://' + HOST + '/live', { headers: { Origin: 'https://evil.example' } }); w.onopen = ok; w.onerror = () => no(Error('refused')); })); a.close();
 });
 test('flights', async () => {
@@ -44,4 +53,15 @@ test('all ten and the total', async () => {
 test('forty players at once', async () => {
   const W = await Promise.all(Array.from({ length: 40 }, () => join())), t0 = Date.now(); await Promise.all(W.map((w, j) => save(w, { n: 'Spiller ' + j, legs: [route(4, 6 + j / 20)] })));
   const best = route(4, 6 + 39 / 20).t; await Promise.all(W.map(w => w.wait(m => m.board && Object.values(m.board).flat().some(v => v.l[4] === best)))); console.log('40 results shared with 40 players in', Date.now() - t0, 'ms'); for (const w of W) w.close();
+});
+test('live presence and race invites', async () => {
+  const a = await join(), b = await join();
+  a.send(JSON.stringify({ at: { nm: 'Kari', x: 120.4, y: -45.2, a: 1.5, m: 1, go: { id: 'race123', t: 1000 } } }));
+  const up = await b.wait(m => m.peer?.by === a.id);
+  assert.equal(up.joined, true); assert.equal(up.peer.presence.nm, 'Kari'); assert.equal(up.peer.presence.go.id, 'race123');
+  const c = await join(); assert.ok(Array.isArray(c.got));
+  a.send(JSON.stringify({ at: null }));
+  const left = await b.wait(m => m.left === up.peer.peer);
+  assert.equal(left.left, up.peer.peer);
+  for (const w of [a, b, c]) w.close();
 });
