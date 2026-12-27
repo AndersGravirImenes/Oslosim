@@ -247,12 +247,13 @@ void main(){vG=iC.z;float c=cos(iA.w),d=sin(iA.w);mat2 R=mat2(c,d,-d,c);vec3 p=a
   // under water: still drawn, in front of the surface, and the pixel below fades it by depth
   vW=0.;if(vG>=4.){float s=vG-4.;vW=vP.z-p.z+s;vec4 q=uVP*vec4(vP.xy,vP.z+s+.6,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`,LIGHT+`
 in vec3 vP,vN,vL;flat in vec4 vB;flat in float vM,vG,vW;out vec4 o;
-void main(){if(vG>.5&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>(vG>1.5?vG-2.:.46))discard;vec3 n=normalize(vN),c=vB.rgb,em=vec3(0);float sp=.35;int m=int(vM+.5);
-  if(m==0){if(uSnow>0.&&vB.w<0.)c=mix(c,vec3(.58,.62,.68),smoothstep(.75,.95,n.z)*uSnow*.85);}
+void main(){if(abs(vB.w)>90.&&(vL.x-abs(vB.w)+140.)*sign(vB.w)>0.)discard; // the part of a train that is inside a tunnel
+  float wh=abs(vB.w)>90.?0.:vB.w;if(vG>.5&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>(vG>1.5?vG-2.:.46))discard;vec3 n=normalize(vN),c=vB.rgb,em=vec3(0);float sp=.35;int m=int(vM+.5);
+  if(m==0){if(uSnow>0.&&wh<0.)c=mix(c,vec3(.58,.62,.68),smoothstep(.75,.95,n.z)*uSnow*.85);}
   else if(m==1){c=vec3(.012,.016,.020);sp=1.3;}
   else if(m==2){c=vec3(.018);sp=0.;}
-  else if(m==3){c=vec3(.8);em=vec3(1.,.93,.78)*uNight*5.*step(0.,vB.w);}
-  else if(m==4){c=vec3(.35,.01,.01);em=vec3(1.,.03,.02)*(uNight*1.3+(vB.w>.5&&vB.w<1.5?3.:0.))*step(0.,vB.w);}
+  else if(m==3){c=vec3(.8);em=vec3(1.,.93,.78)*uNight*5.*step(0.,wh);}
+  else if(m==4){c=vec3(.35,.01,.01);em=vec3(1.,.03,.02)*(uNight*1.3+(wh>.5&&wh<1.5?3.:0.))*step(0.,wh);}
   else if(m==5){c=vec3(.75);sp=.2;}
   else if(m==6){c=vec3(.09,.095,.10);}
   else if(m==7){c=vec3(.9,.75,.2);em=vec3(1.,.8,.3)*uNight*1.6;}
@@ -284,7 +285,7 @@ const depth=prog(dVS,`void main(){}`,'depth');
 const gridP=prog(`layout(location=0)in vec2 aP;uniform mat4 uVP;uniform vec2 uOff;uniform highp sampler2D uHt;uniform vec4 uHo;float hq(ivec2 i){return texelFetch(uHt,i&2047,0).r;}void main(){vec2 p=aP+uOff;ivec2 i=ivec2(floor(p*uHo.z+uHo.xy));float z=1e9;for(int a=-1;a<2;a++)for(int b=-1;b<2;b++)z=min(z,hq(i+ivec2(a*8,b*8)));gl_Position=uVP*vec4(p,z-.5,1.);}`,`void main(){}`,'grid');
 const maskP=prog(dVS,`out vec4 o;void main(){o=vec4(1.);}`,'mask');
 const dTree=prog(TREEV,`in vec3 vU;flat in vec2 vS;uniform sampler2D uLf;uniform float uSnowT;void main(){if(vU.x>-.5){vec4 q=texture(uLf,vU.xy);if((uSnowT>.5&&vS.x!=1.?q.g*2.:q.a)<.42)discard;}}`,'dtree');
-const dObj=prog(`layout(location=0)in vec3 aP;layout(location=4)in vec4 iA;layout(location=6)in vec4 iC;uniform mat4 uVP;uniform vec2 uOff;uniform float uLift;uniform highp sampler2D uHt;uniform vec4 uHo;float hq(ivec2 i){return texelFetch(uHt,i&2047,0).r;}float hgt(vec2 p){p=p*uHo.z+uHo.xy;vec2 f=floor(p);ivec2 i=ivec2(f);f=p-f;return mix(mix(hq(i),hq(i+ivec2(1,0)),f.x),mix(hq(i+ivec2(0,1)),hq(i+ivec2(1,1)),f.x),f.y);}void main(){if(iC.z>.5){gl_Position=vec4(2,2,2,1);return;}float c=cos(iA.w),d=sin(iA.w);float r=cos(iC.x),s=sin(iC.x);vec3 p=aP-vec3(0,0,iC.w);p=vec3(p.x,p.y*r-p.z*s,p.y*s+p.z*r+iC.w);gl_Position=uVP*vec4(iA.xy+uOff+mat2(c,d,-d,c)*p.xy,iA.z+p.z+(uLift>.5?hgt(iA.xy+uOff):0.),1.);}`,`void main(){}`,'dobj');
+const dObj=prog(`layout(location=0)in vec3 aP;layout(location=4)in vec4 iA;layout(location=5)in vec4 iB;layout(location=6)in vec4 iC;out float vX;uniform mat4 uVP;uniform vec2 uOff;uniform float uLift;uniform highp sampler2D uHt;uniform vec4 uHo;float hq(ivec2 i){return texelFetch(uHt,i&2047,0).r;}float hgt(vec2 p){p=p*uHo.z+uHo.xy;vec2 f=floor(p);ivec2 i=ivec2(f);f=p-f;return mix(mix(hq(i),hq(i+ivec2(1,0)),f.x),mix(hq(i+ivec2(0,1)),hq(i+ivec2(1,1)),f.x),f.y);}void main(){if(iC.z>.5){gl_Position=vec4(2,2,2,1);return;}float c=cos(iA.w),d=sin(iA.w);float r=cos(iC.x),s=sin(iC.x);vX=abs(iB.w)>90.?(aP.x-abs(iB.w)+140.)*sign(iB.w):-1.;vec3 p=aP-vec3(0,0,iC.w);p=vec3(p.x,p.y*r-p.z*s,p.y*s+p.z*r+iC.w);gl_Position=uVP*vec4(iA.xy+uOff+mat2(c,d,-d,c)*p.xy,iA.z+p.z+(uLift>.5?hgt(iA.xy+uOff):0.),1.);}`,`in float vX;void main(){if(vX>0.)discard;}`,'dobj');
 const splat=prog(`layout(location=0)in vec2 aP;layout(location=4)in vec4 iA;layout(location=5)in vec4 iB;uniform vec4 uArea;uniform vec2 uOff;out vec2 q;out vec4 c;void main(){q=aP;c=iB;float a=iA.w;vec2 p=aP*iA.z;if(iB.w>0.)p=vec2(aP.x*.5+.5,aP.y*.38)*iA.z;p=mat2(cos(a),sin(a),-sin(a),cos(a))*p;gl_Position=vec4((iA.xy+uOff+p-uArea.xy)*uArea.z,0,1);}`,`in vec2 q;in vec4 c;out vec4 o;void main(){float f;if(c.w>0.){float x=q.x*.5+.5,y=q.y/(x*.85+.12);f=exp(-y*y*2.2)*smoothstep(0.,.10,x)*pow(1.-x,1.4)*1.6;}else{float d=max(0.,1.-dot(q,q));f=d*d*d*.75+d*.12*d;}o=vec4(c.rgb*f,1.);}`,'splat');
 const lampSplat=prog(`layout(location=0)in vec2 aP;layout(location=4)in vec4 iA;uniform vec4 uArea;uniform vec2 uOff;uniform float uInt;out vec2 q;flat out vec3 c;void main(){q=aP;float h=fract(iA.x*.137+iA.y*.071);c=mix(vec3(1.,.66,.33),vec3(1.,.80,.58),step(.45,h))*uInt;vec2 d=vec2(cos(iA.w),sin(iA.w))*1.6;gl_Position=vec4((iA.xy+uOff+d+aP*17.-uArea.xy)*uArea.z,0,1);}`,`in vec2 q;flat in vec3 c;out vec4 o;void main(){float d=max(0.,1.-dot(q,q));o=vec4(c*(d*d*d*.8+d*d*.12),1.);}`,'lamp');
 const FQ=`const vec2 Q[3]=vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3));out vec2 q;void main(){vec2 p=Q[gl_VertexID];q=p*.5+.5;gl_Position=vec4(p,0,1);}`;

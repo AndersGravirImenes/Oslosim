@@ -389,11 +389,11 @@ function build(ti,tj,text){
   const part=(q,c,a,b)=>{const o=[],L=c[c.length-1],n=c.length,P=s=>{let j=1;while(j<n-1&&c[j]<s)j++;const t=(s-c[j-1])/((c[j]-c[j-1])||1);for(let k=0;k<3;k++)o.push(q[j*3-3+k]+(q[j*3+k]-q[j*3-3+k])*t)};P(a);for(let i=1;i<n-1;i++)if(c[i]>a+.1&&c[i]<b-.1)o.push(q[i*3],q[i*3+1],q[i*3+2]);P(b);return o};
   for(const e of ES){if(!(e.bl||e.br)||e.f&4||e.L<1)continue;let q=loc(e);const up=e.up&&q.some((v,i)=>i%3===2&&v>.3),hw=e.w/2,A=through(e,e.a)||R.nr[e.a]<0?0:R.nr[e.a],B=through(e,e.b)||R.nr[e.b]<0?0:R.nr[e.b];if(e.L-A-B<1.5)continue;if(up)q=lift(q)[0];q=part(q,e.c,A,e.L-B);
     for(const l of[1,0]){const w=l?e.bl:e.br;if(!w)continue;const lo=hw-w-.1,hi=hw-(e.s?.16:.05);band(M,up?J[2]:I[3],q,(hi-lo)/2,rgbm(l|(e.cy>>(l?6:7)&1)<<1|(e.cy>>(l?8:9)&1?0:4),0,0,37),0,0,up?.12:0,false,(lo+hi)/2*(l?1:-1))}}
-  // openings of car tunnels. A street ends square there, not round
+  // openings of tunnels. A street or a track ends square there, not round
   const OPEN=new Set(mouths().map(m=>m.x+','+m.y)),ends=e=>{const a=OPEN.has(R.nx[e.a]+','+R.ny[e.a]),b=OPEN.has(R.nx[e.b]+','+R.ny[e.b]);return a&&b?false:a?2:b?3:true};
   const HO=portals(ti,tj,{ox,oy,M,I,J,B,K,HG,seg,shut:(x,y)=>{const X=x/2|0,Y=y/2|0;if(x<0||y<0||X>=N2||Y>=N2)return false;const i=Y*N2+X;return rf[i]||ras[i]===200||ras[i]===206||ras[i]===9},roof:(x,y)=>{const X=x/2|0,Y=y/2|0;return x>=0&&y>=0&&X<N2&&Y<N2&&!!rf[Y*N2+X]},green:(x,y)=>{const X=x/2|0,Y=y/2|0,m=x>=0&&y>=0&&X<N2&&Y<N2?ras[Y*N2+X]:0;return m===1||m===2||m===14||m===17}});self.HOODS=HO.length;
   for(const e of ES){
-    if(e.f&4||e.L<.1)continue;const cp=e.k<8?ends(e):true;
+    if(e.f&4||e.L<.1)continue;const cp=e.k<8||e.k>10?ends(e):true;
     let q=loc(e);const hw=e.w/2,ra=e.k<7?R.nr[e.a]:0,rb=e.k<7?R.nr[e.b]:0;let up=false;if(e.up)for(let i=2;i<q.length;i+=3)if(q[i]>.3)up=true;
     const W=up?J[0]:I[1],A=up?J[1]:I[2],D=up?J[2]:I[3],d1=up?.06:0,d2=up?.10:(10-Math.min(10,e.k))*.0025+(e.i%12)*.0002,d3=up?.14:0,q0=q;let hb=null;if(up){const v=lift(q);q=v[0];hb=v[1]}
     if(e.k<=10){
@@ -418,10 +418,11 @@ function build(ti,tj,text){
           for(let s=Math.max(ra,0)+6;s<e.L-Math.max(rb,0)-6;s+=5.9){if(rnd(e.i*31+s*13|0)<.36||e.cr.some(z=>Math.abs(e.c[z]-s)<7))continue;const p=at(e,q0,s);cars.push([p[0]-p[4]*sd*(hw-1.05),p[1]+p[3]*sd*(hw-1.05),p[2],Math.atan2(p[4],p[3])+(rand()<.3?Math.PI:0)+(rand()-.5)*.03,rand()<.1?2:rand()<.4?1:0,rand()])}}
       }
     }else{
-      if(e.k>11){band(M,W,q,1.9,rgbm(0,0,0,12),0,0,d1);if(up)sides(M,J[0],q,2.1,!(e.f&2),e.f&2,rgbm(0,0,0,22),hb,edgeOf(e.i));band(M,D,q,1.35,rgbm(0,0,0,32),0,0,d3-.02,false);if(!up)stamp(q,1.9,203)}
+      if(e.k>11){band(M,W,q,1.9,rgbm(0,0,0,12),0,0,d1,cp);if(up)sides(M,J[0],q,2.1,!(e.f&2),e.f&2,rgbm(0,0,0,22),hb,edgeOf(e.i));band(M,D,q,1.35,rgbm(0,0,0,32),0,0,d3-.02,false);if(!up)stamp(q,1.9,203)}
       else{band(M,D,q,1.1,rgbm(0,0,0,31),0,0,d3,false);if(!up){for(let i=0;i<q.length;i+=3){const X=q[i]/2|0,Y=q[i+1]/2|0;if(X>=0&&Y>=0&&X<N2&&Y<N2&&ras[Y*N2+X]!==201)ras[Y*N2+X]=203}}else if(q0.some((v,i)=>i%3===2&&v>.5))band(M,W,q,1.6,rgbm(0,0,0,22),0,0,.01,false)}
     }
   }
+  for(const i of HO.dark)I[3].push(i);
   function at(e,q,s){let j=1;const c=e.c;while(j<c.length-1&&c[j]<s)j++;const t=(s-c[j-1])/((c[j]-c[j-1])||1),a=j*3-3,b=j*3,l=c[j]-c[j-1]||1;return[q[a]+(q[b]-q[a])*t,q[a+1]+(q[b+1]-q[a+1])*t,q[a+2]+(q[b+2]-q[a+2])*t,(q[b]-q[a])/l,(q[b+1]-q[a+1])/l]}
   {const g=new Set();for(let i=0;i<mapped;i++)g.add((lamps[i][0]/30|0)+','+(lamps[i][1]/30|0));
   for(const[e,q,s,o]of LQ){const p=at(e,q,s),x=p[0]-p[4]*o,y=p[1]+p[3]*o;if(g.has((x/30|0)+','+(y/30|0)))continue;const X=x/2|0,Y=y/2|0;if(X>=0&&Y>=0&&X<N2&&Y<N2&&ras[Y*N2+X]===200)continue;lamps.push([x,y,p[2],Math.atan2(-p[3]*o,p[4]*o)])}}

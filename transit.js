@@ -9,7 +9,7 @@ class Transit{
       if(q.m==='b')({x,y,c,q}=this.kerb({x,y,c,q}));
       const[v,a,dw,H]=q.m==='r'?[q.v[0],.8,q.d[0],q.H]:d.pv[q.m],A=[0],hd=q.d||q.st.map(()=>dw);let t=0;if(q.m==='r')for(let k=1;k<q.st.length;k++){const D=q.st[k][0]-q.st[k-1][0],w=q.v[k-1],n=(q.st[k-1][1]?1:0)+(q.st[k][1]?1:0);t+=hd[k-1]+D/w+n*w/(2*a);A.push(t)}else for(let k=1;k<q.st.length;k++){const D=Math.max(0,q.st[k][0]-q.st[k-1][0]);t+=dw+(D>v*v/a?D/v+v/a:2*Math.sqrt(D/a));A.push(t)}
       const l={i,m:q.m,r:q.r,to:q.to,x,y,c,z:q.z,u:q.u,v,a,dw,H,ph:q.ph,A,st:q.st.map(([s,n,qx,qy])=>({s,n,q:qx!==undefined?[qx,qy]:null})),M:q.m==='r'?{...MODE.r,cars:q.n,paint:q.c}:MODE[q.m],hd,sv:q.v,end:q.st.length-1-(q.st[q.st.length-1][1]?0:1)};
-      l.deep=this.deep(l);l.at=s=>this.pt(l,s);for(const s of l.st){const p=this.pt(l,s.s);s.x=p.x;s.y=p.y;s.dx=Math.cos(p.a);s.dy=Math.sin(p.a)}
+      l.U=this.under(l);this.pins(l);l.deep=this.deep(l);l.at=s=>this.pt(l,s);for(const s of l.st){const p=this.pt(l,s.s);s.x=p.x;s.y=p.y;s.dx=Math.cos(p.a);s.dy=Math.sin(p.a)}
       return l});
     // metro stations are reached through their street entrances
     for(const l of this.L)if(l.m==='T')for(const s of l.st){s.e=this.ent.filter(e=>Math.hypot(e[0]-s.x,e[1]-s.y)<230);if(!s.e.length)s.e=[[s.x,s.y]]}
@@ -25,9 +25,9 @@ class Transit{
     const nx=new Float32Array(N+1),ny=new Float32Array(N+1),nc=new Float32Array(N+1);for(let i=0;i<=N;i++){let a=0,w=0;for(let k=-4;k<=4;k++){const v=of[i+k];if(v===v&&v!==undefined){const g=5-Math.abs(k);a+=v*g;w+=g}}a=w?a/w:0;const p=P[i];nx[i]=p[0]+p[3]*a;ny[i]=p[1]-p[2]*a;if(i)nc[i]=nc[i-1]+Math.hypot(nx[i]-nx[i-1],ny[i]-ny[i-1])}
     return{x:nx,y:ny,c:nc,q:{...q,z:q.z?P.map(p=>p[5]):0,u:q.u?P.map(p=>p[4]).join(''):0,st:q.st.map(([s,m])=>{const f=clamp(s/L,0,1)*N,i=Math.min(N-1,f|0);return[nc[i]+(nc[i+1]-nc[i])*(f-i),m]})}}}
   // the long tunnels, where whoever is on board sees the tunnel and not the city. A short passage under a street does not count
-  deep(l){const o=[];if(l.u)for(let i=0;i<l.c.length;i++)if(l.u[i]==='1'){const e=o[o.length-1];if(e&&l.c[i]-e[1]<45)e[1]=l.c[i];else o.push([l.c[i],l.c[i]])}return o.filter(e=>e[1]-e[0]>200)}
+  deep(l){if(l.U)return l.U.filter(e=>e[1]-e[0]>200);const o=[];if(l.u)for(let i=0;i<l.c.length;i++)if(l.u[i]==='1'){const e=o[o.length-1];if(e&&l.c[i]-e[1]<45)e[1]=l.c[i];else o.push([l.c[i],l.c[i]])}return o.filter(e=>e[1]-e[0]>200)}
   // a height below 0 is a track that goes under a street, where the ground in the model rises over it
-  pt(l,s){const c=l.c,n=c.length;let a=0,b=n-1;while(b-a>1){const m=(a+b)>>1;c[m]<=s?a=m:b=m}const D=c[b]-c[a]||1,t=(s-c[a])/D,dx=(l.x[b]-l.x[a])/D,dy=(l.y[b]-l.y[a])/D;return{x:l.x[a]+dx*D*t,y:l.y[a]+dy*D*t,z:l.z&&(l.z[a]<0||l.z[b]<0)?(l.z[a]*(1-t)+l.z[b]*t)/10:l.z&&(l.z[a]||l.z[b])?rz(l.z[a]/10,l.x[a],l.y[a],l.z[b]/10,l.x[b],l.y[b],clamp(t,0,1)):0,a:Math.atan2(dy,dx),u:l.u?l.u[t<.5?a:b]==='1':false}}
+  pt(l,s){const c=l.c,n=c.length;let a=0,b=n-1;while(b-a>1){const m=(a+b)>>1;c[m]<=s?a=m:b=m}const D=c[b]-c[a]||1,t=(s-c[a])/D,dx=(l.x[b]-l.x[a])/D,dy=(l.y[b]-l.y[a])/D;return{x:l.x[a]+dx*D*t,y:l.y[a]+dy*D*t,z:l.z&&(l.z[a]<0||l.z[b]<0)?(l.z[a]*(1-t)+l.z[b]*t)/10:l.z&&(l.z[a]||l.z[b])?rz(l.z[a]/10,l.x[a],l.y[a],l.z[b]/10,l.x[b],l.y[b],clamp(t,0,1)):0,a:Math.atan2(dy,dx),u:l.U?l.U.some(e=>s>=e[0]&&s<e[1]):l.u?l.u[t<.5?a:b]==='1':false}}
   // where a departure is along its line at time t, or null when it is not running
   where(l,k,t=this.t){
     const q=t-l.ph-k*l.H,A=l.A,n=A.length;if(q<0||q>A[n-1]+l.hd[n-1])return null;let i=0,j=n-1;while(j-i>1){const m=(i+j)>>1;A[m]<=q?i=m:j=m}if(q>=A[j])i=j;
@@ -37,7 +37,34 @@ class Transit{
     if(D>l.v*l.v/l.a){const ta=l.v/l.a;if(u<ta){s=.5*l.a*u*u;v=l.a*u}else if(r<ta){s=D-.5*l.a*r*r;v=l.a*r}else{s=.5*l.a*ta*ta+l.v*(u-ta);v=l.v}}
     else if(u<T/2){s=.5*l.a*u*u;v=l.a*u}else{s=D-.5*l.a*r*r;v=l.a*r}
     return{i,s:s0+s,v,stop:false}}
-  mods(l,w,e=0){const M=l.M,o=[];for(let m=0;m<M.cars;m++){const s=w.s-m*M.gap+M.off,h=CAR[M.ty].b/2,p=this.pt(l,s+h),q=this.pt(l,s-h);o.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,dip:p.z<0||q.z<0?Math.atan((p.z-q.z)/h/2):0,a:Math.atan2(p.y-q.y,p.x-q.x),tun:UNDER(l.m)?p.u||q.u:p.u&&q.u,ty:M.ty});if(e){const g=o[m];g.x+=Math.sin(g.a)*e;g.y-=Math.cos(g.a)*e}}return o}
+  // cut: a car partly inside a tunnel. How far from its middle the opening is, plus 40, and below 0 when the front is what is outside
+  // lv: the height of the track under the front and the back close to an opening. The ground in the model often rises too early there
+  mods(l,w,e=0){const M=l.M,o=[];for(let m=0;m<M.cars;m++){const s=w.s-m*M.gap+M.off,h=CAR[M.ty].b/2,p=this.pt(l,s+h),q=this.pt(l,s-h),g={x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,dip:p.z<0||q.z<0?Math.atan((p.z-q.z)/h/2):0,a:Math.atan2(p.y-q.y,p.x-q.x),tun:UNDER(l.m)?p.u||q.u:p.u&&q.u,ty:M.ty};o.push(g);
+    if(l.U&&!(p.u&&q.u)){for(const[a,b]of l.U)if(!p.u!==!q.u){if(p.u&&s+h>=a&&s-h<a)g.cut=40+a-s;else if(q.u&&s-h<b&&s+h>=b)g.cut=-(40+b-s)}
+      const f=this.bed(l,s+h),k=this.bed(l,s-h);if(f!==null||k!==null)g.lv=[f!==null?f:p.z+GND.h(p.x,p.y),k!==null?k:q.z+GND.h(q.x,q.y)]}
+    if(e){g.x+=Math.sin(g.a)*e;g.y-=Math.cos(g.a)*e}}return o}
+  // the height of the track: from 7 m before an opening it keeps the height it has there. null: nothing special
+  bed(l,s){for(const[a,b,m,n]of l.U){const g=a>0&&s>a-7&&s<=(a+b)/2?m:s>(a+b)/2&&s<b+7?n:null;if(g)return g[4][2]+GND.h(g[4][0],g[4][1])}return null}
+  // a raised track gets its own points at the opening. Without them it is a straight line to the next point, high up in the hill
+  pins(l){if(!l.U||!l.z)return;for(const[a,b,m,n]of l.U)for(const[s,g,d]of[[a,m,-7],[b,n,7]]){if(!g)continue;for(const[v,z]of[[s+d,g[4][2]],[s,g[5]]]){const c=l.c;let i=1;while(i<c.length&&c[i]<v)i++;if(i>=c.length||v<=0||c[i]-v<.3||v-c[i-1]<.3||l.z[i]<0||l.z[i-1]<0||!l.z[i]&&!l.z[i-1])continue;
+      const p=this.pt(l,v),ins=(A,w)=>{const o=new Float32Array(A.length+1);o.set(A.subarray(0,i));o[i]=w;o.set(A.subarray(i),i+1);return o};l.x=ins(l.x,p.x);l.y=ins(l.y,p.y);l.c=ins(c,v);l.z=[...l.z.slice(0,i),z*10,...l.z.slice(i)]}}}
+  // the tunnels of a line as [from, to] in metres, from the openings in the map of tracks. The marks in the timetable can be some metres off
+  under(l){const R=this.city.R;if(!l.u||!UNDER(l.m)&&l.m!=='t'||!R||!R.E)return null;
+    if(!this.mo){this.mo=[];const at=new Map();for(const e of R.E)if(e.k>10)for(const q of[e.a,e.b]){const v=at.get(q);if(v)v.push(e);else at.set(q,[e])}
+      for(const[q,v]of at){const t=v.find(e=>e.f&4);if(!t||v.every(e=>e.f&4))continue;const n=t.c.length,i=t.a===q?0:(n-1)*3,j=t.a===q?3:(n-2)*3,dx=t.p[j]-t.p[i],dy=t.p[j+1]-t.p[i+1],d=Math.hypot(dx,dy)||1;
+        // the track 7 m before the opening: place, height over the ground
+        const f=v.find(e=>!(e.f&4)),k=f.c.length,g=f.a===q,S=Math.min(7,f.c[k-1]*.9);let P=[0,0,0];for(let w=1;w<k;w++){const A=g?w-1:k-w,B=g?w:k-1-w,sA=Math.abs(f.c[A]-(g?0:f.c[k-1])),sB=Math.abs(f.c[B]-(g?0:f.c[k-1]));if(sB<S&&w<k-1)continue;const u=(S-sA)/(sB-sA||1);P=[0,1,2].map(m=>f.p[A*3+m]+(f.p[B*3+m]-f.p[A*3+m])*u);break}
+        this.mo.push([R.nx[q],R.ny[q],dx/d,dy/d,P,f.p[(g?0:k-1)*3+2]])}}
+    const T=[],{x,y,c}=l,n=c.length,near=(X,Y,dx,dy,i0,i1,b)=>{for(let i=i0;i<i1;i++){const ax=x[i-1],ay=y[i-1],D=c[i]-c[i-1];if(Math.abs(X-ax)>D+5||Math.abs(Y-ay)>D+5||!D)continue;const ux=(x[i]-ax)/D,uy=(y[i]-ay)/D,t=Math.max(0,Math.min(D,(X-ax)*ux+(Y-ay)*uy)),d=Math.hypot(X-ax-ux*t,Y-ay-uy*t),k=ux*dx+uy*dy;if(d<4.4&&Math.abs(k)>.7&&(!b||d<b[2]))b=[c[i-1]+t,k>0,d]}return b};
+    for(let i=1;i<n;i+=32){const e=Math.min(n,i+32);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let k=i-1;k<e;k++){x0=Math.min(x0,x[k]);x1=Math.max(x1,x[k]);y0=Math.min(y0,y[k]);y1=Math.max(y1,y[k])}
+      for(const m of this.mo){const[X,Y,dx,dy]=m;if(X<x0-5||X>x1+5||Y<y0-5||Y>y1+5)continue;const b=near(X,Y,dx,dy,i,e,null);if(b)T.push([...b,m])}}
+    T.sort((a,b)=>a[0]-b[0]);
+    // each mark moves to the opening it belongs to, or stays when there is none
+    const o=[];let a=l.u[0]==='1'?0:-1,am=null;for(let i=1;i<n;i++){if(l.u[i]===l.u[i-1])continue;const down=l.u[i]==='1';const[s,,sm]=T.reduce((m,q)=>{const w=Math.abs(q[0]-(c[i]+c[i-1])/2)+q[2]*8;return q[1]===down&&w<m[1]?[q[0],w,q[3]]:m},[(c[i]+c[i-1])/2,60,null]);if(down){a=s;am=sm}else{if(s>a)o.push([a,s,am,sm]);a=-1;am=null}}
+    if(a>=0)o.push([a,c[n-1]+1,am,null]);
+    // tunnels without a mark
+    const S=T.filter(q=>q[2]<2);for(let i=1;i<S.length;i++){const p=S[i-1],q=S[i];if(p[1]&&!q[1]&&q[0]-p[0]>3&&!o.some(e=>e[0]<q[0]+3&&e[1]>p[0]-3))o.push([p[0],q[0],p[3],q[3]])}
+    return o.sort((a,b)=>a[0]-b[0])}
   // the strip of road a vehicle fills now and needs in order to stop
   sweep(l,w){const o=[],L=l.M.gap*l.M.cars+1;for(let s=w.s-L;s<=w.s+3+w.v*w.v/4;s+=1.3)o.push(this.pt(l,Math.max(0,s)));return o}
   key(l,k){return l.i*100000+k+50000}
