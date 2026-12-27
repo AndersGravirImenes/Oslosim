@@ -6,7 +6,7 @@ A browser game set in a true-scale model of Oslo, seen from above. Walk, cycle, 
 - **Race:** ten linked legs between landmarks, against the clock.
 - **Bike courier:** a ten minute shift with orders between real shops and street addresses.
 - **Paraglider:** take off from Holmenkollen, find rising air and land on a mark.
-- **Build your home:** pick a house in the city, change it and fill the garden. It is saved in your own browser, and you can log in to show one house to everyone.
+- **Build your home:** pick a house in the city, change it and fill the garden. You log in with Google to build; nothing else in the game needs a login. Houses are saved in your own browser, and you can show one to everyone.
 
 ## Run it
 
