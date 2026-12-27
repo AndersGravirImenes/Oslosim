@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # the button "Run workflow": the only thing that publishes oslosim.no
 permissions:
   contents: read
 jobs:
@@ -26,9 +27,9 @@ jobs:
           node dev/homes.js --node & sleep 3
           curl -sf http://localhost:8788/status
           node --test test/homes.test.js
-  # oslosim.no is published from main when the checks have passed. The address itself is in the repository's Pages settings
+  # oslosim.no is published from main when somebody presses the button and the checks have passed. The address itself is in the repository's Pages settings
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'akselfridstrom-dotcom/Oslosim'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'akselfridstrom-dotcom/Oslosim'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
