@@ -4,16 +4,19 @@ const{st,pl,world,cam,say,inp}=O;
 const tr=s=>self.OSLO_LANG?.t(s)||s;
 // Moored boats & kayaks around Oslo's harbour and islands
 const BOATS=[
-  {id:'ab1',n:'Aker Brygge',kind:'boat',x:-1212,y:24,a:-1.55,c:[.92,.94,.96],vx:0,vy:0,om:0,wake:0},
-  {id:'ab2',n:'Aker Brygge',kind:'kayak',x:-1196,y:16,a:-1.45,c:[.96,.48,.08],vx:0,vy:0,om:0,wake:0},
-  {id:'sr1',n:'Sørenga',kind:'boat',x:205,y:-765,a:-2.1,c:[.14,.42,.72],vx:0,vy:0,om:0,wake:0},
-  {id:'sr2',n:'Sørenga',kind:'kayak',x:248,y:-778,a:-2.3,c:[.95,.78,.1],vx:0,vy:0,om:0,wake:0},
-  {id:'tj1',n:'Tjuvholmen',kind:'boat',x:-1645,y:-438,a:-2.4,c:[.85,.18,.15],vx:0,vy:0,om:0,wake:0},
-  {id:'tj2',n:'Tjuvholmen',kind:'kayak',x:-1628,y:-452,a:-2.2,c:[.12,.72,.58],vx:0,vy:0,om:0,wake:0},
-  {id:'by1',n:'Bygdøy',kind:'boat',x:-2780,y:-715,a:-.6,c:[.94,.92,.88],vx:0,vy:0,om:0,wake:0},
-  {id:'by2',n:'Bygdøy',kind:'kayak',x:-2765,y:-700,a:-.8,c:[.96,.38,.12],vx:0,vy:0,om:0,wake:0},
-  {id:'hv1',n:'Hovedøya',kind:'boat',x:-1012,y:-1510,a:1.2,c:[.18,.56,.34],vx:0,vy:0,om:0,wake:0},
-  {id:'hv2',n:'Hovedøya',kind:'kayak',x:-996,y:-1505,a:1.4,c:[.22,.62,.94],vx:0,vy:0,om:0,wake:0}];
+  {id:'ab1',n:'Aker Brygge',kind:'boat',x:-1193,y:6,a:-1.95,c:[.92,.94,.96],vx:0,vy:0,om:0,wake:0},
+  {id:'ab2',n:'Aker Brygge',kind:'kayak',x:-1183,y:7,a:.0,c:[.96,.48,.08],vx:0,vy:0,om:0,wake:0},
+  {id:'sr1',n:'Sørenga',kind:'boat',x:193,y:-755,a:2.95,c:[.14,.42,.72],vx:0,vy:0,om:0,wake:0},
+  {id:'sr2',n:'Sørenga',kind:'kayak',x:267,y:-747,a:2.55,c:[.95,.78,.1],vx:0,vy:0,om:0,wake:0},
+  {id:'tj1',n:'Tjuvholmen',kind:'boat',x:-1640,y:-423,a:-.2,c:[.85,.18,.15],vx:0,vy:0,om:0,wake:0},
+  {id:'tj2',n:'Tjuvholmen',kind:'kayak',x:-1624,y:-427,a:-.2,c:[.12,.72,.58],vx:0,vy:0,om:0,wake:0},
+  {id:'by1',n:'Bygdøy',kind:'boat',x:-2783,y:-691,a:1.96,c:[.94,.92,.88],vx:0,vy:0,om:0,wake:0},
+  {id:'by2',n:'Bygdøy',kind:'kayak',x:-2767,y:-685,a:1.96,c:[.96,.38,.12],vx:0,vy:0,om:0,wake:0},
+  {id:'hv1',n:'Hovedøya',kind:'boat',x:-997,y:-1525,a:-.6,c:[.18,.56,.34],vx:0,vy:0,om:0,wake:0},
+  {id:'hv2',n:'Hovedøya',kind:'kayak',x:-987,y:-1519,a:-.98,c:[.22,.62,.94],vx:0,vy:0,om:0,wake:0}];
+// The fjord race starts where the first boat is moored. A boat can only move on water (world.mat 9), so every mooring and buoy must lie there
+const FLOAT=.55; // the surface lies this far above the bottom that heights are measured from
+const START=[BOATS[0].x,BOATS[0].y,BOATS[0].a];
 // Winter sleds placed at classic Oslo sledding hills
 const SLEDS=[
   {id:'sk1',n:'Holmenkollen',x:-4675,y:6060,a:-1.1,c:[.88,.14,.14],vx:0,vy:0,om:0},
@@ -52,7 +55,7 @@ function use(){
     for(const r of[2,3.5,5,7,9])for(let i=0;i<16;i++){
       const a=boat.a+i*Math.PI/8,X=boat.x+Math.cos(a)*r,Y=boat.y+Math.sin(a)*r;
       if(world.mat(X,Y)!==9&&world.mat(X,Y)!==200){pl.x=X;pl.y=Y;pl.z=0;pl.vx=pl.vy=0;pl.swim=false;boat.vx=boat.vy=0;boat=null;say(tr('Back on dry land'),1800);return true}}
-    pl.swim=true;pl.x=boat.x-Math.sin(boat.a)*2;pl.y=boat.y+Math.cos(boat.a)*2;boat.vx=boat.vy=0;boat=null;say(tr('Swimming in the fjord'),1800);return true}
+    pl.swim=true;pl.z=0;pl.x=boat.x-Math.sin(boat.a)*2;pl.y=boat.y+Math.cos(boat.a)*2;boat.vx=boat.vy=0;boat=null;say(tr('Swimming in the fjord'),1800);return true}
   if(sled){sled.vx=sled.vy=0;sled=null;pl.z=0;say(tr('Off the sled'),1400);return true}
   if(pl.car||pl.ride)return false;
   const b=nearBoat();
@@ -74,7 +77,7 @@ function step(dt){
     const nx=boat.x+(ca*vf-sa*vl)*dt,ny=boat.y+(sa*vf+ca*vl)*dt;
     if(world.mat(nx,ny)===9){boat.x=nx;boat.y=ny;boat.vx=ca*vf-sa*vl;boat.vy=sa*vf+ca*vl}
     else{boat.vx*=-.2;boat.vy*=-.2}
-    pl.x=boat.x;pl.y=boat.y;pl.a=boat.a;pl.vx=boat.vx;pl.vy=boat.vy;pl.z=.18;pl.swim=false;
+    pl.x=boat.x;pl.y=boat.y;pl.a=boat.a;pl.vx=boat.vx;pl.vy=boat.vy;pl.z=FLOAT+.18;pl.swim=false;
     const spd=Math.hypot(boat.vx,boat.vy);
     if(spd>.8&&(boat.wake-=dt)<=0){boat.wake=kay?.35:.22;world.wave(boat.x-ca*(kay?1.5:2.2),boat.y-sa*(kay?1.5:2.2),kay?.32:.58)}
     if(kay&&Math.abs(gas)>.2&&(padT-=dt)<=0){padT=.58;self.Sound?.paddle?.()}
@@ -108,7 +111,7 @@ function frame(add,see,t){
   for(const b of BOATS){
     if(!see(b.x,b.y))continue;
     const bob=Math.sin(t*2.1+b.x*.05)*.06,roll=Math.sin(t*1.6+b.y*.05)*.04,kay=b.kind==='kayak';
-    add(kay?28:27,b.x,b.y,bob,b.a,b.c,0,roll,0,0,0)}
+    add(kay?28:27,b.x,b.y,FLOAT+bob,b.a,b.c,0,roll,0,0,0)}
   // Winter sleds using custom 3D mesh 29
   if(world.snow>=.35)for(const s of SLEDS){
     if(!see(s.x,s.y))continue;
@@ -127,18 +130,18 @@ function frame(add,see,t){
 
 // ---------- Fjordløp: 6-buoy checkpoint race in Oslofjorden
 const BUOYS=[
-  {n:'Aker Brygge',x:-1195,y:-5,r:36},
+  {n:'Aker Brygge',x:-1230,y:-75,r:36},
   {n:'Tjuvholmen',x:-1635,y:-490,r:44},
   {n:'Bygdøynes',x:-2690,y:-760,r:54},
-  {n:'Hovedøya',x:-1040,y:-1470,r:60},
-  {n:'Sørenga',x:180,y:-810,r:50},
+  {n:'Hovedøya',x:-991,y:-1527,r:60},
+  {n:'Sørenga',x:155,y:-783,r:50},
   {n:'Operaen',x:90,y:-390,r:46}];
 const race={on:false,i:0,t:0};
 const fmtR=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
 function startRace(S,mem,keep,enter,panel){
   if(!st.ready)return;
-  const b=BOATS[0];boat=b;b.x=-1212;b.y=24;b.a=-1.55;b.vx=b.vy=b.om=0;
-  pl.reset();pl.x=b.x;pl.y=b.y;pl.a=b.a;pl.z=.18;pl.jump=true;
+  const b=BOATS[0];boat=b;[b.x,b.y,b.a]=START;b.vx=b.vy=b.om=0;
+  pl.reset();pl.x=b.x;pl.y=b.y;pl.a=b.a;pl.z=FLOAT+.18;pl.jump=true;
   race.on=true;race.i=0;race.t=0;
   if(S){S.mode='boat';S.wp=[];S.wi=0}
   enter?.();document.body.classList.remove('race');panel?.(null);st.hold=false;
