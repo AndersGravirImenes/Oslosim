@@ -145,7 +145,8 @@ const P={
   radhus:on('Rådhusbrygge',-1170.9,61.3),akers:on('Akershusstranda',-872,-60),
   vippe:pier('Vippetangen',-530,-760,180),
   hoved:pier('Hovedøya',-950,-1450,420),
-  bleik:pier('Bleikøya',60,-2360,360),
+  // the map has no streets on this island, so the point is given: where the path comes down to the headland on the north side
+  bleik:on('Bleikøya',-600,-2212),
   lindO:pier('Lindøya øst',-1680,-2200,350),
   lindV:pier('Lindøya vest',-2280,-2290,240),
   gress:pier('Gressholmen',-1460,-3980,320),
