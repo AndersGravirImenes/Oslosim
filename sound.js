@@ -39,6 +39,9 @@ const plop=()=>{wake();tone(310,.09,.095,'sine',0,260);tone(620,.07,.055,'triang
 const boing=()=>{wake();tone(190,.28,.12,'sine',0,430);tone(380,.22,.065,'triangle',.02,520)};
 const magic=()=>{wake();for(const[f,w]of[[523.25,0],[659.25,.055],[783.99,.11],[1046.5,.165]])tone(f,.22,.08,'triangle',w)};
 const nope=()=>{wake();tone(185,.1,.07,'triangle',0,-45)};
+const cheer=()=>{wake();for(const[f,w]of[[523.25,0],[659.25,.08],[783.99,.16],[1046.5,.24],[1318.5,.34]])tone(f,.25,.09,'triangle',w);burst(.45,1400,.6,.07,'bandpass',.05)};
+const paddle=()=>{if(!ctx||!on||ctx.state!=='running')return;burst(.18,520,1.2,.055,'bandpass');tone(160,.09,.02,'sine',0,-40)};
+const whoosh=()=>{wake();burst(.28,900,.9,.08,'bandpass')};
 
 let stepN=0,swimN=0,clickT=0,varT=0,chopT=0,bellT=0,gullT=5,sirT=0,sirHi=false,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastFires=0,lastPen=0,wasWet=false,wasSwim=false,lastSh=0;
 function tick(dt,O){
@@ -91,4 +94,4 @@ function tick(dt,O){
   if(pl.shake>lastSh+.22){burst(.14,140,.8,Math.min(.18,pl.shake*.16),'lowpass');tone(85,.12,.1,'triangle',0,-35)}lastSh=pl.shake;
   if((!!pl.wet&&!wasWet)||(pl.swim&&!wasSwim)){burst(.32,720,1.1,.14);burst(.45,280,.8,.12,'lowpass',.05)}wasWet=!!pl.wet;wasSwim=!!pl.swim;
 }
-const api={tick,toggle,ui,bell,horn,gull,tap,plop,boing,magic,nope,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();
+const api={tick,toggle,ui,bell,horn,gull,tap,plop,boing,magic,nope,cheer,paddle,whoosh,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();
