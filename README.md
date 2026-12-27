@@ -58,6 +58,9 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `race.js`, `courier.js`, `ambulance.js`, `flight.js` | The rules of each game, and the menu |
 | `heli.js` | The helicopter at houses with a helipad: taking off, flying and landing |
 | `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
+| `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game on the home screen of a phone, and the copy that works without a network. On your own computer the copy is off, unless the address ends with `?app`. `tools/icons/icon.py` draws the icons |
+| `android/` | The same for Android phones and tablets. Open the folder in Android Studio. Each build copies the game in |
+| `ios/` | The game as an iPhone and iPad app with the whole city inside. Open `ios/OsloSim.xcodeproj` in Xcode and choose your own team under Signing. Each build copies the game in with `ios/files.sh`. Log-in, shared houses and other players do not work in the app yet |
 | `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
 | `extra.js`, `data/extra.json` | Buildings drawn by hand, and which mapped buildings they replace. `tools/` does not touch them |
