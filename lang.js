@@ -3,6 +3,7 @@
 const $=i=>document.getElementById(i);let lang='en';try{lang=localStorage.getItem('oslo-lang')||'en'}catch(e){}
 const PL={'Opera House':'Operaen','the Opera House':'Operaen','the Opera House roof':'Operataket','Royal Palace':'Slottet','the Palace':'Slottet','the Palace Square':'Slottsplassen','City Hall':'Rådhuset','the City Hall Square':'Rådhusplassen','the Monolith':'Monolitten','Frogner Park':'Frognerparken','Botanical Garden':'Botanisk hage','Munch Museum':'Munchmuseet','National Theatre':'Nationaltheatret','Oslo Central Station':'Oslo S','Oslo Cathedral':'Oslo domkirke','Akershus Fortress':'Akershus festning','Holmenkollen ski jump':'Holmenkollbakken'};
 const pl=s=>PL[s]||s;
+const CASE={'Traffic accident':'Trafikkulykke','Chest pain':'Brystsmerter','Bad fall from a ladder':'Stygt fall fra stige','Unconscious person':'Bevisstløs person','Child who struggles to breathe':'Barn med pustevansker','Newborn with a heart condition':'Nyfødt med hjertefeil','Fever after a transplant':'Feber etter transplantasjon','Severe asthma attack':'Kraftig astmaanfall','Broken hip':'Hoftebrudd','Broken hip after a fall':'Hoftebrudd etter fall','Pneumonia':'Lungebetennelse','Severe stomach pain':'Sterke magesmerter','High fever':'Høy feber','Heart patient who feels unwell':'Hjertepasient som er dårlig','Kidney stone':'Nyrestein','Broken arm':'Brukket arm','Sprained ankle':'Forstuet ankel','Deep cut in the hand':'Dypt kutt i hånda','Broken wrist':'Brukket håndledd','Swollen knee':'Hovent kne','Back pain':'Ryggsmerter','Dizzy and weak':'Svimmel og svak'};
 const D={
   'The real Oslo, with its streets, hills and buildings. Walk, cycle, drive or take the tram wherever you like.':'Hele Oslo i riktig målestokk, med gater, bakker og bygg. Gå, sykle, kjør eller ta trikken og båten dit du vil.',
   'Your name':'Navnet ditt','Type your name to begin':'Skriv inn navnet ditt for å starte','Type your name to begin.':'Skriv inn navnet ditt for å starte.',
@@ -53,9 +54,31 @@ const D={
   'Visit your house':'Besøk huset ditt',
   'Play games':'Spill','Co-create':'Bygg byen sammen','Under development':'Under utvikling','Only needed to build a home':'Trengs bare for å bygge hus',
   'Log in with Google to build. You can do everything else in the game without it.':'Logg inn med Google for å bygge. Alt annet i spillet kan du gjøre uten.',
-  'We keep no name or e-mail. ':'Vi lagrer verken navn eller e-post. '
+  'We keep no name or e-mail. ':'Vi lagrer verken navn eller e-post. ',
+  'Ambulance':'Ambulanse','Ten minutes to bring patients to the city\'s five hospitals':'Ti minutter til å få pasienter til byens fem sykehus','Best ambulance shifts':'Beste ambulanseskift',
+  'Calls':'Utrykninger','Hide calls':'Skjul utrykninger','Your patient':'Pasienten din','Waiting':'Venter','Late':'For sent','Reverse':'Rygg','Stop here':'Stopp her','ambulance':'ambulanse',
+  'Bring as many patients as you can to hospital in time.':'Få så mange pasienter som mulig til sykehus i tide.',
+  'You start in the ambulance at Ullevål hospital. The calls are marked on the city map. Stop at the door, wait for the patient to get in, and drive to any of the five hospitals. One patient at a time.':'Du starter i ambulansen ved Ullevål sykehus. Utrykningene er merket på bykartet. Stopp ved døra, vent til pasienten er om bord, og kjør til et av de fem sykehusene. Én pasient om gangen.',
+  'Serious cases and time to spare give more points, and the hospital that suits the patient gives 50 extra. The siren is on: traffic pulls over, and you may drive through red lights.':'Alvorlige tilfeller og god tid gir flere poeng, og sykehuset som passer pasienten, gir 50 ekstra. Sirenen er på: Trafikken viker, og du kan kjøre på rødt lys.',
+  'Every knock hurts the patient and the ambulance. A wrecked ambulance ends the shift, and so does hitting a pedestrian.':'Hvert støt skader pasienten og ambulansen. Skiftet er over hvis ambulansen blir vrak, eller hvis du kjører på en fotgjenger.',
+  'You stay at the wheel. Stop at the door, and the patient gets in':'Du blir sittende bak rattet. Stopp ved døra, så kommer pasienten inn','Loading the addresses':'Laster inn adressene','The addresses did not load. Try again':'Adressene ble ikke lastet inn. Prøv igjen',
+  'One minute left of the shift':'Ett minutt igjen av skiftet','The shift ended early':'Skiftet sluttet for tidlig','Too late for full points, but the patient still needs a hospital':'For sent til full pott, men pasienten må fortsatt til sykehus',
+  'Stick up to drive, to the sides to steer, down to brake':'Spaken opp for å kjøre, til sidene for å styre, ned for å bremse',
+  'The clock is running. Numbers: patients. H: hospitals. Click to set your own waypoints.':'Klokka går. Tall: pasienter, H: sykehus. Klikk for å sette egne veipunkter.',
+  ...CASE
 };
 const P=[
+  [/^(\d+) patients? delivered$/,(_,n)=>n==='1'?'1 pasient levert':`${n} pasienter levert`],
+  [/^([\d,]+) points?$/,(_,n)=>`${n.replace(/,/g,' ')} poeng`],
+  [/^([\d,]+) points? · ambulance (\d+) %(?: · patient (\d+) %)?$/,(_,n,a,p)=>`${n.replace(/,/g,' ')} poeng · ambulanse ${a} %${p?` · pasient ${p} %`:''}`],
+  [/^(Critical|Urgent|Stable)(?:, in hospital within ([\d:.]+)|, too late for full points)(?:\. (\d+) % condition)?$/,(_,s,t,c)=>({Critical:'Kritisk',Urgent:'Haster',Stable:'Stabil'}[s])+(t?`, på sykehus innen ${t}`:', for sent til full pott')+(c?`. Tilstand ${c} %`:'')],
+  [/^On board\nBest at (.+): \+(\d+)$/,(_,h,n)=>`Om bord\nBest på ${h}: +${n}`],
+  [/^(.+\))\nBest at (.+): \+(\d+)$/,(_,a,h,n)=>`${a}\nBest på ${h}: +${n}`],
+  [/^(Too late for full points\. )?\+([\d,]+) points?(, right hospital)?$/,(_,l,n,r)=>(l?'For sent til full pott. ':'')+`+${n.replace(/,/g,' ')} poeng`+(r?', riktig sykehus':'')],
+  [/^Best at (.+)$/,(_,h)=>`Best på ${h}`],
+  [/^(.+) on board\. Best at (.+)$/,(_,c,h)=>`${CASE[c]||c} om bord. Best på ${h}`],
+  [/^(Handing over the patient|The patient is getting in) (●+)$/,(_,s,o)=>(s[0]==='H'?'Overleverer pasienten ':'Pasienten kommer om bord ')+o],
+  [/^Another ambulance took the patient in (.+)$/,(_,s)=>`En annen ambulanse tok pasienten i ${s}`],
   [/^Visit a shared house \((\d+)\)$/,(_,n)=>`Besøk et delt hus (${n})`],
   [/^Visit a shared house$/,()=>'Besøk et delt hus'],
   [/^Your house: (.+)$/,(_,a)=>`Ditt hus: ${a}`],
@@ -75,7 +98,7 @@ const P=[
   [/^(.+) at (.+)$/,(all,m,st)=>/^(Metro|Tram|Bus|Ferry)( and (Metro|Tram|Bus|Ferry))*$/.test(m)?m.replace(/Metro/g,'T-bane').replace(/Tram/g,'Trikk').replace(/Bus/g,'Buss').replace(/Ferry/g,'Båt').replace(/ and /g,' og ')+` på ${st}`:all],
   [/^Leaves (.+) in (.+)$/,(_,a,t)=>`Går fra ${a} om ${t}`],
   [/^Up the stairs at (.+)$/,(_,a)=>`Opp trappa på ${a}`],
-  [/^km\/h · (.+)$/,(_,m)=>'km/t · '+m.replace('on foot','til fots').replace('city bike','bysykkel').replace('e-scooter','elsparkesykkel').replace('city bus','buss').replace('bus','buss').replace('tram','trikk').replace('metro','T-bane').replace('ferry','båt').replace('paraglider','paraglider').replace('sedan','bil').replace('suv','SUV').replace('van','varebil').replace('taxi','drosje').replace('lorry','lastebil')],
+  [/^km\/h · (.+)$/,(_,m)=>'km/t · '+m.replace('on foot','til fots').replace('city bike','bysykkel').replace('e-scooter','elsparkesykkel').replace('city bus','buss').replace('bus','buss').replace('tram','trikk').replace('metro','T-bane').replace('ferry','båt').replace('ambulance','ambulanse').replace('paraglider','paraglider').replace('sedan','bil').replace('suv','SUV').replace('van','varebil').replace('taxi','drosje').replace('lorry','lastebil')],
   [/^(\d+) deliver(?:y|ies)(\. )?(.*)$/,(_,n,dot,rest)=>(n==='1'?'1 levering':`${n} leveringer`)+(dot||'')+(rest||'')],
   [/^(.+) earned · (\d+) of 3 in the box$/,(_,kr,n)=>`${kr} tjent · ${n} av 3 i kassa`],
   [/^(\d+) m up$/,(_,m)=>`${m} m opp`],

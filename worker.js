@@ -120,6 +120,30 @@ function box(M,I,cx,cy,ux,uy,hl,hw,z0,z1,c,ct){
 }
 // Houses that people have described themselves. The parts are given in the house's own axes and take the place of the measured shape
 let HOMES=[];
+// Trees keep off streets, rails and paths. A trunk in the way moves to the kerb, or goes when there is no room for it there.
+// Under a raised road it stays lower than the road, and a crown reaches only a little way out over the lanes.
+let EB=null; // the area each street covers
+function clearTrees(T,ox,oy,PW,BP,decks,open){
+  if(!EB){EB=new Float32Array(R.E.length*4);R.E.forEach((e,i)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;const p=e.p;for(let k=0;k<p.length;k+=3){a=Math.min(a,p[k]);b=Math.min(b,p[k+1]);c=Math.max(c,p[k]);d=Math.max(d,p[k+1])}const h=e.w/2+(e.s||0)+14;EB.set([a-h,b-h,c+h,d+h],i*4)})}
+  const C=25,g=new Map(),put=(ax,ay,az,bx,by,bz,h,need,kind)=>{const m=Math.max(need,h)+13;for(let y=Math.floor((Math.min(ay,by)-m)/C);y<=Math.floor((Math.max(ay,by)+m)/C);y++)for(let x=Math.floor((Math.min(ax,bx)-m)/C);x<=Math.floor((Math.max(ax,bx)+m)/C);x++){if(x<-1||y<-1||x>40||y>40)continue;const k=y*64+x;let a=g.get(k);if(!a)g.set(k,a=[]);a.push([ax,ay,az,bx-ax,by-ay,bz-az,h,need,kind])}};
+  for(let i=0;i<R.E.length;i++){if(EB[i*4]>ox+1000||EB[i*4+1]>oy+1000||EB[i*4+2]<ox||EB[i*4+3]<oy)continue;const e=R.E[i];if(e.f&4)continue;const p=e.p,rail=e.k>10,h=rail?1.4:e.w/2;
+    for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,p[k-1],p[k]-ox,p[k+1]-oy,p[k+2],h,e.k===8?-1:h+(rail?.5:.45),rail?1:0)}
+  for(const[p,h]of PW)for(let k=3;k<p.length;k+=3)put(p[k-3],p[k-2],0,p[k],p[k+1],0,h,h+.25,2);
+  for(const[,w,p]of BP)for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,0,p[k]-ox,p[k+1]-oy,0,w/20,w/20+.3,2);
+  for(const d of decks){const p=d.p;for(let k=3;k<p.length;k+=3)put(p[k-3],p[k-2],p[k-1],p[k],p[k+1],p[k+2],d.w,-1,3)}
+  let D=0,X=0,Y=0,Z=0;const to=(q,x,y)=>{const l=q[3]*q[3]+q[4]*q[4]||1e-9,t=Math.max(0,Math.min(1,((x-q[0])*q[3]+(y-q[1])*q[4])/l));X=x-q[0]-q[3]*t;Y=y-q[1]-q[4]*t;D=Math.hypot(X,Y);Z=q[2]+q[5]*t;return D};
+  const near=(x,y)=>g.get(Math.floor(y/C)*64+Math.floor(x/C))||[];
+  // the deepest trespass at a place: [how far to go, direction]
+  const worst=(x,y)=>{let b=null;for(const q of near(x,y)){if(q[7]<0)continue;const d=to(q,x,y);if(Z>=.8)continue;const v=q[7]-d;if(v>.02&&(!b||v>b[0])){let nx=X/d,ny=Y/d;if(d<.05){const l=Math.hypot(q[3],q[4])||1;nx=-q[4]/l;ny=q[3]/l}b=[v,nx,ny]}}return b};
+  const spot=(x0,y0)=>{let x=x0,y=y0;for(let i=0;i<7;i++){const b=worst(x,y);if(!b)return open(x,y)?[x,y]:null;x+=b[1]*(b[0]+.03);y+=b[2]*(b[0]+.03);if(Math.hypot(x-x0,y-y0)>3.5)return null}return null};
+  let moved=0,gone=0,low=0,slim=0;
+  for(let i=T.length;i--;){const t=T[i],k=t[3];let b=worst(t[0],t[1]);
+    if(b){const p=spot(t[0],t[1]);if(p){t[0]=p[0];t[1]=p[1];moved++}else{T.splice(i,1);gone++;continue}}
+    const tall=k===1?3.05:k===2?1.88:2.35;let cap=1e9,edge=1e9;
+    for(const q of near(t[0],t[1])){const d=to(q,t[0],t[1]);if(Z>=.8){if(d<q[6]+.6)cap=Math.min(cap,Z-.7)}else if(q[8]===0&&q[7]>0)edge=Math.min(edge,d-q[6])}
+    if(t[2]*tall>cap){if(cap<1.5){T.splice(i,1);gone++;continue}t[2]=cap/tall;low++}
+    const r=k===1?.68:1,m=k===2?Math.max(.5,edge+.2):Math.max(1.5,(edge+2.2)/r,t[2]*.55);if(t[2]>m){t[2]=m;slim++}}
+  self.TREES={moved,gone,low,slim}}
 const NE=new Map(),CP=new Map(); // streets at each junction, bike paths by tile
 const home=(o,ti,tj,ox,oy)=>{if(!HOMES.some(h=>h.t===ti+'_'+tj))return null;let x=0,y=0;const n=o.length/2;for(let i=0;i<n;i++){x+=o[i*2]/n;y+=o[i*2+1]/n}return HOMES.find(h=>h.t===ti+'_'+tj&&Math.hypot(h.c[0]-ox-x,h.c[1]-oy-y)<.6)||null};
 // other pieces of a building that a recipe takes the place of
@@ -322,7 +346,7 @@ function build(ti,tj,text){
   for(const h of mine)drawExtra(h,{ox,oy,M,I,B,K,HG,seg,ras,rf,cars:own,wood});
   // ---- paths, walls, fences, streams
   const lift=q=>{const a=Float32Array.from(q),h=[];for(let i=0;i<a.length;i+=3){const g=HG(a[i],a[i+1]);h.push(g);a[i+2]+=g}return[a,h]};
-  r.reset();const walkPaths=[],decks=[];
+  r.reset();const walkPaths=[],decks=[],PW=[];
   const pave=(p,hw,code=205)=>{for(let i=3;i<p.length;i+=3){const L=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2])||.1;for(let s=0;s<=L;s+=1)for(const o of hw>1.5?[-1,0,1]:[0]){const x=p[i-3]+(p[i]-p[i-3])*s/L-(p[i+1]-p[i-2])/L*o*hw*.6,y=p[i-2]+(p[i+1]-p[i-2])*s/L+(p[i]-p[i-3])/L*o*hw*.6,X=x/2|0,Y=y/2|0;if(X>=0&&Y>=0&&X<N2&&Y<N2&&ras[Y*N2+X]<200)ras[Y*N2+X]=code}}};
   for(let n=r.u();n--;){
     const ty=r.c(),w=r.u()/10,fl=r.c(),c=r.u(),p=[];for(let i=0;i<c;i++){r.p();p.push(r.x/10,r.y/10,fl&2?r.u()/10:0)}
@@ -336,7 +360,7 @@ function build(ti,tj,text){
     if(fl&1){let L=0;const S=[0];for(let i=3;i<p.length;i+=3){L+=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2]);S.push(L)}
       let q=[];const H=L>28?4.9:.35,sl=L>28?Math.max(.12,2*H/L*1.6):.2;for(let s=0;s<=L;s+=Math.min(4,L/2)){let j=1;while(j<S.length-1&&S[j]<s)j++;const t=(s-S[j-1])/((S[j]-S[j-1])||1);q.push(p[j*3-3]+(p[j*3]-p[j*3-3])*t,p[j*3-2]+(p[j*3+1]-p[j*3-2])*t,Math.min(H,s*sl,(L-s)*sl))}
       if(fl&2)q=p;const[qa,hb]=lift(q);band(M,J[0],qa,w/2,cc,0,0,.05,false);sides(M,J[0],qa,w/2,false,Math.max(...q.filter((_,i)=>i%3===2))>1,rgbm(150,146,140,22),hb);walkPaths.push(q);decks.push({w:w/2,p:new Float32Array(q)})}
-    else{band(M,I[1],p,w/2,cc,0,0,0,ty<4||ty===5);if(ty<4)walkPaths.push(p);if(ty<5)pave(p,w/2,ty===4?206:205)}
+    else{band(M,I[1],p,w/2,cc,0,0,0,ty<4||ty===5);if(ty<4){walkPaths.push(p);PW.push([p,w/2])}if(ty<5)pave(p,w/2,ty===4?206:205)}
     if(ty===10)for(let i=3;i<p.length;i+=3){const L=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2]);for(let s=0;s<=L;s+=1){const x=(p[i-3]+(p[i]-p[i-3])*s/L)/2|0,y=(p[i-2]+(p[i+1]-p[i-2])*s/L)/2|0;if(x>=0&&y>=0&&x<N2&&y<N2)ras[y*N2+x]=20}}
   }
   for(const h of HOMES)if(h.span&&h.t===ti+'_'+tj){const q=[];for(const[x,y,z]of h.span.p)q.push(x-ox,y-oy,Math.max(.06,z-HG(x-ox,y-oy)));walkPaths.push(q);decks.push({w:h.span.w,p:new Float32Array(q)})}
@@ -418,6 +442,7 @@ function build(ti,tj,text){
   }
   // sort instances into 4x4 chunks for culling
   const chunk=(L,k)=>{const b=Array.from({length:16},()=>[]);for(const t of L)b[Math.min(3,Math.max(0,t[1]/250|0))*4+Math.min(3,Math.max(0,t[0]/250|0))].push(t);const f=new Float32Array(L.length*k),o=[0];let i=0;for(const c of b){for(const t of c){f.set(t,i);i+=k}o.push(i/k)}return[f,o]};
+  clearTrees(trees,ox,oy,PW,CP.get(ti+','+tj)||[],decks,(x,y)=>{const X=x/2|0,Y=y/2|0;if(x<0||y<0||X>=N2||Y>=N2)return true;const i=Y*N2+X;return !rf[i]&&ras[i]!==9&&ras[i]!==200});
   for(const t of trees)t[3]+=rand()*.98;
   for(const h of EXTRA){const q=lotOf(h,ox,oy);for(let i=trees.length;i--;)if(inRing(q,trees[i][0],trees[i][1]))trees.splice(i,1)}
   cars.push(...own);trees.push(...wood);
@@ -468,7 +493,7 @@ onmessage=({data:d})=>{
   if(d.land){const k=d.land.j*32+d.land.i;if(d.land.h)HM.set(k,d.land);else HM.delete(k);blocks.delete(d.land.i+','+d.land.j);lk='';return}
   if(d.dec){decode(d);return} // pictures of heights and sky are unpacked here, away from the page
   if(d.extra){EXTRA=d.extra;return}
-  if(d.roads){R=parseRoads(d.roads,d.cyc);NE.clear();for(const e of R.E)if(e.k<7)for(const n of[e.a,e.b]){let a=NE.get(n);if(!a)NE.set(n,a=[]);a.push(e)}
+  if(d.roads){R=parseRoads(d.roads,d.cyc);EB=null;NE.clear();for(const e of R.E)if(e.k<7)for(const n of[e.a,e.b]){let a=NE.get(n);if(!a)NE.set(n,a=[]);a.push(e)}
     // the paths are cut into pieces, one for each tile
     CP.clear();if(d.cyc)for(const[f,w,...p]of d.cyc.p){let x=0,y=0,k='',run=null;const P=[];for(let i=0;i<p.length;i+=2){x+=p[i]/10;y+=p[i+1]/10;P.push([x,y])}for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],t=Math.floor(((a[0]+b[0])/2-d.grid[0])/d.grid[4])+','+Math.floor(((a[1]+b[1])/2-d.grid[1])/d.grid[4]);if(t!==k){k=t;run=[a[0],a[1],0];if(!CP.has(t))CP.set(t,[]);CP.get(t).push([f,w,run])}run.push(b[0],b[1],0)}}
     PAL=d.pal;G=d.grid;for(const e of R.E){const n=e.c.length>>1,m=e.c.length>2?n:0,a=m*3,x=e.c.length>2?e.p[a]:(e.p[0]+e.p[3])/2,y=e.c.length>2?e.p[a+1]:(e.p[1]+e.p[4])/2,k=Math.floor((x-G[0])/G[4])+','+Math.floor((y-G[1])/G[4]);(byTile[k]||(byTile[k]=[])).push(e.i)}return}
