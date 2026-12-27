@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Oslo Simulator</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/apple.png">
+<meta name="theme-color" content="#1d3a46"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Oslo Sim"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Explore the real Oslo from above: walk, cycle, drive or take the tram, race between landmarks, or work a shift as a bike courier or ambulance driver.">
 <meta property="og:title" content="Oslo Simulator">
 <meta property="og:type" content="website">
@@ -133,7 +135,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 @media(max-width:980px){#credit{left:0;text-align:center;border-radius:0;background:rgba(8,14,22,.88)}}
 #credit a{color:#fff;pointer-events:auto}
 @media(max-width:400px){#credit{font-size:11px;padding-left:4px;padding-right:4px}}
-#start{position:fixed;inset:0;z-index:5;display:grid;place-items:end start;padding:clamp(20px,5vw,64px);background:linear-gradient(200deg,rgba(8,14,22,0) 30%,rgba(8,14,22,.82) 88%);transition:opacity .6s}
+#start{position:fixed;inset:0;z-index:5;display:grid;place-items:end start;padding:max(clamp(20px,5vw,64px),env(safe-area-inset-top)) clamp(20px,5vw,64px) max(clamp(20px,5vw,64px),calc(44px + env(safe-area-inset-bottom)));background:linear-gradient(200deg,rgba(8,14,22,0) 30%,rgba(8,14,22,.82) 88%);transition:opacity .6s}
 #start.off{opacity:0;pointer-events:none}
 #start h1{font-weight:900;font-size:clamp(44px,9vw,104px);line-height:.88;margin:0 0 16px;letter-spacing:-.025em;text-shadow:0 4px 30px rgba(0,0,0,.4)}
 #start p{margin:0 0 18px;max-width:46ch;text-shadow:0 1px 6px #000}
@@ -207,7 +209,8 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
     <button class="game" id="bFly" disabled><b>Paraglider</b><span>Take off from Holmenkollen, find rising air and land on a mark</span></button>
     <button class="game" id="bHome" disabled><b>Build your home</b><span>Pick a house in the city and make it your own</span></button>
   </div>
-  <div class="cta pm"><button class="sec" id="bVisit" type="button" disabled style="display:none">Visit a shared house</button><button class="sec" id="bPresence" type="button" style="display:none">Show me in the city</button></div>
+  <div class="cta pm"><button class="sec" id="bVisit" type="button" disabled style="display:none">Visit a shared house</button><button class="sec" id="bPresence" type="button" style="display:none">Show me in the city</button><button class="sec" id="bApp" type="button" style="display:none">Put it on the home screen</button></div>
+  <p class="note pm" id="appMsg" role="status"></p>
   <div class="cta pg"><button class="sec" id="bResume" disabled style="display:none"></button><button class="sec" id="bLive" disabled style="display:none">Start a live race</button></div>
   <p class="note pg" id="online"></p><p class="note"><a href="privacy.html" style="color:inherit">Privacy</a> · <button type="button" id="bLang" style="text-decoration:underline;padding:0">Norsk</button></p>
   <div class="keys pm"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>move</span><span><kbd>Shift</kbd>sprint</span><span><kbd>Space</kbd>brake</span><span><kbd>E</kbd>take bike, scooter or car</span><span><kbd>R</kbd>ride from a stop</span><span><kbd>M</kbd>map and waypoints</span></div>
@@ -235,5 +238,6 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 <script src="race.js"></script>
 <script src="main.js"></script>
 <script src="lang.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
