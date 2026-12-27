@@ -362,12 +362,11 @@ function playFrame(add,see){
     if(!h.design?.items)continue;const X=axes(h);
     for(const q of h.design.items)if(q.k==='goal'){
       const key=h.id+':'+Math.round(q.u*10)+','+Math.round(q.v*10),b=balls.get(key);if(!b)continue;
-      const[x,y]=X.out(b.u,b.v);if(see(x,y))add(25,x,y,.22+Math.abs(Math.sin((b.u+b.v)*3))*.06,0,[.98,.98,.98],0,0,0,0,0)}
+      const[x,y]=X.out(b.u,b.v);if(see(x,y))add(30,x,y,Math.abs(Math.sin((b.u+b.v)*3))*.06,(b.u+b.v)*2.5,[1,1,1],0,0,0,0,0)}
     const pet=pets.get(h.id);if(pet){
       const[x,y]=X.out(pet.u,pet.v);if(see(x,y)){
-        const ang=Math.atan2(h.u[1],h.u[0])+pet.a,bob=Math.abs(Math.sin(pet.ph))*.12;
-        add(25,x,y,.28+bob,ang,pet.cat?[.9,.55,.2]:[.58,.36,.18],0,0,0,0,0);
-        add(25,x+Math.cos(ang)*.28,y+Math.sin(ang)*.28,.42+bob,ang,pet.cat?[.95,.65,.3]:[.48,.28,.14],0,0,0,0,0)}}}}
+        const ang=Math.atan2(h.u[1],h.u[0])+pet.a,bob=Math.abs(Math.sin(pet.ph))*.08;
+        add(31,x,y,bob,ang,pet.cat?[.9,.55,.2]:[.58,.36,.18],0,Math.sin(pet.ph)*.08,0,0,0)}}}}
 // the login does not wait for the city
 door();
 const free=()=>O.st.playing&&!O.st.map&&!O.st.hold&&self.OSLO_RACE?.S.mode==='free';
