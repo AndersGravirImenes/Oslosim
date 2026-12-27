@@ -88,19 +88,23 @@ $('nameForm').onsubmit=e=>{e.preventDefault();useName()};who.oninput=()=>{$('nam
 $('nameEdit').onclick=()=>{asking=true;who.value='';paintName();who.focus()};$('nameNo').onclick=()=>{asking=false;$('nameMsg').textContent='';$('nameForm').classList.remove('bad');paintName()};
 for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bAmb,#bResume,#bLive,#bPresence,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
 paintName();
-// the start menu has two pages: the three main choices, and the games
-function page(games){const s=$('start');s.classList.toggle('gp',!!games);s.scrollTop=0}
-$('bGames').onclick=()=>{page(true);$('bRace').focus({preventScroll:true})};$('bBack').onclick=()=>{page(false);$('bGames').focus({preventScroll:true})};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!st.playing&&S.mode==='menu'&&$('start').classList.contains('gp')&&e.target?.tagName!=='INPUT')$('bBack').click()});
-function toMenu(){page(S.mode==='menu'?$('start').classList.contains('gp'):S.mode!=='free');Co.stop();Fl.stop();Am.stop();He.stop();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
+// the start menu has three pages: the main choices, the games, and co-create
+function page(p){const s=$('start');s.classList.toggle('gp',p==='gp');s.classList.toggle('cp',p==='cp');s.scrollTop=0}
+$('bGames').onclick=()=>{page('gp');$('bRace').focus({preventScroll:true})};
+if($('bCreate'))$('bCreate').onclick=()=>{page('cp');$('bHome2')?.focus({preventScroll:true})};
+$('bBack').onclick=()=>{const c=$('start').classList.contains('cp');page('');$(c?'bCreate':'bGames')?.focus({preventScroll:true})};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!st.playing&&S.mode==='menu'&&($('start').classList.contains('gp')||$('start').classList.contains('cp'))&&e.target?.tagName!=='INPUT')$('bBack').click()});
+function toMenu(){page(S.mode==='menu'?($('start').classList.contains('gp')?'gp':$('start').classList.contains('cp')?'cp':''):S.mode!=='free'?'gp':'');Co.stop();Fl.stop();Am.stop();He.stop();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
 const enter=()=>{O.begin();pl.only=S.mode[0]==='c'&&S.mode!=='count'};
 $('bRace').onclick=()=>{$('bRace').blur();S.full=true;S.live=null;S.times=[];S.via=[];mem.run=null;keep();brief(0)};
 $('bResume').onclick=()=>{const r=mem.run;S.full=true;S.live=null;S.times=r.times.slice();S.via=r.via.slice();brief(r.i)};
 $('go').onclick=()=>{if(!st.ready)return;$('go').blur();S.mode='free';enter();document.body.classList.remove('race');st.hold=false;S.wp=[];S.wi=0;pl.place(O.MARK[0][1]-120,O.MARK[0][2]+120);say('Explore: E takes a bike, scooter or car, R rides from a stop',4200)};
 $('bHome').onclick=()=>{$('go').click();if(st.playing)Homes.open()};
+if($('bHome2'))$('bHome2').onclick=$('bHome').onclick;
+if($('bTour2'))$('bTour2').onclick=()=>Homes.tour();
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
-hooks.ready=()=>{for(const b of['bGames','bFly','bCour','bAmb','bHome','bRace','bResume','bLive','bVisit'])$(b).disabled=false;menu()};
-hooks.free=()=>{S.mode='free';S.live=null;self.OSLO_NET?.raceOver?.();S.wp=[];S.wi=0;st.hold=false;card(null);document.body.classList.remove('race')};
+hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;menu()};
+hooks.free=()=>{S.mode='free';S.live=null;self.OSLO_NET?.raceOver?.();S.wp=[];S.wi=0;S.gps=null;gpsRt=null;gpsArm=false;st.hold=false;card(null);document.body.classList.remove('race')};
 $('bLive').onclick=()=>{const id=Math.random().toString(36).slice(2,10);Net.seen.add(id);Net.room.presence({nm:mem.me,go:{id,t:Date.now()}}).catch(()=>{});Net.online();setTimeout(()=>Net.room?.presence({go:null}).catch(()=>{}),66000);joinLive(id,LOBBY)};
 function joinLive(id,left){self.OSLO_NET?.setLive?.(true,true);Net.online();S.full=true;S.times=[];S.via=[];S.live=id;$('invite').style.display='none';brief(0,left)}
 const LOBBY=60,BETWEEN=45;function invite(id,n){if(S.mode==='run'&&S.live)return;const b=$('invite');b.style.display='flex';b.firstChild.textContent=n+' is starting a live race';const t0=performance.now(),k=setInterval(()=>{const l=LOBBY-8-(performance.now()-t0)/1000;$('bJoin').textContent='Join ('+Math.ceil(l)+')';if(l<=0||b.style.display==='none'){clearInterval(k);b.style.display='none'}},250);$('bJoin').onclick=()=>{clearInterval(k);if(st.ready)joinLive(id,Math.max(8,LOBBY-(performance.now()-t0)/1000))};$('bSkip').onclick=()=>b.style.display='none'}
@@ -201,11 +205,24 @@ hooks.point=(x,y,s)=>{if(S.mode==='done'||S.mode==='hurt'||S.mode==='adone'||S.w
   let at=S.wp.length;for(let i=Math.max(1,S.wi);i<S.wp.length;i++){const[a,b]=S.wp[i-1],dx=S.wp[i][0]-a,dy=S.wp[i][1]-b,t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1);if(Math.hypot(x-a-dx*t,y-b-dy*t)<9/s){at=i;break}}S.wp.splice(at,0,[x,y]);saveWp()};
 const pos=(r,t)=>{const p=r.p,n=p.length/4,u=clamp(t/2,0,n-1.001),i=u|0,f=u-i,a=i*4,b=a+4;if(n<2)return null;const x=p[a]/10,y=p[a+1]/10,X=p[b]/10,Y=p[b+1]/10,jump=Math.hypot(X-x,Y-y)>140;if(X!==x||Y!==y)r.a=Math.atan2(Y-y,X-x);return{x:jump?X:x+(X-x)*f,y:jump?Y:y+(Y-y)*f,z:(p[a+2]+(p[b+2]-p[a+2])*f)/10,m:p[b+3],a:r.a||0}};
 
+// ---------- route guidance in free exploring (races still use only the player's own waypoints)
+let gpsArm=false,gpsRt=null,gpsK='',gpsT=0,gpsX=0,gpsY=0;
+const gpsMode=()=>pl.car?light(pl.car)?'bike':'car':'foot';
+const drawGps=(c,X,Y,w)=>{if(!gpsRt||gpsRt.p.length<2)return;c.save();c.lineCap='round';c.lineJoin='round';for(const[s,lw]of[['rgba(14,18,24,.78)',w+3],['#38b6ff',w]]){c.strokeStyle=s;c.lineWidth=lw;c.beginPath();gpsRt.p.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke()}c.restore()};
+hooks.gpsArm=()=>gpsArm;
+hooks.gpsPick=(x,y,n)=>{if(!st.playing)hooks.free();S.gps={x:Math.round(x),y:Math.round(y),n:n||''};gpsArm=false;gpsK='';updateGps(9);S.tool?.();
+  say((n?n+' · ':'Route · ')+km(gpsRt?gpsRt.L:Math.hypot(x-pl.x,y-pl.y)),2800);O.act.map(false);return true};
+function updateGps(real){
+  if(hooks.racing()||!S.gps){gpsRt=null;return}
+  if(Math.hypot(S.gps.x-pl.x,S.gps.y-pl.y)<18){S.gps=gpsRt=null;gpsK='';S.tool?.();say('You have arrived',2600);return}
+  const k=gpsMode()+':'+S.gps.x+','+S.gps.y;
+  if(k!==gpsK||(gpsT-=real)<=0&&Math.hypot(pl.x-gpsX,pl.y-gpsY)>14){gpsK=k;gpsT=.85;gpsX=pl.x;gpsY=pl.y;gpsRt=city.route(pl.x,pl.y,S.gps.x,S.gps.y,gpsMode())}}
+
 // ---------- every step
 S.t=0;
 hooks.tick=(dt,real)=>{
   S.t+=real;if(auto>0){auto-=real;const f=autoFn;f?.(auto)}
-  Co.tick(dt,real);Fl.tick(real);Am.tick(dt,real);He.tick(real);
+  Co.tick(dt,real);Fl.tick(real);Am.tick(dt,real);He.tick(real);updateGps(real);
   if(S.mode==='count'){S.cd-=real;const n=Math.ceil(S.cd-.2);$('count').textContent=n>0?n:'Go';$('count').style.opacity=1;if(S.cd<=.2){S.mode='run';st.hold=false;setTimeout(()=>$('count').style.opacity=0,500)}}
   if(S.mode==='run'){
     S.clock+=dt;const m=mode();S.used.add(m===5?3:m);
@@ -235,6 +252,7 @@ hooks.frame=({add,who,beams,li,see,dt})=>{
     const g=LEG[S.leg],q=g.riv[0][1],n=q.length,a=Math.atan2(q[n-3]-q[n-11],q[n-4]-q[n-12]);if(see(...g.e)){add(10,g.e[0],g.e[1],0,a,[.95,.62,.04],0);add(11,g.e[0],g.e[1],0,0,[1,1,1],0);if(st.L.night>.05)li.push(g.e[0]-cam.x,g.e[1]-cam.y,20,0,.9*st.L.night,.7*st.L.night,.2*st.L.night,0)}
     if(run)tag('fin','Finish: '+g.b,g.e[0],g.e[1],6,'fin','')}
   Co.frame(add,see);Fl.frame(add,see);Am.frame({add,who,li,see});He.frame(add,li,see,dt);
+  if(!hooks.racing()&&S.gps){if(see(S.gps.x,S.gps.y))add(12,S.gps.x,S.gps.y,Math.sin(S.t*3)*.15,S.t,[.10,.55,.98],0,0,0,0,0);tag('gps',(S.gps.n||'Destination')+' · '+km(gpsRt?gpsRt.L:Math.hypot(S.gps.x-pl.x,S.gps.y-pl.y)),S.gps.x,S.gps.y,5,'way','#1b78d8',true)}
   if(run||S.mode==='courier'||S.mode==='fly'||S.mode==='amb')for(let i=S.wi;i<S.wp.length;i++){const[x,y]=S.wp[i];if(see(x,y))add(12,x,y,Math.sin(S.t*3)*.15,S.t,[.95,.10,.50],0,0,0,0,0);if(i===S.wi)tag('wp',(i+1)+' · '+km(Math.hypot(x-pl.x,y-pl.y)),x,y,5,'way','',true)}
   if(S.mode==='run')for(const r of S.riv){if(S.clock>=r.t)continue;const p=pos(r,S.clock/(r.k||1));if(!p)continue;r.x=p.x;r.y=p.y;const c=col(r.c);
     if(p.m!==4&&p.m!==5&&!pl.tun&&see(p.x,p.y)){if(p.m===3){add(0,p.x,p.y,p.z,p.a,c,0,0,0,1);beams(p.x,p.y,p.a,0,0)}else who(p.m,p.x,p.y,p.z,p.a,c,S.clock*(p.m?9:12),c,0,1)}
@@ -263,21 +281,27 @@ hooks.hud=()=>{
   let h='';if(He.on){h=He.hint();$('pR').style.display='none'}else if(Am.active()){h=Am.hint();$('pR').style.display='none'}else if(st.playing&&!st.hold&&!pl.wait&&!pl.ride&&!pan){const s=bus.here(pl.x,pl.y),slow=Math.hypot(pl.vx,pl.vy)<9;if(s.length&&slow&&!pl.only)h='R  '+[...new Set(s.map(q=>q[0].M.n))].join(' and ')+' at '+s[0][0].st[s[0][1]].n;else if(!pl.car){const[b,n]=vehicle();if(b>1.6&&He.near())h='E  Fly the helicopter';else if(n)h='E  '+n}else if(pl.free)h='Car-free area: slow going by car';$('pR').style.display=s.length&&!pl.only?'':'none'}else $('pR').style.display='none';
   if(h!==hooks._h){hooks._h=h;const H=$('hint'),act=/^[ER]  /.test(h)?h[0]:'';H.textContent='';if(act)H.append(el('kbd','',act),document.createTextNode(h.slice(3)));else H.textContent=h;H.style.opacity=h?1:0;H.style.pointerEvents=act?'auto':'none';H.style.cursor=act?'pointer':'';H.onclick=act==='R'?openStops:act==='E'?()=>O.act.use():null}};
 hooks.mini=(c,X,Y)=>{
-  const on=S.mode==='run'||S.mode==='count'||S.mode==='courier'||S.mode==='fly'||S.mode==='amb';if(Fl.active())Fl.mini(c,X,Y);if(S.mode==='free')He.dots(c,X,Y);if(on&&S.wp[S.wi]){c.strokeStyle='#ff2f92';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(X(pl.x),Y(pl.y));for(let i=S.wi;i<S.wp.length;i++)c.lineTo(X(S.wp[i][0]),Y(S.wp[i][1]));c.stroke();c.setLineDash([])}
+  const on=S.mode==='run'||S.mode==='count'||S.mode==='courier'||S.mode==='fly'||S.mode==='amb';if(Fl.active())Fl.mini(c,X,Y);if(S.mode==='free')He.dots(c,X,Y);
+  if(!hooks.racing()&&S.gps){drawGps(c,X,Y,5);pin(c,X(S.gps.x),Y(S.gps.y),'•',10)}
+  if(on&&S.wp[S.wi]){c.strokeStyle='#ff2f92';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(X(pl.x),Y(pl.y));for(let i=S.wi;i<S.wp.length;i++)c.lineTo(X(S.wp[i][0]),Y(S.wp[i][1]));c.stroke();c.setLineDash([])}
   const dot=(L,f,r)=>{c.fillStyle=f;for(const b of L)if(Math.abs(b[0]-cam.x)<280&&Math.abs(b[1]-cam.y)<280){c.beginPath();c.arc(X(b[0]),Y(b[1]),r,0,7);c.fill()}};if(!Fl.active()&&!Am.active()){dot(bus.kicks,'#12a35a',3.5);dot(bus.bikes,'#1c62b5',6)}
   for(const s of Fl.active()||Am.active()?[]:bus.signs(cam.x,cam.y,280)){c.fillStyle=MODE[s.m].c;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),Y(s.y),s.m==='T'?8:5,0,7);c.fill();c.stroke()}
   if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y)};
 function pin(c,x,y,n,r,old){c.save();c.fillStyle=old?'#8b8f98':'#ff2f92';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='900 '+Math.round(r*1.25)+'px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(n,0,1);c.restore()}
 hooks.mapOpen=(h,M)=>{
-  const R=hooks.racing(),U=$('bUndo'),C=$('bClear');S.tool=()=>{U.style.display=C.style.display=hooks.racing()&&S.wp.length?'':'none'};S.tool();$('bClose').textContent=S.replan?'Start leg':R?'Done':'Close';
+  const R=hooks.racing(),U=$('bUndo'),C=$('bClear'),G=$('bGps');gpsArm=false;
+  S.tool=()=>{const free=!hooks.racing();U.style.display=!free&&S.wp.length?'':'none';C.style.display=(!free&&S.wp.length||free&&S.gps)?'':'none';if(G){G.style.display=free?'':'none';G.setAttribute('aria-pressed',gpsArm)}if(free)h.textContent=gpsArm?'Click anywhere on the map to show the route there.':'Click anywhere to go there. Drag and scroll to look around.'};
+  S.tool();$('bClose').textContent=S.replan?'Start leg':R?'Done':'Close';
   if(Fl.active()){h.textContent=(S.mode==='fly'?'You are still flying. ':'')+'Orange: rising air. Click to set waypoints for yourself.';Fl.view(M);return}
   if(Am.active()){if(Am.G.open&&S.mode!=='adone')Am.flip();h.textContent='The clock is running. Numbers: patients. H: hospitals. Click to set your own waypoints.';Am.view(M);return}
-  h.textContent=Co.active()?'The clock is running. Round pins: pick up. Square pins: deliver. Click to set your own waypoints.':R?(S.mode==='run'?'The clock is running. ':'')+'Click to set waypoints in order. Drag one to move it, click it to remove it.':'Click anywhere to go there. Drag and scroll to look around.';
+  if(Co.active()||R)h.textContent=Co.active()?'The clock is running. Round pins: pick up. Square pins: deliver. Click to set your own waypoints.':(S.mode==='run'?'The clock is running. ':'')+'Click to set waypoints in order. Drag one to move it, click it to remove it.';
   if(S.mode==='brief'){const g=LEG[S.leg];M.x=(g.s[0]+g.e[0])/2;M.y=(g.s[1]+g.e[1])/2;M.s=clamp(Math.min((innerWidth-140)/(Math.abs(g.s[0]-g.e[0])+200),(innerHeight-240)/(Math.abs(g.s[1]-g.e[1])+200)),.1,.9)}else if(R)M.s=Math.max(M.s,.4)};
-$('bUndo').onclick=()=>{S.wp.pop();S.wi=Math.min(S.wi,S.wp.length);saveWp()};$('bClear').onclick=()=>{S.wp=[];S.wi=0;saveWp()};
-hooks.mapClose=()=>{if(S.replan){S.replan=false;if(S.mode==='brief')count()}};
+if($('bGps'))$('bGps').onclick=()=>{gpsArm=!gpsArm;S.tool?.()};
+$('bUndo').onclick=()=>{S.wp.pop();S.wi=Math.min(S.wi,S.wp.length);saveWp()};$('bClear').onclick=()=>{if(!hooks.racing()){S.gps=gpsRt=null;gpsK='';gpsArm=false;S.tool?.();return}S.wp=[];S.wi=0;saveWp()};
+hooks.mapClose=()=>{gpsArm=false;if(S.replan){S.replan=false;if(S.mode==='brief')count()}};
 hooks.map=(c,X,Y,s,used)=>{
   c.lineJoin='round';const own=Co.active()||Fl.active()||Am.active();if(!own)for(const l of bus.L){if(l.m==='b'&&s<.2)continue;c.strokeStyle=l.M.c;c.globalAlpha=l.m==='b'?.35:.82;c.lineWidth=l.m==='T'?3.5:l.m==='f'?2.4:l.m==='t'?2.4:1.6;if(l.m==='f')c.setLineDash([7,5]);c.beginPath();for(let i=0;i<l.x.length;i+=s<.2?3:1)i?c.lineTo(X(l.x[i]),Y(l.y[i])):c.moveTo(X(l.x[i]),Y(l.y[i]));c.stroke();if(l.m==='f')c.setLineDash([])}c.globalAlpha=1;
+  if(!hooks.racing()&&S.gps){drawGps(c,X,Y,4);pin(c,X(S.gps.x),Y(S.gps.y),'•',11)}
   const lab=(t,x,y,bg,fg)=>{const w=c.measureText(t).width+16,b=[x-8,y-13,w+18,26];if(x<-w||y<-20||x>innerWidth+20||y>innerHeight+20||used.some(u=>u[0]<b[0]+b[2]&&b[0]<u[0]+u[2]&&u[1]<b[1]+b[3]&&b[1]<u[1]+u[3]))return;used.push(b);c.fillStyle=bg;c.beginPath();c.roundRect(x+9,y-12,w,24,5);c.fill();c.fillStyle=fg;c.fillText(t,x+17,y+1.5)};
   const dots=(L,f,r)=>{c.fillStyle=f;c.strokeStyle='#fff';c.lineWidth=1.2;for(const b of L){const x=X(b[0]),y=Y(b[1]);if(x<0||y<0||x>innerWidth||y>innerHeight)continue;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(r>3)c.stroke()}};
   if(!Fl.active()&&!Am.active()&&s>.3)dots(bus.kicks,'#12a35a',Math.min(5,1.5+s*3));if(!Fl.active()&&!Am.active()&&s>.14)dots(bus.bikes,'#1c62b5',Math.min(7,3+s*5));
@@ -289,7 +313,7 @@ hooks.map=(c,X,Y,s,used)=>{
     if(Fl.active())Fl.map(c,X,Y,s);if(!own)for(const[p,t,k]of[[g.s,'Start: '+g.a,'#fff'],[g.e,'Finish: '+g.b,'#ffd23c']]){const x=X(p[0]),y=Y(p[1]);c.fillStyle=k;c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();const w=c.measureText(t).width+16;c.fillStyle=k;c.beginPath();c.roundRect(x+13,y-12,w,24,5);c.fill();c.fillStyle='#16181c';c.fillText(t,x+21,y+1.5)}
     S.wp.forEach((p,i)=>pin(c,X(p[0]),Y(p[1]),i+1,12,i<S.wi));if(Co.active())Co.map(c,X,Y);if(Am.active())Am.map(c,X,Y)}
   // what the coloured dots mean
-  const tr=s=>self.OSLO_LANG?.t(s)||s,K=[['#ff8c14',tr('Rising air'),Fl.active()],['#ff7a59',tr('Shared houses'),hp.length>0],['#1c62b5',tr('City bikes'),s>.14&&!Fl.active()&&!Am.active()],['#12a35a',tr('E-scooters'),s>.3&&!Fl.active()&&!Am.active()],...Object.values(MODE).map(m=>[m.c,tr(m.n),!own])].filter(k=>k[2]);
+  const tr=s=>self.OSLO_LANG?.t(s)||s,K=[['#38b6ff',tr('Route'),!!(Am.active()||Co.active()||!hooks.racing()&&S.gps)],['#ff8c14',tr('Rising air'),Fl.active()],['#ff7a59',tr('Shared houses'),hp.length>0],['#1c62b5',tr('City bikes'),s>.14&&!Fl.active()&&!Am.active()],['#12a35a',tr('E-scooters'),s>.3&&!Fl.active()&&!Am.active()],...Object.values(MODE).map(m=>[m.c,tr(m.n),!own])].filter(k=>k[2]);
   const kw=Math.max(132,...K.map(k=>c.measureText(k[1]).width+54));let y=innerHeight-22-K.length*21;c.fillStyle='rgba(14,18,24,.82)';c.beginPath();c.roundRect(14,y-4,kw,K.length*21+14,7);c.fill();y+=14;for(const[f,t]of K){c.fillStyle=f;c.beginPath();c.arc(29,y,5.5,0,7);c.fill();c.fillStyle='#fff';c.fillText(t,43,y+1.5);y+=21}};
 const Co=Courier({O,S,el,card,fmt,km,cap,Net,mem,keep,tag,panel,enter,toMenu,pin});
 Fl=Flight({O,S,el,card,fmt,km,Net,mem,keep,keyOf,tag,panel,enter,toMenu,pin,pos});
