@@ -169,7 +169,7 @@ let near=[],pan=null,panT=0;
 function panel(kind){pan=kind;panT=0;$('ptp').style.display=kind?'block':'none'}
 function openStops(){
   if(He.on||Fl.active()||Am.active())return;if(Co.active()){say('Couriers ride bikes and scooters on this shift');return}if(pl.ride||pl.busy>0||pl.down)return;if(pl.wait){pl.wait=null;panel(null);return}if(pan==='dep'){panel(null);return}
-  near=bus.here(pl.x,pl.y);if(!near.length){say('No stop here. Look for the T, tram, bus and ferry signs');return}
+  bus.me=[pl.x,pl.y];near=bus.here(pl.x,pl.y);if(!near.length){say('No stop here. Look for the T, train, tram, bus and ferry signs');return}
   if(pl.car){const m=pl.toggle();if(m||pl.car){say(m||'Brake first');return}}
   panel('dep');drawPanel()}
 const badge=(m,r)=>{const b=el('b','ln',r);b.style.background=MODE[m].c;return b};
@@ -179,7 +179,7 @@ function drawPanel(){
   if(pl.wait){const d=pl.wait,h=el('h3','');h.append(badge(d.l.m,d.l.r),el('span','','To '+d.l.to));P.append(h,el('p','',(d.at>bus.t?'Leaves '+d.l.st[d.i].n+' in '+fmt(d.at-bus.t,0):'Boarding now')),el('p','dim','Hold Space to skip ahead. The race clock runs on.'));const b=el('button','sec','Cancel');b.onclick=()=>{pl.wait=null;panel(null)};P.append(ffB(),b);return}
   if(pl.ride){const r=pl.ride,l=r.l,n=bus.next(r),g=S.wp[S.wi],gn=S.wi+1;P.append((()=>{const h=el('h3','');h.append(badge(l.m,l.r),el('span','','To '+l.to));return h})(),el('p','dim','Pick where to get off, or press E for the next stop.'));
     const bs=g?bus.best(l,n-1,g):null,bi=bs&&bs.d<Math.hypot(g[0]-pl.x,g[1]-pl.y)-100?bs.j:-1;
-    offs=[];for(let i=n;i<l.st.length&&offs.length<7;i++)offs.push(i);if(bi>=0&&!offs.includes(bi))offs[offs.length-1]=bi;
+    offs=[];for(let i=n;i<=l.end&&offs.length<7;i++)if(l.st[i].n)offs.push(i);if(bi>=0&&!offs.includes(bi))offs[offs.length-1]=bi;
     offs.forEach((i,q)=>{const b=el('button','dep'+(r.off===i?' on':''));b.append(el('kbd','',q+1),el('span','',l.st[i].n+(i===bi?' (closest to your waypoint '+gn+')':'')),el('em','',fmt(Math.max(1,l.ph+r.k*l.H+l.A[i]+bus.late(l,r.k)-bus.t),0)));b.onclick=()=>{r.off=i;drawPanel()};P.append(b)});P.append(ffB());return}
   if(pan==='dep'){deps=bus.departures(near,14);P.append(el('h3','',near[0][0].st[near[0][1]].n));const g=S.wp[S.wi],gn=S.wi+1,me=g?Math.hypot(g[0]-pl.x,g[1]-pl.y):0;for(const d of deps)d.w=g?bus.best(d.l,d.i,g):null;const lo=Math.min(...deps.map(d=>d.w?d.w.d:1e9));for(const d of deps)d.good=!!(d.w&&d.w.d<me-150&&d.w.d<lo+250);deps=deps.sort((a,b)=>b.good-a.good||a.at-b.at).slice(0,9);deps.forEach((d,q)=>{const b=el('button','dep'),t=el('span','',d.l.to),w=d.w;if(d.good){t.append(el('small','',w.n+(w.d<30?' is right by your waypoint '+gn:' is '+km(w.d)+' from your waypoint '+gn)))}b.append(el('kbd','',(q+1)%10),badge(d.l.m,d.l.r),t,el('em','',d.at-bus.t<2?'now':fmt(d.at-bus.t,0)));b.onclick=()=>{pl.wait=d;drawPanel()};P.append(b)});P.append(el('p','dim','Choose a departure. R closes this.'))}
 }
@@ -271,7 +271,7 @@ hooks.frame=({add,who,beams,li,see,dt})=>{
   if(st.playing&&H<430&&!He.on&&!Fl.active()&&!(pl.ride&&pl.under)){
     for(const c of city.svc){const m=c.mods[0];if(!m.tun)tag('v'+c.l.i+':'+c.k,c.l.r,m.x,m.y,4,'veh',c.l.M.c)}
     if((signT-=.016)<0){signT=.6;signs=bus.signs(cam.x,cam.y,Math.min(cam.r+20,260)).slice(0,14);docks=bus.bikes.filter(b=>Math.hypot(b[0]-cam.x,b[1]-cam.y)<Math.min(cam.r+20,240)).slice(0,6)}
-    signs.forEach((s,i)=>{const nr=Math.hypot(s.x-pl.x,s.y-pl.y)<45;tag('s'+s.m+s.n+Math.round(s.x),(s.m==='T'?'T':[...s.r].join(' '))+(nr||s.m==='T'?'  '+s.n:''),s.x,s.y,3,'stop'+(s.m==='T'?' met':''),MODE[s.m].c)});
+    signs.forEach((s,i)=>{const nr=Math.hypot(s.x-pl.x,s.y-pl.y)<45;tag('s'+s.m+s.n+Math.round(s.x),(s.m==='T'?'T':s.m==='r'?'Train':[...s.r].join(' '))+(nr||UNDER(s.m)?'  '+s.n:''),s.x,s.y,3,'stop'+(UNDER(s.m)?' met':''),MODE[s.m].c)});
     if(!Am.active())docks.forEach(b=>tag('d'+b[0],'City bikes',b[0],b[1],2,'stop dock','#2f7fd6'))}
   for(const[k,t]of tags)if(t._n!==tagN){t.remove();tags.delete(k)}};
 
@@ -295,7 +295,7 @@ hooks.mini=(c,X,Y)=>{
   if(!hooks.racing()&&S.gps){drawGps(c,X,Y,5);pin(c,X(S.gps.x),Y(S.gps.y),'•',10)}
   if(on&&S.wp[S.wi]){c.strokeStyle='#ff2f92';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(X(pl.x),Y(pl.y));for(let i=S.wi;i<S.wp.length;i++)c.lineTo(X(S.wp[i][0]),Y(S.wp[i][1]));c.stroke();c.setLineDash([])}
   const dot=(L,f,r)=>{c.fillStyle=f;for(const b of L)if(Math.abs(b[0]-cam.x)<280&&Math.abs(b[1]-cam.y)<280){c.beginPath();c.arc(X(b[0]),Y(b[1]),r,0,7);c.fill()}};if(!Fl.active()&&!Am.active()){dot(bus.kicks,'#12a35a',3.5);dot(bus.bikes,'#1c62b5',6)}
-  for(const s of Fl.active()||Am.active()?[]:bus.signs(cam.x,cam.y,280)){c.fillStyle=MODE[s.m].c;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),Y(s.y),s.m==='T'?8:5,0,7);c.fill();c.stroke()}
+  for(const s of Fl.active()||Am.active()?[]:bus.signs(cam.x,cam.y,280)){c.fillStyle=MODE[s.m].c;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),Y(s.y),UNDER(s.m)?8:5,0,7);c.fill();c.stroke()}
   if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y)};
 function pin(c,x,y,n,r,old){c.save();c.fillStyle=old?'#8b8f98':'#ff2f92';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='900 '+Math.round(r*1.25)+'px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(n,0,1);c.restore()}
 hooks.mapOpen=(h,M)=>{He.mark();
@@ -310,12 +310,12 @@ if($('bGps'))$('bGps').onclick=()=>{gpsArm=!gpsArm;S.tool?.()};
 $('bUndo').onclick=()=>{S.wp.pop();S.wi=Math.min(S.wi,S.wp.length);saveWp()};$('bClear').onclick=()=>{if(!hooks.racing()){S.gps=gpsRt=null;gpsK='';gpsArm=false;S.tool?.();return}S.wp=[];S.wi=0;saveWp()};
 hooks.mapClose=()=>{gpsArm=false;if(S.replan){S.replan=false;if(S.mode==='brief')count()}};
 hooks.map=(c,X,Y,s,used)=>{
-  c.lineJoin='round';const own=Co.active()||Fl.active()||Am.active();if(!own)for(const l of bus.L){if(l.m==='b'&&s<.2)continue;c.strokeStyle=l.M.c;c.globalAlpha=l.m==='b'?.35:.82;c.lineWidth=l.m==='T'?3.5:l.m==='f'?2.4:l.m==='t'?2.4:1.6;if(l.m==='f')c.setLineDash([7,5]);c.beginPath();for(let i=0;i<l.x.length;i+=s<.2?3:1)i?c.lineTo(X(l.x[i]),Y(l.y[i])):c.moveTo(X(l.x[i]),Y(l.y[i]));c.stroke();if(l.m==='f')c.setLineDash([])}c.globalAlpha=1;
+  c.lineJoin='round';const own=Co.active()||Fl.active()||Am.active();if(!own)for(const l of bus.L){if(l.m==='b'&&s<.2)continue;c.strokeStyle=l.M.c;c.globalAlpha=l.m==='b'?.35:.82;c.lineWidth=UNDER(l.m)?3.5:l.m==='f'?2.4:l.m==='t'?2.4:1.6;if(l.m==='f')c.setLineDash([7,5]);c.beginPath();for(let i=0;i<l.x.length;i+=s<.2?3:1)i?c.lineTo(X(l.x[i]),Y(l.y[i])):c.moveTo(X(l.x[i]),Y(l.y[i]));c.stroke();if(l.m==='f')c.setLineDash([])}c.globalAlpha=1;
   if(!hooks.racing()&&S.gps){drawGps(c,X,Y,4);pin(c,X(S.gps.x),Y(S.gps.y),'•',11)}
   const lab=(t,x,y,bg,fg)=>{const w=c.measureText(t).width+16,b=[x-8,y-13,w+18,26];if(x<-w||y<-20||x>innerWidth+20||y>innerHeight+20||used.some(u=>u[0]<b[0]+b[2]&&b[0]<u[0]+u[2]&&u[1]<b[1]+b[3]&&b[1]<u[1]+u[3]))return;used.push(b);c.fillStyle=bg;c.beginPath();c.roundRect(x+9,y-12,w,24,5);c.fill();c.fillStyle=fg;c.fillText(t,x+17,y+1.5)};
   const dots=(L,f,r)=>{c.fillStyle=f;c.strokeStyle='#fff';c.lineWidth=1.2;for(const b of L){const x=X(b[0]),y=Y(b[1]);if(x<0||y<0||x>innerWidth||y>innerHeight)continue;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(r>3)c.stroke()}};
   if(!Fl.active()&&!Am.active()&&s>.3)dots(bus.kicks,'#12a35a',Math.min(5,1.5+s*3));if(!Fl.active()&&!Am.active()&&s>.14)dots(bus.bikes,'#1c62b5',Math.min(7,3+s*5));
-  if(s>.11&&!own){const seen=new Set();for(const l of bus.L)if(l.m==='T'||l.m==='f'||s>.32&&l.m==='t'||s>.6)for(const q of l.st){const k=l.m+q.n;if(seen.has(k))continue;seen.add(k);const p=q.q||[q.x,q.y],x=X(p[0]),y=Y(p[1]);c.fillStyle='#fff';c.strokeStyle=l.M.c;c.lineWidth=2.5;c.beginPath();c.arc(x,y,l.m==='T'||l.m==='f'?5:3.5,0,7);c.fill();c.stroke();if(s>.16)lab(q.n,x,y,l.M.c,'#fff')}}
+  if(s>.11&&!own){const seen=new Set();for(const l of bus.L)if(UNDER(l.m)||l.m==='f'||s>.32&&l.m==='t'||s>.6)for(const q of l.st){const k=l.m+q.n;if(!q.n||seen.has(k))continue;seen.add(k);const p=q.q||[q.x,q.y],x=X(p[0]),y=Y(p[1]);c.fillStyle='#fff';c.strokeStyle=l.M.c;c.lineWidth=2.5;c.beginPath();c.arc(x,y,UNDER(l.m)||l.m==='f'?5:3.5,0,7);c.fill();c.stroke();if(s>.16)lab(q.n,x,y,l.M.c,'#fff')}}
   if(S.mode==='free')He.dots(c,X,Y,true);const hp=!own&&!hooks.racing()?Homes.pins?.()||[]:[];
   for(const p of hp){const x=X(p.x),y=Y(p.y);if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30)continue;c.fillStyle=p.own?'#ffd23c':'#ff7a59';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x+7.5,y-1.5);c.lineTo(x+5.5,y-1.5);c.lineTo(x+5.5,y+6.5);c.lineTo(x-5.5,y+6.5);c.lineTo(x-5.5,y-1.5);c.lineTo(x-7.5,y-1.5);c.closePath();c.fill();c.stroke();if(s>.2||p.own)lab(p.n,x,y,p.own?'#ffd23c':'#a83b20',p.own?'#16181c':'#fff')}
   if(hooks.racing()){const g=LEG[S.leg];

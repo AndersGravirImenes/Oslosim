@@ -32,7 +32,7 @@ There is no licence for the code yet, so ask before you use it anywhere else. By
 | Timetable, how vehicles move, and the space between them | `transit.js` |
 | Boarding, departures and getting off | `race.js`, from `// riding` |
 | How the vehicles look | `gfx.js` |
-| The scripts that made the lines from OpenStreetMap | `tools/city/gen/pt2.py`, `pt3.py` |
+| The scripts that made the lines from OpenStreetMap | `tools/city/gen/pt2.py`, `pt3.py`, and `tools/city/trains/` for the trains |
 
 In `data/transit.json`, `pv` has top speed (m/s), acceleration, seconds at a stop and seconds between departures for metro (`T`), tram (`t`) and bus (`b`). Each line runs one way, and has:
 
@@ -44,6 +44,8 @@ In `data/transit.json`, `pv` has top speed (m/s), acceleration, seconds at a sto
 | `u` | `1` for each point in a tunnel, `0` in the open, or just 0 if there are none |
 | `st` | Stops: metres from the start, and name |
 | `ph` | When the first departure leaves, in seconds |
+
+Trains (`r`) have their own fields as well: `H` seconds between departures, `v` speed (m/s) between each pair of stops, `d` seconds at each stop, `n` number of cars and `c` colour. An end without a name is where the train runs out of the map. `sta` has the ways in from the street for each station. Trains do not wait for each other: the timetable is worked out so that no two need the same track at once. After changing it, run `node tools/tests/trains.js`.
 
 Everyone in a race meets the same timetable, so changes to speed or departures also change what is a good time. Mention it if you change them.
 

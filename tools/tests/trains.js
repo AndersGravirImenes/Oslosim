@@ -1,0 +1,9 @@
+// Every train through one full round of the timetable (24 minutes), in the game's own code: do any two ever touch?
+// node tools/tests/trains.js [seconds between looks]
+const fs=require('fs'),vm=require('vm'),D=require('path').join(__dirname,'../../');const c={atob,Math,console,self:{}};vm.createContext(c);
+vm.runInContext(fs.readFileSync(D+'common.js','utf8')+'\n'+fs.readFileSync(D+'sim.js','utf8')+'\n'+fs.readFileSync(D+'transit.js','utf8')+';this.Transit=Transit;this.CAR=CAR;this.setG=h=>{GND.h=h}',c);
+const d=JSON.parse(fs.readFileSync(D+'data/transit.json'));d.lines=d.lines.filter(l=>l.m==='r');c.setG(()=>0);const b=new c.Transit(d,{});let hits=new Map(),max=0,step=+process.argv[2]||1,mind=9;
+const over=(A,B)=>{const dx=B.x-A.x,dy=B.y-A.y,L=8.8,W=1.55;for(const[P,Q]of[[A,B],[B,A]]){for(const a of[P.a,P.a+Math.PI/2]){const ca=Math.cos(a),sa=Math.sin(a),r=q=>Math.abs(Math.cos(q.a-a))*L+Math.abs(Math.sin(q.a-a))*W;if(Math.abs(dx*ca+dy*sa)>r(A)+r(B))return false}}return true};
+for(let t=2000;t<2000+1440;t+=step){b.t=t;const G=new Map();let n=0;for(const l of b.L){const last=l.A[l.A.length-1]+60;for(let k=Math.ceil((t-l.ph-last)/l.H);k<=Math.floor((t-l.ph)/l.H);k++){const w=b.where(l,k);if(!w)continue;n++;for(const m of b.mods(l,w)){const x=Math.floor(m.x/40),y=Math.floor(m.y/40);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const o of G.get((x+i)+','+(y+j))||[]){if(o.id===l.i*1000+k||!!o.tun!==!!m.tun||Math.abs(o.z-m.z)>3.5)continue;if(over(o,m)){const key=[o.r,l.r+' '+l.to].join(' x ');const h=hits.get(key)||{n:0,x:Math.round(m.x),y:Math.round(m.y),da:(o.a-m.a).toFixed(2),t};h.n++;hits.set(key,h)}}const g=x+','+y;if(!G.has(g))G.set(g,[]);G.get(g).push({...m,id:l.i*1000+k,r:l.r+' '+l.to})}}}max=Math.max(max,n)}
+console.log('trains at once',max,'pairs that touch',hits.size);for(const[k,h]of hits)console.log(k,JSON.stringify(h))
+process.exit(hits.size||!max?1:0)

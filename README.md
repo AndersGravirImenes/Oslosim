@@ -1,6 +1,6 @@
 # Oslo Simulator
 
-A browser game set in a true-scale model of Oslo, seen from above. Walk, cycle, drive or take the tram through the real streets, hills and buildings.
+A browser game set in a true-scale model of Oslo, seen from above. Walk, cycle, drive or take the tram or train through the real streets, hills and buildings.
 
 - **Explore freely:** go wherever you like, by day or night, in summer or snow.
 - **Race:** ten linked legs between landmarks, against the clock.
@@ -54,7 +54,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 |---|---|
 | `main.js` | Loading, controls, on-screen display and map |
 | `sim.js` | Player, vehicles, traffic and pedestrians |
-| `transit.js` | Metro, tram, bus and harbour ferry lines and timetable (`tools/city/ferries.js` builds the ferries) |
+| `transit.js` | Metro, tram, bus, train and harbour ferry lines and timetable (`tools/city/ferries.js` builds the ferries, `tools/city/trains/` the trains) |
 | `race.js`, `courier.js`, `ambulance.js`, `flight.js` | The rules of each game, and the menu |
 | `heli.js` | The helicopter at houses with a helipad: taking off, flying and landing |
 | `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
@@ -75,7 +75,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
 | `CONTRIBUTING.md`, `CLAUDE.md` | How to help, for people and for AI agents |
-| `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro and bus lines. `node tools/tests/house.js` checks the rules for player houses |
+| `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro, bus, ferry and train lines. `node tools/tests/trains.js` checks that no two trains touch. `node tools/tests/house.js` checks the rules for player houses |
 
 The scripts in `tools/` are working scripts, kept as they were used. They expect folders under `/home/claude/` (`build`, `city`, `site3`) and the raw downloads, which are too large to keep here: the OpenStreetMap extract of Oslo from BBBike, and Kartverket's 1 m height models (DTM1 and DOM1) from hoydedata.no. To run the game you do not need them.
 

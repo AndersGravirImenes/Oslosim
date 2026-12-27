@@ -127,7 +127,7 @@ function clearTrees(T,ox,oy,PW,BP,decks,open){
   if(!EB){EB=new Float32Array(R.E.length*4);R.E.forEach((e,i)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;const p=e.p;for(let k=0;k<p.length;k+=3){a=Math.min(a,p[k]);b=Math.min(b,p[k+1]);c=Math.max(c,p[k]);d=Math.max(d,p[k+1])}const h=e.w/2+(e.s||0)+14;EB.set([a-h,b-h,c+h,d+h],i*4)})}
   const C=25,g=new Map(),put=(ax,ay,az,bx,by,bz,h,need,kind)=>{const m=Math.max(need,h)+13;for(let y=Math.floor((Math.min(ay,by)-m)/C);y<=Math.floor((Math.max(ay,by)+m)/C);y++)for(let x=Math.floor((Math.min(ax,bx)-m)/C);x<=Math.floor((Math.max(ax,bx)+m)/C);x++){if(x<-1||y<-1||x>40||y>40)continue;const k=y*64+x;let a=g.get(k);if(!a)g.set(k,a=[]);a.push([ax,ay,az,bx-ax,by-ay,bz-az,h,need,kind])}};
   for(let i=0;i<R.E.length;i++){if(EB[i*4]>ox+1000||EB[i*4+1]>oy+1000||EB[i*4+2]<ox||EB[i*4+3]<oy)continue;const e=R.E[i];if(e.f&4)continue;const p=e.p,rail=e.k>10,h=rail?1.4:e.w/2;
-    for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,p[k-1],p[k]-ox,p[k+1]-oy,p[k+2],h,e.k===8?-1:h+(rail?.5:.45),rail?1:0)}
+    for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,p[k-1],p[k]-ox,p[k+1]-oy,p[k+2],h,e.k===8?-1:h+(rail?.5:.45),e.k===12?4:rail?1:0)}
   for(const[p,h]of PW)for(let k=3;k<p.length;k+=3)put(p[k-3],p[k-2],0,p[k],p[k+1],0,h,h+.25,2);
   for(const[,w,p]of BP)for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,0,p[k]-ox,p[k+1]-oy,0,w/20,w/20+.3,2);
   for(const d of decks){const p=d.p;for(let k=3;k<p.length;k+=3)put(p[k-3],p[k-2],p[k-1],p[k],p[k+1],p[k+2],d.w,-1,3)}
@@ -137,7 +137,9 @@ function clearTrees(T,ox,oy,PW,BP,decks,open){
   const worst=(x,y)=>{let b=null;for(const q of near(x,y)){if(q[7]<0)continue;const d=to(q,x,y);if(Z>=.8)continue;const v=q[7]-d;if(v>.02&&(!b||v>b[0])){let nx=X/d,ny=Y/d;if(d<.05){const l=Math.hypot(q[3],q[4])||1;nx=-q[4]/l;ny=q[3]/l}b=[v,nx,ny]}}return b};
   const spot=(x0,y0)=>{let x=x0,y=y0;for(let i=0;i<7;i++){const b=worst(x,y);if(!b)return open(x,y)?[x,y]:null;x+=b[1]*(b[0]+.03);y+=b[2]*(b[0]+.03);if(Math.hypot(x-x0,y-y0)>3.5)return null}return null};
   let moved=0,gone=0,low=0,slim=0;
-  for(let i=T.length;i--;){const t=T[i],k=t[3];let b=worst(t[0],t[1]);
+  // between two railway tracks there are platforms and masts, which the height scan can take for trees
+  const amid=(x,y)=>{let u=0,v=0;for(const q of near(x,y)){if(q[8]!==4||to(q,x,y)>9||Z>=.8||D<.01)continue;if(u*X+v*Y<-.5*D)return true;if(!u&&!v){u=X/D;v=Y/D}}return false};
+  for(let i=T.length;i--;){const t=T[i],k=t[3];if(amid(t[0],t[1])){T.splice(i,1);gone++;continue}let b=worst(t[0],t[1]);
     if(b){const p=spot(t[0],t[1]);if(p){t[0]=p[0];t[1]=p[1];moved++}else{T.splice(i,1);gone++;continue}}
     const tall=k===1?3.05:k===2?1.88:2.35;let cap=1e9,edge=1e9;
     for(const q of near(t[0],t[1])){const d=to(q,t[0],t[1]);if(Z>=.8){if(d<q[6]+.6)cap=Math.min(cap,Z-.7)}else if(q[8]===0&&q[7]>0)edge=Math.min(edge,d-q[6])}
