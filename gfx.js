@@ -298,12 +298,16 @@ void main(){vec3 c=texture(uA,q).rgb;c+=texture(uB,q).rgb*.55+texture(uB2,q).rgb
   vec2 v=q-.5;c*=1.-dot(v,v)*.42;c+=(h(q*731.+fract(uTime))-.5)*.012;o=vec4(c,1.);}`,'post');
 const skid=prog(`layout(location=0)in vec3 aP;uniform highp sampler2D uHt;uniform vec4 uHo;float hq(ivec2 i){return texelFetch(uHt,i&2047,0).r;}float hgt(vec2 p){p=p*uHo.z+uHo.xy;vec2 f=floor(p);ivec2 i=ivec2(f);f=p-f;return mix(mix(hq(i),hq(i+ivec2(1,0)),f.x),mix(hq(i+ivec2(0,1)),hq(i+ivec2(1,1)),f.x),f.y);}uniform mat4 uVP;uniform vec2 uOff;out float a;void main(){a=aP.z;gl_Position=uVP*vec4(aP.xy+uOff,hgt(aP.xy+uOff)+.16,1.);}`,`in float a;out vec4 o;uniform vec4 uCol;void main(){o=vec4(uCol.rgb,a*uCol.a);}`,'skid');
 const base=prog(`layout(location=0)in vec2 aP;uniform mat4 uVP;uniform vec4 uBox;out vec2 q;void main(){q=aP*.5+.5;gl_Position=uVP*vec4(mix(uBox.xy,uBox.zw,q),-.05,1.);}`,`in vec2 q;out vec4 o;uniform sampler2D uA;uniform vec3 uSky,uSunC;void main(){vec3 c=texture(uA,vec2(q.x,1.-q.y)).rgb;c*=c;o=vec4(c*(uSky*.9+uSunC*.6),1.);}`,'base');
-const tun=prog(VS,LIGHT+`in vec3 vP,vN;in vec4 vU;flat in vec4 vC;out vec4 o;void main(){vec2 w=vP.xy+uCm;int m=int(vC.a*255.+.5);if(m==22){o=vec4(vec3(.16,.155,.15)*(.6+.5*tx(w/8.,2).r),1.);return;}vec3 c=vec3(.085,.085,.09)*tx(w/8.,2).rgb*2.;float hw=vU.w,l=pow(.5+.5*cos(vU.y/22.*6.283),3.);
+const tun=prog(VS,LIGHT+`in vec3 vP,vN;in vec4 vU;flat in vec4 vC;uniform float uDim;out vec4 o;float ln(float v,float c,float h){float f=fwidth(v)+.001;return clamp((h+f*.5-abs(v-c))/f,0.,1.);}void main(){vec2 w=vP.xy+uCm;int m=int(vC.a*255.+.5);if(m==22){o=vec4(vec3(.16,.155,.15)*(.6+.5*tx(w/8.,2).r)*(1.-.72*uDim),1.);return;}vec3 c=vec3(.085,.085,.09)*tx(w/8.,2).rgb*2.;float hw=vU.w,l=pow(.5+.5*cos(vU.y/22.*6.283),3.);
  // platforms, and tracks: sleepers in gravel and two rails
  if(m==23){c=vec3(.30,.29,.27)*(.75+.5*tx(w/5.,2).r)*1.3;o=vec4(c*(.9+.5*l),1.);return;}
  if(vC.r*255.>10.5){float x=abs(vU.x);c=vec3(.10,.09,.08)*(.5+tx(w/3.,2).r);if(x<1.3&&abs(fract(vU.y/.65)-.5)<.2)c=vec3(.15,.13,.11);if(abs(x-.75)<.07)c=vec3(.55,.56,.58);c*=.7+l*vec3(1.7,1.4,1.)+texture(uLM,auv(vP.xy)).rgb*1.1;o=vec4(c,1.);return;}
- if(vC.r*255.<4.5&&(int(vC.g*255.+.5)&16)==0&&abs(vU.x)<.07&&fract(vU.y/8.)<.5)c=vec3(.7,.42,.05);if(abs(abs(vU.x)-hw+.3)<.06)c=vec3(.6);
- c*=.8+l*vec3(2.6,1.9,1.1)+texture(uLM,auv(vP.xy)).rgb*1.2;o=vec4(c,1.);}`,'tunnel');
+ // the same lines as on the streets above: white dashes between lanes that go the same way, yellow between the two directions, and a line along each side
+ int g=int(vC.g*255.+.5),nl=g&15;bool ow=(g&16)!=0;float k=vC.r*255.,x=vU.x,H=vC.b*255./30.,lw=2.*H/float(max(nl,1)),mk=0.;vec3 mc=vec3(.62);
+ if(k<4.5){if(!ow){float a=nl>=4?max(ln(x,.14,.06),ln(x,-.14,.06)):ln(x,0.,.07)*(k<1.5?1.:step(fract(vU.y/8.),.5));if(a>0.){mk=a;mc=vec3(.7,.42,.05);}}
+  for(int i=1;i<nl;i++){if(!ow&&(nl<4||i*2==nl))continue;mk=max(mk,ln(x,-H+float(i)*lw,.075)*step(fract(vU.y/12.),.36));}}
+ if((g&(x<0.?32:64))==0){float e=ln(abs(x),hw-.32,.07);if(e>mk){mk=e;mc=vec3(.62);}}
+ c=mix(c,mc,mk*(1.-uDim));c*=mix(.8+l*vec3(2.6,1.9,1.1)+texture(uLM,auv(vP.xy)).rgb*1.2,vec3(.34),uDim);o=vec4(c,1.);}`,'tunnel');
 
 // ---------- textures and targets
 const tex=(w,h,f,fm,ty,flt=gl.LINEAR,wrap=gl.CLAMP_TO_EDGE)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,f,w,h,0,fm,ty,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,flt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,flt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);return t};
@@ -537,7 +541,7 @@ function render(V){
   const U={uVP:VP,uShM:SM,uSun:L.sun,uSunC:L.sunC,uSky:L.sky,uGnd:L.gnd,uEye:eye,uArea:area,uNight:L.night,uSnow:V.snow,uRain:V.rain||0,uFog:V.fog||0,uTime:V.time,uCm:cm,uMe:V.me,uHo:ho};
   gl.enable(gl.DEPTH_TEST);
   if(V.tunnel){
-    const tm=tunnelMesh[V.tunnel];use(tun,U);if(tm){gl.depthFunc(gl.ALWAYS);gl.uniform2fv(tun.u.uOff,[-cx,-cy]);gl.bindVertexArray(tm.a);gl.drawElements(gl.TRIANGLES,tm.n,gl.UNSIGNED_INT,0);gl.depthFunc(gl.LEQUAL)}
+    const tm=tunnelMesh[V.tunnel];use(tun,{...U,uDim:0});if(tm){gl.depthFunc(gl.ALWAYS);gl.uniform2fv(tun.u.uOff,[-cx,-cy]);gl.bindVertexArray(tm.a);if(tm.dim){gl.uniform1f(tun.u.uDim,1);gl.drawElements(gl.TRIANGLES,tm.dim,gl.UNSIGNED_INT,0);gl.uniform1f(tun.u.uDim,0)}gl.drawElements(gl.TRIANGLES,tm.n-(tm.dim||0),gl.UNSIGNED_INT,(tm.dim||0)*4);gl.depthFunc(gl.LEQUAL)}
     use(obj,{...U,uSunC:[0,0,0],uSky:[.55,.48,.38],uGnd:[.3,.27,.22]});drawObj(obj);
   }else{
     gl.depthFunc(gl.ALWAYS);if(V.gap&&mapT){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mapT);use(base,{uVP:VP,uSky:L.sky,uSunC:L.sunC,uBox:[V.box[0]-cx,V.box[1]-cy,V.box[2]-cx,V.box[3]-cy]});gl.bindVertexArray(unit);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindTexture(gl.TEXTURE_2D,shT)}
@@ -566,5 +570,7 @@ function render(V){
   gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);
 }
 const setTunnels=(k,v,i)=>{tunnelMesh[k]=i.length?vao(v,i):null};
-return{gl,cv,size,textures,backdrop,origin,land,slot,upload,pump,drop,render,setTunnels,project,stats,get dim(){return S}};
+// a new order of painting: first dim pieces, which belong to other tunnels, and then the one the player is in
+const sortTunnels=(k,i,dim)=>{const m=tunnelMesh[k];if(!m)return;gl.bindVertexArray(null);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,i,gl.DYNAMIC_DRAW);m.n=i.length;m.dim=dim};
+return{gl,cv,size,textures,backdrop,origin,land,slot,upload,pump,drop,render,setTunnels,sortTunnels,project,stats,get dim(){return S}};
 })();

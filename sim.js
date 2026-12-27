@@ -41,7 +41,9 @@ const GND={h:()=>0};
 // height above the ground right below, on a line that runs straight between two corners whatever the ground does
 const rz=(z0,x0,y0,z1,x1,y1,t)=>z0<.05&&z1<.05?0:Math.max(0,(z0+GND.h(x0,y0))*(1-t)+(z1+GND.h(x1,y1))*t-GND.h(x0+(x1-x0)*t,y0+(y1-y0)*t));
 // true difference in height between two things
-const hd=(a,b)=>{const d=a.z-b.z;return d<1.6&&d>-1.6?Math.abs(d):Math.abs(d+GND.h(a.x,a.y)-GND.h(b.x,b.y))};
+// how far apart in height. Two tunnels can cross without meeting: then what is in one of them never touches what is in the other
+const apart=(a,b)=>{const p=a.e||a.road,q=b.e||b.road;return!!(p&&q&&p.ap&&p.ap.has(q.i))};
+const hd=(a,b)=>{if(a.tun&&b.tun&&apart(a,b))return 99;const d=a.z-b.z;return d<1.6&&d>-1.6?Math.abs(d):Math.abs(d+GND.h(a.x,a.y)-GND.h(b.x,b.y))};
 const P1={x:0,y:0,z:0,h:0},P2={x:0,y:0,z:0,h:0},NS=44,DS=1.5;
 let UID=1;
 class City{
@@ -240,7 +242,7 @@ class City{
         if(o.st!==undefined&&o.o!==undefined&&a.wait>26&&hyp(pl.x-o.x,pl.y-o.y)>14){const i=this.peds.indexOf(o);if(i>=0)this.peds.splice(i,1)}}}}
   // a car left standing in the carriageway joins the traffic again
   resume(c,pl){if(c.dyn>0||c.ty>=8||hyp(pl.x-c.x,pl.y-c.y)<14&&pl.last===c)return false;let B=null;const seen=new Set();
-    this.scan(c.x,c.y,12,e=>{if(seen.has(e)||e.k>6||!this.open(e)||!!(e.f&4)!==!!c.tun)return;seen.add(e);const q=this.near(c.x,c.y,13,f=>f===e);if(!q||Math.abs(q.z-c.z)>2.4)return;for(const d of[1,-1]){if(d<0&&e.f&1||!this.go[e.i*2+(d<0?1:0)])continue;const s=d>0?q.s:e.L-q.s;for(let ln=0;ln<3;ln++){const p=this.lane(e,d,clamp(s,.3,e.L-.3),this.off(e,d,ln)),w=hyp(p.x-c.x,p.y-c.y)+5*Math.abs(wrap(Math.atan2(p.dy,p.dx)-c.a));if(!B||w<B.w-.05)B={w,e,d,s,ln}}}});
+    this.scan(c.x,c.y,12,e=>{if(seen.has(e)||e.k>6||!this.open(e)||!!(e.f&4)!==!!c.tun)return;seen.add(e);const q=this.near(c.x,c.y,13,f=>f===e);if(!q||Math.abs(q.z-c.z)>2.4||c.e&&c.e.ap&&c.e.ap.has(e.i))return;for(const d of[1,-1]){if(d<0&&e.f&1||!this.go[e.i*2+(d<0?1:0)])continue;const s=d>0?q.s:e.L-q.s;for(let ln=0;ln<3;ln++){const p=this.lane(e,d,clamp(s,.3,e.L-.3),this.off(e,d,ln)),w=hyp(p.x-c.x,p.y-c.y)+5*Math.abs(wrap(Math.atan2(p.dy,p.dx)-c.a));if(!B||w<B.w-.05)B={w,e,d,s,ln}}}});
     if(!B||B.w>13)return false;const{e,d,s}=B,s0=Math.max(.3,s-6);
     const N={id:UID++,e,d,ln:0,ty:c.ty,v:0,acc:0,c:c.c,sp:1,T:new Track(),s:0,x:0,y:0,z:0,a:0,vx:0,vy:0,om:0,br:0,dyn:0,ex:0,ey:0,ea:0,wait:0,sm:new Float32Array(NS*3),tf:new Uint8Array(NS),n:0,gap:1e9,gv:0,stop:1e9,why:'',tun:!!c.tun,roll:0,pitch:0};
     N.ln=B.ln;this.lay(N.T,e,d,B.ln,Math.min(s0,Math.max(.3,e.L-6)));N.s=clamp(s-s0,.5,Math.max(.6,N.T.end-.5));this.extend(N);this.pose(N);
@@ -353,7 +355,7 @@ const FOOT={k:8,f:0,w:3,s:0,n:0,v:15,a:-1,b:-2,p:[]};
 const sunk=(t,big)=>big?.5*(1-Math.exp(-t*5))+.05*Math.sin(t*7)*Math.exp(-t)+Math.max(0,t-.75)**1.4*1.1:.85*(1-Math.exp(-t*8))+.14*Math.sin(t*6)*Math.exp(-t*.8)+Math.max(0,t-1.1)**1.4*.95;
 class Player{
   constructor(city,world){this.city=city;this.world=world;this.x=this.y=this.z=this.vz=0;this.a=0;this.vx=this.vy=this.om=0;this.car=null;this.tun=false;this.ph=0;this.steer=0;this.road=null;this.skids=[];this.wait=this.ride=null;this.busy=0;this.puff=1;this.boost=0;this.roll=this.pitch=0;this.hurt=null;this.down=0;this.shake=0}
-  body(){const b=this._b||(this._b={me:true});b.x=this.x;b.y=this.y;b.z=this.z;b.a=this.a;b.vx=this.vx;b.vy=this.vy;b.om=this.om;b.ty=this.car.ty;b.tun=this.tun;b.own=b;return b}
+  body(){const b=this._b||(this._b={me:true});b.x=this.x;b.y=this.y;b.z=this.z;b.a=this.a;b.vx=this.vx;b.vy=this.vy;b.om=this.om;b.ty=this.car.ty;b.tun=this.tun;b.road=this.road;b.own=b;return b}
   place(x,y){const ok=e=>e.k<=7&&!(e.f&4),ped=e=>(e.k===8||e.k===10)&&!(e.f&4),n=this.city.near(x,y,60,e=>e.k<=6&&ok(e)&&e.L>15)||this.city.near(x,y,85,ok)||this.city.near(x,y,110,ped);this.reset();this.fresh={x,y,t:0};
     if(n){const q=this.city.lane(n.e,1,clamp(n.s,2,Math.max(2,n.e.L-2)),n.e.k>7?0:n.e.w/2+Math.max(.6,n.e.s*.5));this.x=q.x;this.y=q.y;this.z=q.z;this.a=Math.atan2(q.dy,q.dx);this.road=n.e}else{this.x=x;this.y=y;this.z=0}}
   // a good place to start: open sky, dry ground, no wall close by, and at least 30 m to walk without going under a roof
@@ -395,7 +397,7 @@ class Player{
     if((w.n-=dt)<=0&&t<3.4){w.n=.5;W.wave(this.x+(Math.random()-.5),this.y+(Math.random()-.5),big?.42:.32)}}
   support(){
     let b=null,o=null,H=null;const pz=this.z,tun=this.tun,g0=GND.h(this.x,this.y),rel=(x,y,z)=>z>.05?Math.max(0,z+GND.h(x,y)-g0):z;
-    this.city.scan(this.x,this.y,16,(e,i,t,d,x,y,z)=>{z=rel(x,y,z);
+    const ap=tun&&this.road&&this.road.ap;this.city.scan(this.x,this.y,16,(e,i,t,d,x,y,z)=>{if(ap&&ap.has(e.i))return;z=rel(x,y,z);
       if(e.k>10||(e.f&4?!0:!1)!==tun){if(e.f&4&&!tun&&e.k<8&&d<e.w/2+.5&&(!H||d<H.d))H={e,d,x,y,z};if(tun&&!(e.f&4)&&e.k<8&&d<e.w/2+1&&(!H||d<H.d))H={e,d,x,y,z};return}
       const h=e.w/2+e.s,k=d-h;if(Math.abs(z-pz)<1.8&&k<=.3){const sc=d/h+Math.abs(z-pz)*.6;if(!b||sc<b.sc)b={e,d,x,y,z,h,sc}}
       if(Math.abs(z-pz)<2.2&&(!o||k<o.k))o={e,d,x,y,z,h,k}});
@@ -472,7 +474,7 @@ class Player{
     for(const b of this.city.bodies())if(!b.me)push(b);if(!this.down)this.world.parked(this.x,this.y,3.4,(t,i,b)=>push(b))}
   toggle(){
     const C=this.city;if(this.down)return null;if(this.swim)return this.ashore()?'Back on dry land':null;
-    if(this.car){if(hyp(this.vx,this.vy)>(light(this.car)?4:3))return'Brake first';const q=CAR[this.car.ty],lt=light(this.car);C.idle.push({...this.car,x:this.x,y:this.y,z:this.z,a:this.a,v:0,vx:0,vy:0,om:0,dyn:0,tun:this.tun,roll:lt?.12:0,pitch:0});const o=q.w+.55;let x=this.x-Math.sin(this.a)*o,y=this.y+Math.cos(this.a)*o;const no=(x,y)=>this.world.mat(x,y)===200||this.world.deep(x,y);if(no(x,y)){x=this.x+Math.sin(this.a)*o;y=this.y-Math.cos(this.a)*o}this.x=x;this.y=y;this.vx=this.vy=this.om=0;this.roll=0;this.car=null;return null}
+    if(this.car){if(hyp(this.vx,this.vy)>(light(this.car)?4:3))return'Brake first';const q=CAR[this.car.ty],lt=light(this.car);C.idle.push({...this.car,road:this.road,x:this.x,y:this.y,z:this.z,a:this.a,v:0,vx:0,vy:0,om:0,dyn:0,tun:this.tun,roll:lt?.12:0,pitch:0});const o=q.w+.55;let x=this.x-Math.sin(this.a)*o,y=this.y+Math.cos(this.a)*o;const no=(x,y)=>this.world.mat(x,y)===200||this.world.deep(x,y);if(no(x,y)){x=this.x+Math.sin(this.a)*o;y=this.y-Math.cos(this.a)*o}this.x=x;this.y=y;this.vx=this.vy=this.om=0;this.roll=0;this.car=null;return null}
     let b=null,bd=3.6;const D=c=>{const f=Math.cos(c.a),g=Math.sin(c.a),q=CAR[c.ty],u=clamp((this.x-c.x)*f+(this.y-c.y)*g,-q.l/2,q.l/2);return hyp(this.x-c.x-f*u,this.y-c.y-g*u)-q.w+(c.lie?1:0)};
     for(const c of C.idle){if(this.only&&c.ty<8)continue;const d=D(c);if(d<bd&&hd(c,this)<2&&!!c.tun===this.tun){bd=d;b=[c,()=>C.idle.splice(C.idle.indexOf(c),1)]}}
     if(!this.only)for(const c of C.traffic){const d=D(c);if(d<bd&&c.v<3&&hd(c,this)<2&&!!c.tun===this.tun){bd=d;b=[c,()=>{C.traffic.splice(C.traffic.indexOf(c),1);if(!this.tun){const e=c.e,q=C.near(c.x,c.y,20,z=>z===e);C.peds.push({p:{c:e.c,p:e.p,L:e.L},e,sd:1,d:1,s:q?q.s:0,o:e.w/2+Math.max(.8,e.s*.5),x:c.x-Math.sin(c.a)*1.6,y:c.y+Math.cos(c.a)*1.6,z:c.z,a:c.a,vx:0,vy:0,g:1.8,ph:0,c:[.3,.3,.32],st:0,t:0,tk:0,roll:0,nerve:1})}}]}}

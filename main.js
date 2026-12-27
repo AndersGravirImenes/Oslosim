@@ -80,11 +80,11 @@ let prog=0;const bar=(n,t)=>{prog=Math.max(prog,n);go.lastChild.style.width=prog
     Homes.setBase(await get('extra.json').then(JSON.parse).catch(e=>(console.warn('extra',e.message),[])));const extra=Homes.all();glows=lightOf(extra);
     // one self-contained worker script, so it runs the same wherever the page is hosted
     const src=await Promise.all(['common.js','earcut.js','extra.js','worker.js'].map(u=>fetch(vUrl(u)).then(r=>r.text()))),code=URL.createObjectURL(new Blob([src[0]+'\n'+src[1]+'\n;'+src[2]+'\n;'+src[3].replace(/^importScripts.*$/m,'')],{type:'text/javascript'}));
-    const CY_=await get('cycle.json').then(JSON.parse).catch(e=>(console.warn('cycle',e.message),null));
+    const TU=await get('tunnels.json').then(JSON.parse).catch(e=>(console.warn('tunnels',e.message),null));const CY_=await get('cycle.json').then(JSON.parse).catch(e=>(console.warn('cycle',e.message),null));
     const HM_=await get('homes.json').then(JSON.parse).catch(e=>(console.warn('homes',e.message),null));
     for(let i=0;i<2;i++){const w=new Worker(code);w.busy=0;w.onerror=e=>console.error('worker',e.message);w.onmessage=({data})=>got(w,data);w.postMessage({rough:RG});w.postMessage({extra});if(HM_)w.postMessage({homes:HM_});w.postMessage({roads,cyc:CY_,pal,grid:m.grid});workers.push(w)}
     await new Promise(r=>setTimeout(r));const R=parseRoads(roads,CY_);bar(.62);await new Promise(r=>setTimeout(r));
-    city=new City(R,m.grid);bar(.7);pl=new Player(city,world);bus=new Transit(tr,city);tunnels(R);
+    city=new City(R,m.grid);bar(.7);pl=new Player(city,world);bus=new Transit(tr,city);if(TU){for(const[i,j]of TU.apart){(R.E[i].ap||(R.E[i].ap=new Set())).add(j);(R.E[j].ap||(R.E[j].ap=new Set())).add(i)}for(const i in TU.level)R.E[i].lv=TU.level[i]}tunnels(R);
     pl.place(rc.legs[0].s[0]-60,rc.legs[0].s[1]-40);lanes();city.prepare(against);spots();
     bar(.72,'Building the streets');window.OSLO={hud,mapDraw,act,st,city,pl,bus,world,tiles,meta,Gfx,frame,tick,cam,inp,touch,hooks,say,begin,save,race:rc,MARK,docks,restock,bundle,setExtra,setFronts,inWay};Race(window.OSLO);Homes.start(window.OSLO);requestAnimationFrame(loop);
   }catch(e){console.error(e);fail('The city data did not load. Reload to retry.')}
@@ -95,12 +95,39 @@ function lanes(){for(const l of bus.L){if(UNDER(l.m)||l.m==='f')continue;for(let
 // does a tram or bus come the other way here?
 function against(x,y,a){for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const w=way.get((Math.floor(x/12)+i)+','+(Math.floor(y/12)+j));if(w)for(let q=0;q<w.length;q+=4)if(Math.cos(w[q+2]-a)<-.8&&Math.hypot(w[q]-x,w[q+1]-y)<2.3)return true}return false}
 function inWay(x,y,a,ty){for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const w=way.get((Math.floor(x/12)+i)+','+(Math.floor(y/12)+j));if(w)for(let q=0;q<w.length;q+=4)if(sat(x,y,a,CAR[ty].l/2,CAR[ty].w,w[q],w[q+1],w[q+2],3,CAR[w[q+3]].w+.3))return true}return false}
-function tunnels(R){for(const w of['road','r','T','t'])tunnel(R,w)}
+function tunnels(R){roads(R);for(const w of['r','T','t'])tunnel(R,w)}
+// car tunnels. Each piece keeps its own part of the drawing, so that the order can follow the tunnel the player is in
+const bore={T:null,own:null,near:null};
+function roads(R){
+  const T=bore.T=R.E.filter(e=>e.f&4&&e.k<=7),at=new Map(),V=[],C=[];let n=0;for(const e of T)for(const q of[e.a,e.b]){const l=at.get(q);if(l)l.push(e);else at.set(q,[e])}bore.at=at;
+  const pt=(e,s)=>{const c=e.c,p=e.p;let i=0;while(i<c.length-2&&c[i+1]<=s)i++;const L=c[i+1]-c[i]||1,t=clamp((s-c[i])/L,0,1);return[p[i*3]+(p[i*3+3]-p[i*3])*t,p[i*3+1]+(p[i*3+4]-p[i*3+1])*t]};
+  // the way out of a piece at one of its ends
+  const out=bore.out=(e,q)=>{const a=e.a===q,o=pt(e,a?0:e.L),b=pt(e,a?Math.min(12,e.L):Math.max(0,e.L-12)),l=Math.hypot(b[0]-o[0],b[1]-o[1])||1;return[(b[0]-o[0])/l,(b[1]-o[1])/l]};
+  const on=(e,q)=>(at.get(q)||[]).filter(f=>{if(f===e||f.a===f.b)return false;const u=out(e,q),v=out(f,q);return u[0]*v[0]+u[1]*v[1]<-.6});
+  for(const e of T){
+    const A=on(e,e.a),B=on(e,e.b),most=L=>L.length?Math.min(e.w,Math.max(...L.map(f=>f.w))):e.w,wa=most(A),wb=most(B),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+    // where another piece joins, there is no line along the side
+    const J=new Set();for(const q of[e.a,e.b])for(const f of at.get(q)||[])if(f!==e){J.add(f);for(const r of[f.a,f.b])for(const g of at.get(r)||[])if(g!==e&&!(e.ap&&e.ap.has(g.i)))J.add(g)}
+    const hit=(x,y)=>{for(const f of J){const p=f.p;for(let i=3;i<p.length;i+=3){const ax=p[i-3],ay=p[i-2],dx=p[i]-ax,dy=p[i+1]-ay,l=dx*dx+dy*dy||1e-6,t=clamp(((x-ax)*dx+(y-ay)*dy)/l,0,1);if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<f.w/2-.45)return true}}return false};
+    const S=[...e.c];for(let s=5;s<e.L;s+=5)S.push(s);S.sort((a,b)=>a-b);const P=[];for(const s of S){if(P.length&&s-P[P.length-1].s<.4)continue;const[x,y]=pt(e,s),a=pt(e,Math.max(0,s-1.5)),b=pt(e,Math.min(e.L,s+1.5)),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,h=Math.min(wa+(e.w-wa)*ease(s/38),wb+(e.w-wb)*ease((e.L-s)/38))/2;P.push({s,x,y,dx:(b[0]-a[0])/l,dy:(b[1]-a[1])/l,h})}
+    const g=Math.min(15,e.l)|(e.f&1)<<4,full=Math.min(255,Math.round(e.w*15)),strip=(m,c)=>{const i0=n;for(let i=1;i<P.length;i++){let q=c;if(!m){const a=P[i-1],b=P[i],x=(a.x+b.x)/2,y=(a.y+b.y)/2,h=(a.h+b.h)/2-.32;q|=(hit(x-a.dy*h*-1,y+a.dx*h*-1)?32:0)<<8|(hit(x-a.dy*h,y+a.dx*h)?64:0)<<8}
+      const x0=i===1?.5:0,x1=i===P.length-1?.5:0;for(const[p,o]of[[P[i-1],-x0],[P[i],x1]])for(const z of[1,-1]){const h=p.h+m;V.push(p.x+p.dx*o-p.dy*h*z,p.y+p.dy*o+p.dx*h*z,0,h*z,p.s+o,0,h);C.push(q>>>0)}n+=4}return[i0/4,n/4]};
+    e.wall=strip(1.1,22<<24);e.bed=strip(0,e.k|g<<8|full<<16|4<<24)}
+  const F=new Float32Array(n*9),W=new Uint32Array(F.buffer);for(let i=0;i<n;i++){for(let j=0;j<7;j++)F[i*9+j]=V[i*7+j];W[i*9+7]=127<<16;W[i*9+8]=C[i]}
+  Gfx.setTunnels('road',F,new Uint32Array(n/4*6))}
+// the tunnel one is in, as far as it can be followed without turning round. Everything else down there is another tunnel, over or under or beside it, and is only hinted at
+function follow(e){
+  if(!e||bore.near===e||!e.wall)return;bore.near=e;const D=new Map([[e,0]]),Q=[[e,e.a,0],[e,e.b,0]];
+  while(Q.length){const[f,q,d]=Q.shift(),u=bore.out(f,q);for(const g of bore.at.get(q)||[]){if(g===f||e.ap&&e.ap.has(g.i))continue;const v=bore.out(g,q),
+    // a ramp that points the other way has just been passed: it still belongs to the picture, but not for long
+    k=u[0]*v[0]+u[1]*v[1]>-.2;if(k&&d>60)continue;const t=d+(k?220:0);if(D.has(g)&&D.get(g)<=t)continue;D.set(g,t);if(t+g.L<400)Q.push([g,g.a===q?g.b:g.a,t+g.L])}}
+  bore.own=new Set([...D.keys()].map(f=>f.i));const I=[],add=([a,b])=>{for(let i=a;i<b;i++){const k=i*4;I.push(k+1,k+3,k+2,k+1,k+2,k)}},paint=L=>{const Y=[...new Set(L.map(f=>f.lv||-1))].sort((a,b)=>a-b);for(const y of Y){const l=L.filter(f=>(f.lv||-1)===y).sort((a,b)=>a.w-b.w);for(const f of l)add(f.wall);for(const f of l)add(f.bed)}};
+  paint(bore.T.filter(f=>!D.has(f)));const dim=I.length;paint([...D.keys()].filter(f=>D.get(f)>=60));const L=[...D.keys()].filter(f=>D.get(f)<60).sort((a,b)=>a.w-b.w);for(const f of L)add(f.wall);for(const f of L)add(f.bed);
+  Gfx.sortTunnels('road',new Uint32Array(I),dim)}
 function tunnel(R,way){
   const v=[],I=[],u=[];const f=new Float32Array(9),U=new Uint32Array(f.buffer),put=(x,y,a,b,hw,c)=>{f[0]=x;f[1]=y;f[2]=0;f[3]=a;f[4]=b;f[5]=0;f[6]=hw;U[7]=127<<16;U[8]=c;for(let i=0;i<9;i++)u.push(U===0?0:f[i]);bits.push(U[7],U[8])},bits=[];
   let n=0;const lay=(e,hw,c)=>{const p=e.p,k=e.c.length;for(let i=1;i<k;i++){const ax=p[i*3-3],ay=p[i*3-2],bx=p[i*3],by=p[i*3+1],l=Math.hypot(bx-ax,by-ay);if(l<.05)continue;const dx=(bx-ax)/l,dy=(by-ay)/l;for(const[x,y,s]of[[ax-dx*.4,ay-dy*.4,e.c[i-1]],[bx+dx*.4,by+dy*.4,e.c[i]]])for(const z of[1,-1])put(x-dy*hw*z,y+dx*hw*z,hw*z,s,hw,c);I.push(n+1,n+3,n+2,n+1,n+2,n);n+=4}};
-  if(way==='road'){const T=R.E.filter(e=>e.f&4&&e.k<=7);for(const e of T)lay(e,e.w/2+1.1,22<<24);for(const e of T)lay(e,e.w/2,(e.k|(Math.min(15,e.l)|(e.f&1)<<4)<<8|4<<24)>>>0)}
-  else{ // rails: the walls, the platforms at the stations, and the tracks on top
+  { // rails: the walls, the platforms at the stations, and the tracks on top
     const k={r:12,T:13,t:11}[way],T=R.E.filter(e=>e.f&4&&e.k===k),seen=new Set(),part=(l,a,b,hw,c)=>{const p=[],q=[0];for(let s=a;;s=Math.min(b,s+12)){const m=bus.pt(l,s);if(p.length)q.push(s-a);p.push(m.x,m.y,0);if(s>=b)break}lay({p,c:q},hw,c)},S=[];
     for(const l of bus.L)if(l.m===way)for(const s of l.st)if(s.n&&bus.pt(l,s.s).u){const id=Math.round(s.x/3)+','+Math.round(s.y/3);if(seen.has(id))continue;seen.add(id);const n=l.M.gap*l.M.cars;S.push([l,Math.max(0,s.s-n-12),Math.min(l.c[l.c.length-1],s.s+12)])}
     for(const q of S)part(...q,8.4,22<<24);for(const e of T)lay(e,3.1,22<<24);for(const q of S)part(...q,7.6,23<<24);for(const e of T)lay(e,2.1,(k|4<<24)>>>0)}
@@ -243,14 +270,15 @@ function frame(dt=.016){
   const s=st.air?Math.min(st.q,Math.sqrt(2.1e6/(innerWidth*innerHeight))):st.q,w=Math.max(320,Math.round(innerWidth*s)),h=Math.max(240,Math.round(innerHeight*s));Gfx.size(w,h);
   // on board in a tunnel the picture is the tunnel, with the trains that are down there
   const tn=pl.tun||!!pl.sub&&!st.free;
+  if(pl.tun)follow(pl.road);else if(tn&&pl.sub==='b')follow(city.near(pl.x,pl.y,12,e=>!!e.wall)?.e);
   const cx=cam.x,cy=cam.y,mx=st.air?Math.max(cam.hx,cam.hy)*2.2:cam.yaw!==Math.PI/2?Math.hypot(cam.hx,cam.hy)*(leans()?1.9:1.02)+16:cam.hx*(leans()?1.7:1)+16,my=st.air||cam.yaw!==Math.PI/2?mx:cam.hy*(leans()?2:1)+16,see=(x,y)=>Math.abs(x-cx)<mx&&Math.abs(y-cy)<my;
   const B=Array.from({length:27},()=>[]),P=[],li=[],nt=tn?1:st.L.night;
   const add=(ty,x,y,z,a,c,w,roll=0,pitch=0,ghost=0,pv=.35)=>{const mesh=ty;if(ty===18)ty=2;else if(ty===22||ty===23)ty=6;else if(ty===24)ty=7;if(ghost>=4)z+=hgt(x,y)+4.7-ghost;else if(ty<10&&z<.25){const d=Math.max(.5,CAR[ty].b/2),e=CAR[ty].w,ca=Math.cos(a),sa=Math.sin(a),f=hgt(x+ca*d,y+sa*d),b=hgt(x-ca*d,y-sa*d),l=hgt(x-sa*e,y+ca*e),q=hgt(x+sa*e,y-ca*e);z+=(f+b)/2;pitch+=clamp(Math.atan((f-b)/2/d),-.4,.4);if(ty<8)roll+=clamp(Math.atan((l-q)/2/e),-.3,.3)}else z+=hgt(x,y);B[mesh].push(x-cx,y-cy,z,a,c[0],c[1],c[2],w,roll,pitch,ghost,pv)},man=(x,y,z,a,c,ph,roll=0,ghost=0,pv=0)=>P.push(x-cx,y-cy,z+hgt(x,y)-(ghost>=4?ghost-4.7:0),a,c[0],c[1],c[2],ph,roll,0,ghost,pv);
   const beams=(x,y,a,ty,br)=>{if(nt<.05)return;const q=CAR[ty],f=Math.cos(a),g=Math.sin(a),l=q.l/2-.2;li.push(x-cx+f*l,y-cy+g*l,26,a,1.5*nt,1.38*nt,1.12*nt,1);li.push(x-cx-f*l,y-cy-g*l,br?6:3.6,0,(br?1.5:.5)*nt,.03,.02,0)};
-  for(const c of city.traffic)if((pl.sub?pl.sub==='b'&&!!(c.e.f&4):!!(c.e.f&4)===pl.tun)&&see(c.x,c.y)){add(c.ty,c.x,c.y,c.z,c.a,c.c,c.br,c.roll,(c.pitch||0)+(c.dyn>0?0:c.pz||0),c.out<1?2+c.out:0);beams(c.x,c.y,c.a,c.ty,c.br)}
+  for(const c of city.traffic)if((tn?!!(c.e.f&4)&&(pl.tun||pl.sub==='b')&&(!bore.own||bore.own.has(c.e.i)):!(c.e.f&4))&&see(c.x,c.y)){add(c.ty,c.x,c.y,c.z,c.a,c.c,c.br,c.roll,(c.pitch||0)+(c.dyn>0?0:c.pz||0),c.out<1?2+c.out:0);beams(c.x,c.y,c.a,c.ty,c.br)}
   for(const c of city.gone)if(see(c.x,c.y)&&!tn)add(c.ty,c.x,c.y,c.z,c.a,c.c,-1,c.roll||0,c.pitch||0,2+c.out);
   for(const c of city.sunk)if(see(c.x,c.y)&&!tn)add(c.ty,c.x,c.y,0,c.a,c.c,-1,c.roll||0,c.pitch||0,4+c.d,c.ty>=8?0:.35);
-  for(const c of city.idle)if(see(c.x,c.y)&&!tn)add(c.ty,c.x,c.y,c.z+(c.lie?.12:0),c.a,c.c,-1,c.roll||0,c.pitch||0,0,c.ty>=8?0:.35);
+  for(const c of city.idle)if(see(c.x,c.y)&&!!c.tun===tn)add(c.ty,c.x,c.y,c.z+(c.lie?.12:0),c.a,c.c,-1,c.roll||0,c.pitch||0,0,c.ty>=8?0:.35);
   if(!tn)for(const c of city.trams)if(c.mods)c.mods.forEach((m,i)=>{if(!m.tun&&see(m.x,m.y)){add(c.ty,m.x,m.y,m.z+.02,m.a,c.c[i],0);if(!i)beams(m.x,m.y,m.a,c.ty,0);if(nt>.05)li.push(m.x-cx,m.y-cy,7,0,.45*nt,.40*nt,.28*nt,0)}});
   if(!pl.tun)for(const c of city.svc)c.mods.forEach((m,i)=>{const mine=pl.ride&&pl.ride.l===c.l&&pl.ride.k===c.k,fer=c.ty===17,end=c.rl?i===0?1:i===c.mods.length-1?2:3:0;if((tn?mine||m.tun&&c.l.m===pl.sub:!m.tun)&&see(m.x,m.y)){add(end?end===3?23:22:c.ty,m.x,m.y,m.z+.02,end===2?m.a+Math.PI:m.a,c.c,0,fer?Math.sin(st.t*1.4+c.k)*.022:0,(m.dip||0)*(end===2?-1:1),0,fer?0:.35);if(fer&&c.v>.6&&Math.random()<.16)world.wave(m.x-Math.cos(m.a)*9.5,m.y-Math.sin(m.a)*9.5,3.4);if(!i&&!m.tun)beams(m.x,m.y,m.a,c.ty,0);if(nt>.05||m.tun)li.push(m.x-cx,m.y-cy,m.tun?16:fer?14:7,0,.45*nt,.40*nt,.28*nt,0)}});
   if(!tn&&cam.h<(st.air?330:620))for(const t of tiles.values())if(t){const c=t.cars;for(let j=0;j<16;j++){const X=t.x+(j&3)*250-cx,Y=t.y+(j>>2)*250-cy;if(X>mx||X+250<-mx||Y>my||Y+250<-my)continue;for(let i=t.co[j];i<t.co[j+1];i++){const x=c[i*6]+t.x,y=c[i*6+1]+t.y;if(see(x,y))add(c[i*6+4],x,y,c[i*6+2],c[i*6+3],paintOf(c[i*6+5]),-1)}}}

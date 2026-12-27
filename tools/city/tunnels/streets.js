@@ -1,0 +1,3 @@
+const fs=require('fs'),vm=require('vm');const c={atob,Math,console};vm.createContext(c);vm.runInContext(fs.readFileSync('common.js','utf8')+';this.p=parseRoads',c);const R=c.p(fs.readFileSync('data/roads.json','utf8'),JSON.parse(fs.readFileSync('data/cycle.json')));const m=JSON.parse(fs.readFileSync('data/meta.json'));
+fs.writeFileSync('/tmp/te.json',JSON.stringify(R.E.filter(e=>e.k<=7).map(e=>({i:e.i,a:e.a,b:e.b,k:e.k,w:e.w,s:e.s,l:e.l,f:e.f,L:e.L,n:m.names[e.n]||'',p:e.f&4?Array.from(e.p).map(v=>Math.round(v*100)/100):0}))));
+const T=R.E.filter(e=>e.f&4&&e.k<=7);const h={};for(const e of T){const k=(e.f&1?'one-way ':'two-way ')+e.l;h[k]=(h[k]||0)+Math.round(e.L)}console.log(T.length,h)
