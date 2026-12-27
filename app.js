@@ -4,11 +4,15 @@ const $=i=>document.getElementById(i),UA=navigator.userAgent,IOS=/iPhone|iPad|iP
 const app=()=>self.OSLO_APP||navigator.standalone||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches;
 // always the newest one: see android/ in README.md
 const APK='https://github.com/AndersGravirImenes/Oslosim/releases/latest/download/oslosim.apk',M=$('appMsg'),show=()=>{$('bApp').style.display=app()?'none':''};
-// the button is the only way offered, so the browser does not get to offer its own
-addEventListener('beforeinstallprompt',e=>{if(PHONE)e.preventDefault()});
-addEventListener('appinstalled',()=>{$('bApp').style.display='none';M.textContent=''});
-// one press downloads the app. iPhone and iPad cannot install a file from a web page: there only the person can do it, from the browser's own menu
-$('bApp').onclick=()=>{if(!IOS){location.href=APK;return}if(M.firstChild){M.textContent='';return}const p=document.createElement('p');p.textContent='Tap Share in the browser, and then “Add to Home Screen”.';M.append(p);M.scrollIntoView({block:'center'})};
+// the button is the only way offered, so the browser does not get to offer its own. On Android the button uses what the browser gave
+let ask=null;addEventListener('beforeinstallprompt',e=>{if(PHONE){e.preventDefault();ask=e}});
+addEventListener('appinstalled',()=>{ask=null;$('bApp').style.display='none';M.textContent=''});
+const tell=t=>{const p=document.createElement('p');p.textContent=t;M.replaceChildren(p);M.scrollIntoView({block:'center'})};
+// one press: on Android the browser installs the game itself, or else the file with the app is downloaded, as on a computer.
+// iPhone and iPad can do neither from a web page: there only the person can do it, from the browser's own menu
+$('bApp').onclick=()=>{if(IOS){if(M.firstChild)M.textContent='';else tell('Tap Share in the browser, and then “Add to Home Screen”.');return}
+  const a=ask;ask=null;if(a&&/Android/.test(UA)){M.textContent='';a.prompt().catch(e=>{console.warn(e.message);file()});return}file()};
+const file=()=>{location.href=APK;if(/Android/.test(UA))tell('Open the file when it has arrived, and allow the phone to install it.')};
 show();
 // in the apps (ios/, android/) the whole city is there already, and the log-in cannot find its way back yet
 if(self.OSLO_APP){$('account').style.display='none';return}
