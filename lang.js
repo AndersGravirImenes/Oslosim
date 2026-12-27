@@ -1,9 +1,10 @@
 // Norwegian / English switcher without a build step. Keeps the original English text on each node so switching back is exact.
 (()=>{
 const $=i=>document.getElementById(i);let lang='en';try{lang=localStorage.getItem('oslo-lang')||'en'}catch(e){}
-const PL={'Opera House':'Operaen','the Opera House':'Operaen','the Opera House roof':'Operataket','Royal Palace':'Slottet','the Palace':'Slottet','the Palace Square':'Slottsplassen','City Hall':'Rådhuset','the City Hall Square':'Rådhusplassen','the Monolith':'Monolitten','Frogner Park':'Frognerparken','Botanical Garden':'Botanisk hage','Munch Museum':'Munchmuseet','National Theatre':'Nationaltheatret','Oslo Central Station':'Oslo S','Oslo Cathedral':'Oslo domkirke','Akershus Fortress':'Akershus festning','Holmenkollen ski jump':'Holmenkollbakken'};
+const PL={'Opera House':'Operaen','the Opera House':'Operaen','The Opera House':'Operaen','the Opera House roof':'Operataket','The Opera House roof':'Operataket','Royal Palace':'Slottet','the Palace':'Slottet','The Palace':'Slottet','the Palace Square':'Slottsplassen','The Palace Square':'Slottsplassen','City Hall':'Rådhuset','the City Hall Square':'Rådhusplassen','The City Hall Square':'Rådhusplassen','the Monolith':'Monolitten','The Monolith':'Monolitten','Frogner Park':'Frognerparken','Frogner Park, Monolith':'Frognerparken, Monolitten','Botanical Garden':'Botanisk hage','Munch Museum':'Munchmuseet','National Theatre':'Nationaltheatret','National Museum':'Nasjonalmuseet','Astrup Fearnley Museum':'Astrup Fearnley-museet','Fram Museum':'Frammuseet','Oslo Central Station':'Oslo S','Oslo Cathedral':'Oslo domkirke','Akershus Fortress':'Akershus festning','Holmenkollen ski jump':'Holmenkollbakken'};
 const pl=s=>PL[s]||s;
 const CASE={'Traffic accident':'Trafikkulykke','Chest pain':'Brystsmerter','Bad fall from a ladder':'Stygt fall fra stige','Unconscious person':'Bevisstløs person','Child who struggles to breathe':'Barn med pustevansker','Newborn with a heart condition':'Nyfødt med hjertefeil','Fever after a transplant':'Feber etter transplantasjon','Severe asthma attack':'Kraftig astmaanfall','Broken hip':'Hoftebrudd','Broken hip after a fall':'Hoftebrudd etter fall','Pneumonia':'Lungebetennelse','Severe stomach pain':'Sterke magesmerter','High fever':'Høy feber','Heart patient who feels unwell':'Hjertepasient som er dårlig','Kidney stone':'Nyrestein','Broken arm':'Brukket arm','Sprained ankle':'Forstuet ankel','Deep cut in the hand':'Dypt kutt i hånda','Broken wrist':'Brukket håndledd','Swollen knee':'Hovent kne','Back pain':'Ryggsmerter','Dizzy and weak':'Svimmel og svak'};
+const FCASE={'Roof fire':'Takbrann','Apartment fire':'Leilighetsbrann','Warehouse fire':'Lagerbrann','Attic fire':'Loftsbrann','Stairwell full of smoke':'Røykfylt oppgang','Restaurant kitchen fire':'Brann i restaurantkjøkken','Shop fire':'Butikkbrann','Garage fire':'Garasjebrann','Basement fire':'Kjellerbrann','Balcony fire':'Balkongbrann','Car fire':'Bilbrann','Container fire':'Containerbrann','Electrical cabinet fire':'Brann i sikringsskap','Hedge fire':'Hekkbrann','Skip fire':'Søppelcontainer i brann'};
 const D={
   'The real Oslo, with its streets, hills and buildings. Walk, cycle, drive or take the tram wherever you like.':'Hele Oslo i riktig målestokk, med gater, bakker og bygg. Gå, sykle, kjør eller ta trikken og båten dit du vil.',
   'Your name':'Navnet ditt','Type your name to begin':'Skriv inn navnet ditt for å starte','Type your name to begin.':'Skriv inn navnet ditt for å starte.',
@@ -13,6 +14,7 @@ const D={
   'Loading the city':'Laster inn byen','Building the streets':'Bygger gatene','Explore freely':'Utforsk fritt','Play a game':'Spill et spill',
   'Race':'Kappløp','Ten legs between landmarks, against the clock':'Ti etapper mellom kjente steder, på tid',
   'Bike courier':'Sykkelbud','A ten minute shift with orders to real addresses':'Et timinutters skift med leveringer til ekte adresser',
+  'Fire service':'Brannvesen','Ten minutes in the fire engine to put out fires across Oslo':'Ti minutter i brannbilen for å slukke branner over hele Oslo','Best fire shifts':'Beste brannskift',
   'Paraglider':'Paraglider','Take off from Holmenkollen, find rising air and land on a mark':'Ta av fra Holmenkollen, finn stigende luft og land på merket',
   'Build your home':'Bygg huset ditt','Pick a house in the city and make it your own':'Velg et hus i byen og gjør det til ditt eget',
   'Show me in the city':'Vis meg i byen','Visible in the city: on':'Synlig i byen: på','Start a live race':'Start et direktekappløp',
@@ -23,7 +25,7 @@ const D={
   'Names and results are saved in this browser.':'Navn og resultater lagres i denne nettleseren.',
   'Names and results are shared with everyone who can open this page.':'Navn og resultater deles med alle som åpner siden.',
   'Menu':'Meny','Orders':'Oppdrag','Hide orders':'Skjul oppdrag','Day':'Dag','Evening':'Kveld','Night':'Natt','Live sun':'Sol nå',
-  'Summer':'Sommer','Winter':'Vinter','Top-down':'Ovenfra','Tilted':'Skrått','Sound':'Lyd','Muted':'Stum','City map':'Bykart','Build':'Bygg',
+  'Summer':'Sommer','Rain':'Regn','Fog':'Tåke','Winter':'Vinter','Top-down':'Ovenfra','Tilted':'Skrått','Sound':'Lyd','Muted':'Stum','City map':'Bykart','Build':'Bygg',
   'Open the city map':'Åpne bykartet','Show orders':'Vis oppdrag','House builder':'Husbygger',
   'Ride':'Reis','In/out':'Inn/ut','Sprint':'Spurt','Speed':'Fart','Brake':'Brems','Undo':'Angre','Clear':'Tøm','Close':'Lukk','Done':'Ferdig','Back':'Tilbake',
   'Join':'Bli med','No thanks':'Nei takk','Go':'Kjør','Start leg':'Start etappe','Start shift':'Start skift','Take off':'Ta av',
@@ -35,7 +37,7 @@ const D={
   'Explore: E takes a bike, scooter or car, R rides from a stop':'Utforsk: E tar sykkel, sparkesykkel eller bil, R reiser fra en holdeplass eller kai',
   'No stop here. Look for the T, train, tram, bus and ferry signs':'Ingen holdeplass her. Se etter skilt for T-bane, tog, trikk, buss eller båt',
   'No stop here. Look for the T, tram and bus signs':'Ingen holdeplass her. Se etter skilt for T-bane, trikk, buss eller båt',
-  'You got off':'Du gikk av',
+  'You got off':'Du gikk av','Climb ashore':'Klatre i land','Climb ashore first':'Klatre i land først','Back on dry land':'Tilbake på tørt land','You slipped on the wet street':'Du skled på våt asfalt',
   'Rising air':'Stigende luft','Shared houses':'Delte hus','City bikes':'Bysykler','E-scooters':'Elsparkesykler','Metro':'T-bane','Tram':'Trikk','Bus':'Buss','Ferry':'Båt','Train':'Tog',
   'Back to me':'Tilbake til meg','You are here':'Du er her','Fly':'Fly','Cycle':'Sykle','Scoot':'Kjør','Drive':'Kjør','Get off':'Gå av','Get off first, and then try again':'Gå av først, og prøv igjen','Hold Up to take off':'Hold Opp inne for å ta av','Hold Space to take off. E gets out':'Hold mellomrom inne for å ta av. E går ut',
   'Fly the helicopter':'Fly helikopteret','Helicopter':'Helikopter','Get out':'Gå ut','Up':'Opp','Down':'Ned','Helipad':'Helikopterplass','Land first':'Land først','The rotor is speeding up':'Rotoren kommer opp i fart',
@@ -65,6 +67,28 @@ const D={
   'Walls':'Vegger','Roof':'Tak','Roof colour':'Takfarge','On the roof':'På taket','Trim and lights':'Listverk og lys','Fence':'Gjerde','Garden':'Hage',
   'Put in the garden':'Sett i hagen','Turn':'Snu','Remove':'Fjern','Bring back the old house':'Tilbake til det gamle huset','Another house':'Et annet hus',
   'Front to another side':'Forside mot en annen kant','Seen at an angle':'Sett på skrå','Seen from above':'Sett ovenfra',
+  'Timber':'Trehus','Plaster':'Mur og puss','Townhouse':'Bygård','Funkis':'Funkis','Glass':'Glass','Modern':'Moderne','Own design':'Eget design','Villa':'Villa','Castle':'Slott',
+  'Flat':'Flatt','Gable':'Saltak','Hipped':'Valmtak','Empty':'Tomt','Lounge':'Solsenger','Dance floor':'Dansegulv','Pool':'Basseng',
+  'None':'Ingen','White':'Hvit','Gold':'Gull','Pink neon':'Rosa neon','Blue neon':'Blå neon','Purple neon':'Lilla neon',
+  'Hedge':'Hekk','Wooden fence':'Tregjerde','White wall':'Hvit mur','Gold wall':'Gullmur','As it is':'Som den er','Lawn':'Plen','Paving':'Steinheller',
+  'Palm':'Palme','Tree':'Løvtre','Spruce':'Gran','Bush':'Busk','Sauna':'Badstue','Trampoline':'Trampoline','Football goal':'Fotballmål','Playhouse':'Lekehus med sklie','Basketball hoop':'Basketballkurv','Campfire':'Bålpanne','Greenhouse':'Drivhus','Pavilion':'Lysthus','EV charger':'Elbillader',
+  'Dollar pool':'Dollarbasseng','Hot tub':'Boblebad','Fountain':'Fontene','Sun beds':'Solsenger','Gold statue':'Gullstatue','Flag':'Flaggstang',
+  'Gold car':'Gullbil','Pink car':'Rosa bil','Purple car':'Lilla bil','Lime car':'Limegrønn bil','Turquoise car':'Turkis bil',
+  'Kid mode':'Barnemodus','Adult mode':'Voksenmodus','House':'Huset','Play!':'Spill!','Play here!':'Spill her!',
+  'Dream houses':'Drømmehus','Fairy-tale castle':'Eventyrslott','Party villa':'Festvilla','Helicopter base':'Helikopterbase','Family garden':'Familiehage','Surprise me!':'Overrask meg!',
+  'House size':'Størrelse','Small':'Lite','Medium':'Passe','Large':'Stort','Fine-tune size':'Finjuster størrelse',
+  'Tap any house in the city to rebuild it!':'Trykk på et hus i byen for å bygge det om!',
+  'Tap a thing below, then tap the garden. Drag things to move them!':'Trykk på noe under, og trykk i hagen. Dra ting for å flytte dem!',
+  'Use a flat roof for rooftop pool or helipad':'Velg flatt tak for basseng eller helikopter på taket',
+  'Saved on this device. Walk around your house, jump on the trampoline, drive your car or fly the helicopter!':'Lagret på denne enheten. Gå rundt huset ditt, hopp på trampolinen, kjør bilen eller fly helikopteret!',
+  'For adults: share house or connect AI':'For voksne: del huset eller koble til AI',
+  'Tip: drag the house on the map to move it on the lot.':'Tips: dra huset på kartet for å flytte det på tomta.',
+  'Walk onto the trampoline in the garden to jump!':'Gå bort på trampolinen i hagen for å hoppe!',
+  'Walk to the helicopter to fly over Oslo!':'Gå bort til helikopteret for å fly over Oslo!',
+  'Walk up to your car in the garden to drive!':'Gå bort til bilen i hagen for å kjøre!',
+  'Your house is ready! Walk around and explore.':'Huset ditt er klart! Gå rundt og utforsk.',
+  'Click on a house':'Klikk på et hus','That is a shed or a garage. Click a house':'Det er en bod eller garasje. Klikk på et hus','That building is too big for one home':'Det bygget er for stort til én bolig','The old house is back':'Det gamle huset er tilbake',
+  'Click a thing in the garden to move, turn or remove it.':'Klikk på noe i hagen for å flytte, snu eller fjerne det.','Removed what no longer fits in the garden.':'Fjernet det som ikke lenger får plass i hagen.',
   'Visit your house':'Besøk huset ditt',
   'Play games':'Spill','Co-create':'Bygg byen sammen','Under development':'Under utvikling','Only needed to build a home':'Trengs bare for å bygge hus',
   'Build your own house in Oslo, visit what others have built, or help improve the streets, lines and landmarks.':'Bygg ditt eget hus i Oslo, besøk det andre har laget, eller hjelp til med gater, linjer og landemerker.',
@@ -81,9 +105,21 @@ const D={
   'Log in with Google to build. You can do everything else in the game without it.':'Logg inn med Google for å bygge. Alt annet i spillet kan du gjøre uten.',
   'We keep no name or e-mail. ':'Vi lagrer verken navn eller e-post. ',
   'Ambulance':'Ambulanse','Ten minutes to bring patients to the city\'s five hospitals':'Ti minutter til å få pasienter til byens fem sykehus','Best ambulance shifts':'Beste ambulanseskift',
-  'Calls':'Utrykninger','Hide calls':'Skjul liste','Your patient':'Pasienten din','Waiting':'Venter','Late':'For sent','Reverse':'Rygg','Stop here':'Stopp her','ambulance':'ambulanse',
-  ': best':': passer best',': suits your patient best':': passer pasienten din best',
+  'Calls':'Utrykninger','Hide calls':'Skjul liste','Your patient':'Pasienten din','Waiting':'Venter','Late':'For sent','Reverse':'Rygg','Stop here':'Stopp her','ambulance':'ambulanse','fire engine':'brannbil','swimming':'svømmer',
+  ': best':': passer best',': suits your patient best':': passer pasienten din best',': refill water':': fyll vann',
   'H  Ullevål hospital':'H  Ullevål sykehus','H  Aker hospital and Legevakten':'H  Aker sykehus og Legevakten','H  Lovisenberg hospital':'H  Lovisenberg sykehus','H  Diakonhjemmet hospital':'H  Diakonhjemmet sykehus',
+  'Central fire station':'Hovedbrannstasjonen','Briskeby fire station':'Briskeby brannstasjon','Sagene fire station':'Sagene brannstasjon','Bryn fire station':'Bryn brannstasjon','Smestad fire station':'Smestad brannstasjon',
+  'F  Central fire station':'F  Hovedbrannstasjonen','F  Briskeby fire station':'F  Briskeby brannstasjon','F  Sagene fire station':'F  Sagene brannstasjon','F  Bryn fire station':'F  Bryn brannstasjon','F  Smestad fire station':'F  Smestad brannstasjon',
+  'Alarms':'Alarmer','Hide alarms':'Skjul alarmer','Water tank full':'Vanntanken er full',
+  'Out of water! Refill at a fire station (F)':'Tomt for vann! Fyll på en brannstasjon (F)','Out of water — drive to a fire station (F)':'Tomt for vann — kjør til en brannstasjon (F)',
+  'Stop here to spray water':'Stopp her for å spyle vann','Stop here to refill water':'Stopp her for å fylle vann',
+  'Put out as many fires across Oslo as you can before they spread.':'Slukk så mange branner i Oslo du klarer før de sprer seg.',
+  'You start in the fire engine at Central fire station by Arne Garborgs plass. Drive to any of the burning addresses, stop within 24 metres, and the roof cannon puts out the blaze.':'Du starter i brannbilen ved Hovedbrannstasjonen på Arne Garborgs plass. Kjør til en av adressene som brenner, stopp innenfor 24 meter, så slukker takkanonen flammene.',
+  'Bigger fires and time to spare give more points, and use more water. Refill your tank at any of Oslo\'s five fire stations (F on the map). Traffic gives way to the siren.':'Større branner og god tid gir flere poeng, og bruker mer vann. Fyll tanken på en av Oslos fem brannstasjoner (F på kartet). Trafikken viker for sirenen.',
+  'Crashes damage the fire engine. Wrecking the engine or hitting a pedestrian ends the shift.':'Kollisjoner skader brannbilen. Skiftet er over hvis brannbilen blir vrak, eller hvis du kjører på en fotgjenger.',
+  'You stay at the wheel. Stop near the fire to spray water':'Du blir sittende bak rattet. Stopp nær brannen for å spyle vann',
+  'The fire engine drove into deep water and sank':'Brannbilen kjørte i dypt vann og sank','The fire engine drove into deep water and sank.':'Brannbilen kjørte i dypt vann og sank.',
+  'The clock is running. Numbers: fires. F: fire stations. Click to set your own waypoints.':'Klokka går. Tall: branner, F: brannstasjoner. Klikk for å sette egne veipunkter.',
   'You hit a pedestrian':'Du kjørte på en fotgjenger','You hit a pedestrian.':'Du kjørte på en fotgjenger.',
   'The ambulance drove into deep water and sank':'Ambulansen kjørte i dypt vann og sank','The ambulance drove into deep water and sank.':'Ambulansen kjørte i dypt vann og sank.',
   'Bring as many patients as you can to hospital in time.':'Få så mange pasienter som mulig til sykehus i tide.',
@@ -139,14 +175,25 @@ const D={
   'That is enough photos for today':'Det er nok bilder for i dag',
   'Many photos are waiting. Try again later':'Mange bilder venter. Prøv igjen senere',
   'That photo is gone':'Bildet er borte',
-  ...CASE
+  'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};
 const ptsNb=s=>s.replace(/([\d,]+) points?/,(_,n)=>`${n.replace(/,/g,' ')} poeng`);
 const P=[
   [/^(\d+) patients? delivered$/,(_,n)=>n==='1'?'1 pasient levert':`${n} pasienter levert`],
+  [/^(\d+) fires? put out$/,(_,n)=>n==='1'?'1 brann slukket':`${n} branner slukket`],
   [/^([\d,]+) points?$/,(_,n)=>`${n.replace(/,/g,' ')} poeng`],
   [/^([\d,]+) points? · ambulance (\d+) %(?: · patient (\d+) %)?$/,(_,n,a,p)=>`${n.replace(/,/g,' ')} poeng · ambulanse ${a} %${p?` · pasient ${p} %`:''}`],
+  [/^([\d,]+) points? · water (\d+) % · engine (\d+) %$/,(_,n,w,e)=>`${n.replace(/,/g,' ')} poeng · vann ${w} % · brannbil ${e} %`],
+  [/^Low water \((\d+) %\) — refill at a fire station$/,(_,w)=>`Lite vann (${w} %) — fyll på en brannstasjon`],
+  [/^(.+) \(([\d.]+ (?:m|km))\) · water −(\d+) %$/,(_,a,d,w)=>`${a} (${d}) · vann −${w} %`],
+  [/^(Major fire|Building fire|Small fire)(?:, put out within ([\d:.]+)|, spreading — hurry)(?: · (\d+) % burning)?$/,(_,s,t,b)=>({'Major fire':'Storbrann','Building fire':'Bygningsbrann','Small fire':'Småbrann'}[s])+(t?`, slukk innen ${t}`:', sprer seg — skynd deg')+(b?` · ${b} % brenner`:'')],
+  [/^Putting out fire · (\d+) %$/,(_,p)=>`Slukker brann · ${p} %`],
+  [/^Refilling water · (\d+) %$/,(_,w)=>`Fyller vann · ${w} %`],
+  [/^Fire out! \+([\d,]+ points?)(?: · low water \((\d+) %\))?$/,(_,p,w)=>`Brannen er slukket! +${ptsNb(p)}`+(w?` · lite vann (${w} %)`:'')],
+  [/^Another crew put out the fire in (.+)$/,(_,s)=>`Et annet lag slukket brannen i ${s}`],
+  [/^The fire engine is wrecked after a crash into ([^.]+)(\.?)$/,(_,w,dot)=>`Brannbilen ble vrak etter krasj i ${WHAT[w]||w}${dot}`],
+  [/^(\d+) fires? put out(?:, (\d+) of them late)?\.(?: (Your first shift with points\.|The same as your best\.|([\d,]+ points?) (better than|behind) your best\.))?(?: (Not a scratch on the fire engine\.|The fire engine is (\d+) % damaged\.))?$/,(_,n,late,cmp,pts,dir,dmg,pct)=>(n==='1'?'1 brann':`${n} branner`)+' slukket'+(late?`, ${late} av dem sent`:'')+'.'+(cmp?cmp[0]==='Y'?' Ditt første skift med poeng.':cmp[0]==='T'?' Det samme som bestenoteringen din.':` ${ptsNb(pts)} ${dir==='better than'?'bedre enn':'bak'} bestenoteringen din.`:'')+(dmg?pct?` Brannbilen fikk ${pct} % skade.`:' Ikke en skramme på brannbilen.':'')],
   [/^(?:Your best shift ([\d,]+ points?|\d+ kr))?(?: · )?(?:record ([\d,]+ points?|\d+ kr) by (.+))?$/,(all,b,r,w)=>b||r?[b?`Ditt beste skift ${ptsNb(b)}`:'',r?`rekord ${ptsNb(r)} av ${w==='you'?'deg':w}`:''].filter(Boolean).join(' · '):all],
   [/^(Critical|Urgent|Stable)(?:, in hospital within ([\d:.]+)|, too late for full points)(?:\. (\d+) % condition)?$/,(_,s,t,c)=>({Critical:'Kritisk',Urgent:'Haster',Stable:'Stabil'}[s])+(t?`, på sykehus innen ${t}`:', for sent til full pott')+(c?`. Tilstand ${c} %`:'')],
   [/^On board\nBest at (.+): \+(\d+)$/,(_,h,n)=>`Om bord\nBest på ${h}: +${n}`],
@@ -160,6 +207,14 @@ const P=[
   [/^The ambulance is wrecked after a crash into ([^.]+)(\.?)$/,(_,w,dot)=>`Ambulansen ble vrak etter krasj i ${WHAT[w]||w}${dot}`],
   [/^(\d+) patients? brought to hospital(?:, (\d+) of them too late for full points)?\.(?: (New record!))?(?: (Your first shift with points\.|The same as your best\.|([\d,]+ points?) (better than|behind) your best\.))?(?: (Not a scratch on the ambulance\.|The ambulance is (\d+) % damaged\.))?$/,(_,n,late,rec,cmp,pts,dir,dmg,pct)=>(n==='1'?'1 pasient':`${n} pasienter`)+' kjørt til sykehus'+(late?`, ${late} av dem for sent til full pott`:'')+'.'+(rec?' Ny rekord!':'')+(cmp?cmp[0]==='Y'?' Ditt første skift med poeng.':cmp[0]==='T'?' Det samme som bestenoteringen din.':` ${ptsNb(pts)} ${dir==='better than'?'bedre enn':'bak'} bestenoteringen din.`:'')+(dmg?pct?` Ambulansen fikk ${pct} % skade.`:' Ikke en skramme på ambulansen.':'')],
   [/^(.+), ([^,]+), to (.+)$/,(all,c,a,h)=>CASE[c]?`${CASE[c]}, ${a}, til ${h}`:all],
+  [/^(.+), ([^,]+ \d+[A-Za-z]?)$/,(all,c,a)=>FCASE[c]?`${FCASE[c]}, ${a}`:all],
+  [/^Lot (\d+) × (\d+) m, estimated from the map\. (Shown to everyone\.|Saved in this browser\.)$/,(_,w,d,s)=>`Tomt ${w} × ${d} m, anslått fra kartet. ${s[1]==='h'?'Vises til alle.':'Lagret i denne nettleseren.'}`],
+  [/^(?:Click|Tap) on the lot to place: (.+)\.$/,(_,n)=>`Trykk på tomta for å plassere: ${D[n]||n}.`],
+  [/^(.+) chosen\. Click where it should go\.$/,(all,n)=>D[n]?`${D[n]} valgt. Klikk der den skal stå.`:all],
+  [/^(.+) chosen\. Drag to move, or turn\/remove below\.$/,(all,n)=>D[n]?`${D[n]} valgt. Dra for å flytte, eller snu/fjern under.`:all],
+  [/^(.+) (does not fit on the lot|is in the way of the house)\.$/,(all,n,w)=>D[n]?`${D[n]} ${w[0]==='d'?'får ikke plass på tomta':'står i veien for huset'}.`:all],
+  [/^The garden is full: (\d+) things at most\.$/,(_,n)=>`Hagen er full: maks ${n} ting.`],
+  [/^You slipped on the wet street(?: at (\d+) km\/h)?(\. In a race you would start the leg again|\.)?$/,(_,v,tail)=>`Du skled på våt asfalt${v?` i ${v} km/t`:''}${tail?tail.length>2?'. I et kappløp hadde etappen startet på nytt':'.':''}`],
   [/^Visit a shared house \((\d+)\)$/,(_,n)=>`Besøk et delt hus (${n})`],
   [/^Visit a shared house$/,()=>'Besøk et delt hus'],
   [/^Your house: (.+)$/,(_,a)=>`Ditt hus: ${a}`],
@@ -183,7 +238,7 @@ const P=[
   [/^(.+) at (.+)$/,(all,m,st)=>/^(Metro|Train|Tram|Bus|Ferry)( and (Metro|Train|Tram|Bus|Ferry))*$/.test(m)?m.replace(/Metro/g,'T-bane').replace(/Train/g,'Tog').replace(/Tram/g,'Trikk').replace(/Bus/g,'Buss').replace(/Ferry/g,'Båt').replace(/ and /g,' og ')+` på ${st}`:all],
   [/^Leaves in (.+)$/,(_,t)=>`Går om ${t}`],
   [/^Leaves (.+) in (.+)$/,(_,a,t)=>`Går fra ${a} om ${t}`],
-  [/^km\/h · (.+)$/,(_,m)=>'km/t · '+m.replace('on foot','til fots').replace('city bike','bysykkel').replace('e-scooter','elsparkesykkel').replace('city bus','buss').replace('bus','buss').replace('tram','trikk').replace('train','tog').replace('metro','T-bane').replace('ferry','båt').replace('ambulance','ambulanse').replace('paraglider','paraglider').replace('helicopter','helikopter').replace('sedan','bil').replace('suv','SUV').replace('van','varebil').replace('taxi','drosje').replace('lorry','lastebil')],
+  [/^km\/h · (.+)$/,(_,m)=>'km/t · '+m.replace('on foot','til fots').replace('swimming','svømmer').replace('city bike','bysykkel').replace('e-scooter','elsparkesykkel').replace('city bus','buss').replace('bus','buss').replace('tram','trikk').replace('train','tog').replace('metro','T-bane').replace('ferry','båt').replace('fire engine','brannbil').replace('ambulance','ambulanse').replace('paraglider','paraglider').replace('helicopter','helikopter').replace('sedan','bil').replace('suv','SUV').replace('van','varebil').replace('taxi','drosje').replace('lorry','lastebil')],
   [/^(\d+) deliver(?:y|ies)(\. )?(.*)$/,(_,n,dot,rest)=>(n==='1'?'1 levering':`${n} leveringer`)+(dot||'')+(rest||'')],
   [/^(.+) earned · (\d+) of 3 in the box$/,(_,kr,n)=>`${kr} tjent · ${n} av 3 i kassa`],
   [/^(.+) (m|km) from its own pad$/,(_,n,e)=>`${n.replace('.',',')} ${e} fra egen plass`],
@@ -193,6 +248,7 @@ const P=[
   [/^Route · (.+)$/,(_,d)=>`Rute · ${d}`],
   [/^Destination · (.+)$/,(_,d)=>`Mål · ${d}`],
   [/^(.+) · (\d+(?:\.\d+)? (?:m|km))$/,(all,n,d)=>`${pl(n)} · ${d}`],
+  [/^([^·]+?) · ([^·]+?)( · in the tunnel)?$/,(all,a,b,tun)=>PL[a]||PL[b]||b==='in the tunnel'||tun?[pl(a),b==='in the tunnel'?'i tunnelen':pl(b),tun&&'i tunnelen'].filter(Boolean).join(' · '):all],
   [/^Light: (day|evening|night|now)$/,(_,l)=>'Lys: '+({day:'dag',evening:'kveld',night:'natt',now:'nå'}[l]||l)],
   [/^Live sun in Oslo: (\d\d:\d\d) \((-?\d+)°\)$/,(_,t,a)=>`Sol nå i Oslo: ${t} (${a}°)`],
   [/^(.+) to (.+)$/,(all,a,b)=>/^(Holmenkollen|Grefsenkollen|Stortinget|The |the |Frogner|Aker|Oslo|Majorstuen|Nydalen|Ullevaal|Tøyen|Jernbanetorget|Youngstorget|Carl|Alexander|Grønland|Solli|Bislett|St\.|Olaf|Botanical|Ekeberg|Munch|Opera|Royal|City Hall|National)/.test(a)?`${pl(a)} til ${pl(b)}`:all],
@@ -200,7 +256,7 @@ const P=[
 function trNb(s){
   if(typeof s!=='string'||!s)return s;
   if(D[s])return D[s];const tr=s.trim();if(tr&&D[tr])return s.replace(tr,D[tr]);
-  for(const[re,fn]of P)if(re.test(tr))return s.replace(tr,tr.replace(re,fn));
+  for(const[re,fn]of P)if(re.test(tr)){const r=tr.replace(re,fn);if(r!==tr)return s.replace(tr,r)}
   return s}
 const t=s=>lang==='nb'?trNb(s):s;
 

@@ -2,10 +2,11 @@
 
 A browser game set in a true-scale model of Oslo, seen from above. Walk, cycle, drive or take the tram or train through the real streets, hills and buildings.
 
-- **Explore freely:** go wherever you like, by day or night, in summer or snow.
+- **Explore freely:** go wherever you like, by day or night, in summer, rain, fog or snow — and swim in the Oslofjord.
 - **Race:** ten linked legs between landmarks, against the clock.
 - **Bike courier:** a ten minute shift with orders between real shops and street addresses.
 - **Ambulance:** ten minutes to bring patients from real street addresses to Oslo's hospitals, with traffic that gives way to the siren.
+- **Fire service:** ten minutes in the fire engine to put out fires across Oslo with the roof water cannon, refilling at the city's five fire stations.
 - **Paraglider:** take off from Holmenkollen, find rising air and land on a mark.
 - **Build your home:** pick a house in the city, change it and fill the garden. Houses are saved in your own browser; you only log in with Google when you want to claim one and show it to everyone.
 
@@ -65,7 +66,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `main.js` | Loading, controls, on-screen display and map |
 | `sim.js` | Player, vehicles, traffic and pedestrians |
 | `transit.js` | Metro, tram, bus, train and harbour ferry lines and timetable (`tools/city/ferries.js` builds the ferries, `tools/city/trains/` the trains) |
-| `race.js`, `courier.js`, `ambulance.js`, `flight.js` | The rules of each game, and the menu |
+| `race.js`, `courier.js`, `ambulance.js`, `fire.js`, `flight.js` | The rules of each game, and the menu |
 | `heli.js` | The helicopter at houses with a helipad: taking off, flying and landing |
 | `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
 | `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game on the home screen of a phone, and the copy that works without a network. On your own computer the copy is off, unless the address ends with `?app`. `tools/icons/icon.py` draws the icons |
@@ -74,11 +75,11 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `ios/` | The game as an iPhone and iPad app with the whole city inside. Open `ios/OsloSim.xcodeproj` in Xcode and choose your own team under Signing. Each build copies the game in with `ios/files.sh`. Log-in, shared houses and other players do not work in the app yet |
 | `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
-| `extra.js`, `data/extra.json` | Buildings drawn by hand, and which mapped buildings they replace. `tools/` does not touch them |
+| `extra.js`, `data/extra.json` | Buildings and landmarks drawn by hand (including Monolitten, Holmenkollbakken, Sørenga sjøbad and Tjuvholmen sjøbad), and which mapped buildings they replace. `tools/` does not touch them |
 | `house.js` | Player houses: what a design may contain, its limits, and how it becomes parts. Uses nothing from the page |
-| `build.js` | The house builder: picking a house, estimating the lot, the panel, and touring shared houses |
+| `build.js` | The house builder: picking a house, estimating the lot, the panel (kid-friendly 3-tab mode by default in the Android app, adult mode by default on the web), and touring shared houses |
 | `photo.js` | A photo of a real building gives it its colour and front: the player's side |
-| `common.js`, `earcut.js` | Data decoder, polygon triangulation |
+| `common.js`, `earcut.js`, `flatqueue.js`, `suncalc.js` | Data decoder, polygon triangulation, binary heap for A\* routing, and live Oslo solar altitude |
 | `data/ambulance.json` | Hospitals, and call addresses with driving distances, made from OpenStreetMap by `tools/city/ambulance1.py` and `ambulance2.py` |
 | `data/cycle.json` | Bike lanes: side, width and colour for each street, made from OpenStreetMap by `tools/city/cycle.py` |
 | `data/homes.json` | Buildings measured in photos or plans, as lists of simple parts. Made with `tools/city/homegen.py` (a private house), `unigen.py` (Universitetsplassen), `ntgen.py` (National Theatre), `stgen.py` (Stortinget), `dkgen.py` (Deichman Bjørvika), `opgen.py` (the Opera House) and `landmarks.py` (City Hall, the Royal Palace and MUNCH), run in that order. `stground.py` shapes the terrace in front of Stortinget in `data/h2_2.webp`, and `opground.py` the walkable roof of the Opera House and the promenade by its footbridge in `data/h2_2.webp` and `data/s2_2.webp`. No photos are stored |
@@ -87,7 +88,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
 | `CONTRIBUTING.md`, `CLAUDE.md` | How to help, for people and for AI agents |
-| `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro, bus, ferry and train lines. `node tools/tests/trains.js` checks that no two trains touch. `node tools/tests/house.js` checks the rules for player houses |
+| `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro, bus, ferry and train lines. `node tools/tests/trains.js` checks that no two trains touch. `node tools/tests/house.js` checks the rules for player houses. `node tools/tests/treecheck.js` checks tree placement |
 
 The scripts in `tools/` are working scripts, kept as they were used. They expect folders under `/home/claude/` (`build`, `city`, `site3`) and the raw downloads, which are too large to keep here: the OpenStreetMap extract of Oslo from BBBike, and Kartverket's 1 m height models (DTM1 and DOM1) from hoydedata.no. To run the game you do not need them.
 

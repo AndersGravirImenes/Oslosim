@@ -41,3 +41,4 @@ function parseRoads(text,cy){
 
 // a picture of 3 x 3 tiles: red and green hold the height, blue marks where precision matters; the second one is open sky
 function split([a,W,H],[b]){const o=[];for(let j=0;j*512+512<H;j++)for(let i=0;i*512+512<W;i++){const h=new Uint16Array(513*513),w=new Uint8Array(513*513),s=new Uint8Array(513*513);for(let y=0;y<513;y++)for(let x=0;x<513;x++){const q=((j*512+y)*W+i*512+x)*4,k=y*513+x;h[k]=a[q]<<8|a[q+1];w[k]=a[q+2]>127?1:0;s[k]=b[q]}o.push({i,j,h,w,s})}return o}
+if(typeof document!=='undefined'){self.OSLO_VER=document.querySelector('meta[name=oslo-ver]')?.content||'';self.osloUrl=u=>self.OSLO_VER&&!/^(?:data\/)?[bhs]\d+_\d+\./.test(u)?u+'?v='+self.OSLO_VER:u}

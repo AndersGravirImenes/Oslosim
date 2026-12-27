@@ -16,9 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: The code can be read
-        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js; do node --check "$f"; done
-      - name: Tram, metro and bus lines
-        run: node tools/tests/transit.js
+        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/treecheck.js tools/city/islands.js; do node --check "$f"; done
+      - name: Tram, metro, bus, ferry and train lines
+        run: |
+          node tools/tests/transit.js
+          node tools/tests/trains.js
       - name: Rules for houses
         run: node tools/tests/house.js
       - name: Shared houses
@@ -27,6 +29,14 @@ jobs:
           node dev/homes.js --node & sleep 3
           curl -sf http://localhost:8788/status
           node --test test/homes.test.js
+      - name: Shared records
+        working-directory: server
+        run: |
+          npm ci
+          npx wrangler dev -c ../wrangler.jsonc --port 8787 --var "PAGES:http://localhost:8126" &
+          for i in $(seq 1 30); do curl -sf http://localhost:8787/status && break; sleep 1; done
+          curl -sf http://localhost:8787/status
+          node --test test/server.test.js
   # oslosim.no is published from main when somebody presses the button and the checks have passed. The address itself is in the repository's Pages settings
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'akselfridstrom-dotcom/Oslosim'
@@ -44,6 +54,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Version scripts and data so browsers do not mix old and new files
+        run: |
+          V="${GITHUB_SHA::8}"
+          node -e "const fs=require('fs'),v='$V';let h=fs.readFileSync('index.html','utf8');h=h.replace('name=\"oslo-ver\" content=\"\"','name=\"oslo-ver\" content=\"'+v+'\"').replace(/<script src=\"([^\"]+\.js)\"><\/script>/g,'<script src=\"\$1?v='+v+'\"></script>');fs.writeFileSync('index.html',h)"
       # the apps read this to fetch what is new. It needs the whole history
       - run: python3 tools/files.py files.txt
       - uses: actions/upload-pages-artifact@v5

@@ -6,7 +6,7 @@ const SHIFT=600,BOX=3,OPEN=4,HOME=[-56,544],kr=n=>Math.round(n)+' kr',COL=['#ffd
 const GOODS={hot:{n:['Hot dinner','Hot pizza','Hot soup'],r:'Hot: the tip shrinks with time',k:1,tip:.6},cake:{n:['Cream cake','Wedding cake','Fresh pastry'],r:'Fragile: brake gently, avoid bumps',k:1.45,soft:1},flower:{n:['Flowers','A big bouquet'],r:'Fragile: brake gently, avoid bumps',k:1.4,soft:1},
   med:{n:['Medicine'],r:'Urgent: no pay after the deadline',k:1.75,due:1},doc:{n:['Contract to sign','Documents'],r:'Urgent: no pay after the deadline',k:1.7,due:1},par:{n:['Parcel'],r:'Sturdy: no hurry, fixed pay',k:1}};
 const G={t:0,pay:0,jobs:[],offers:[],done:[],lost:0,on:false,gen:0,warn:0,open:true,cd:0};let P=null,D=null,seq=0;
-const get=()=>P?Promise.resolve():fetch('data/courier.json').then(r=>{if(!r.ok)throw new Error('courier '+r.status);return r.json()}).then(j=>{const f=a=>({x:a[0],y:a[1],st:a[2],nr:a[3],g:a[4],n:a[5]});P=j.p.map(f);D=j.d.map(f)});
+const get=()=>P?Promise.resolve():fetch(self.osloUrl?self.osloUrl('data/courier.json'):'data/courier.json').then(r=>{if(!r.ok)throw new Error('courier '+r.status);return r.json()}).then(j=>{const f=a=>({x:a[0],y:a[1],st:a[2],nr:a[3],g:a[4],n:a[5]});P=j.p.map(f);D=j.d.map(f)});
 const H=Math.hypot,dist=(a,b)=>H(a.x-b.x,a.y-b.y),road=d=>d*1.35,addr=p=>p.st+' '+p.nr,any=L=>L[Math.random()*L.length|0],active=()=>/^c(brief|count|ourier|done)$/.test(S.mode);
 let P0=[];
 // offers come from shops near the player, to doors some way off
@@ -92,8 +92,8 @@ function map(c,A,B){drawRt(c,A,B,4);
   const lab=(t,x,y,f)=>{const w=c.measureText(t).width+16;c.fillStyle=f;c.strokeStyle='#16181c';c.lineWidth=1.5;c.beginPath();c.roundRect(x+15,y-12,w,24,5);c.fill();c.stroke();c.fillStyle='#16181c';c.fillText(t,x+23,y+1.5)};
   if(slot()>=0)G.offers.forEach((o,i)=>{const x=A(o.p.x),y=B(o.p.y),u=A(o.d.x),v=B(o.d.y);num(c,u,v,'ABCD'[i],'#fff',9,1);num(c,x,y,'ABCD'[i],'#fff',11);lab(o.what+', '+kr(o.pay),x,y,'#fff')});
   for(const j of G.jobs){if(j.st==='get'){num(c,A(j.d.x),B(j.d.y),j.s+1,COL[j.s],11,1);lab(addr(j.d),A(j.d.x),B(j.d.y),COL[j.s])}const q=goal(j),x=A(q.x),y=B(q.y);num(c,x,y,j.s+1,COL[j.s],12,j.st==='go');lab(j.st==='get'?'Pick up: '+j.p.n:'Deliver: '+addr(j.d),x,y,COL[j.s])}}
-function hud(){const on=S.mode==='courier'||S.mode==='ccount';$('bJobs').style.display=on?'':'none';if(!on){if(!/^(acount|amb)$/.test(S.mode))$('jobs').style.display=$('jstrip').style.display='none';return false}
+function hud(){const on=S.mode==='courier'||S.mode==='ccount';$('bJobs').style.display=on?'':'none';if(!on){if(!/^(acount|amb|kcount|fire)$/.test(S.mode))$('jobs').style.display=$('jstrip').style.display='none';return false}
   $('rh').style.display='';$('rhLeg').textContent=G.done.length===1?'1 delivery':G.done.length+' deliveries';$('rhT').textContent=fmt(G.t,0)==='–'?'0:00':fmt(G.t,0);$('rhS').textContent=kr(G.pay)+' earned · '+G.jobs.filter(j=>j.st==='go').length+' of 3 in the box';return true}
 function key(k){if(S.mode!=='courier')return false;if(k==='KeyO'){flip();return true}return false}
-$('bCour').onclick=e=>{e.currentTarget.blur();brief()};for(const b of['jstrip','bJobs'])$(b).onclick=e=>{e.currentTarget.blur();(S.mode==='amb'?self.OSLO_RACE.Am.flip:flip)()};
+$('bCour').onclick=e=>{e.currentTarget.blur();brief()};for(const b of['jstrip','bJobs'])$(b).onclick=e=>{e.currentTarget.blur();(S.mode==='amb'||S.mode==='acount'?self.OSLO_RACE.Am.flip:S.mode==='fire'||S.mode==='kcount'?self.OSLO_RACE.Fi.flip:flip)()};
 return{G,active,brief,start,tick,frame,mini,map,hud,key,end,take,worth,stop(){G.on=false;$('jobs').style.display='none';$('bJobs').style.display=$('jstrip').style.display='none'},get P(){return P},get D(){return D}}}

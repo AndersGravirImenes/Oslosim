@@ -10,8 +10,8 @@ const TRIPS=[
 const MARKS=[{to:'the Palace Square',e:[-1148,640],s:[-330,1080],h:185},{to:'the Opera House roof',e:[134,-282],s:[-760,-640],h:190},{to:'the City Hall Square',e:[-1004,166],s:[-1900,-80],h:180}];
 const K=['t0','t1','t2','pts','dist'],unit=(i,v)=>i<3?fmt(v):i===3?v+' points':km(v),better=(i,a,b)=>!b||(i<3?a<b:a>b);
 const G={on:false,k:-1,i:0,x:0,y:0,z:0,a:0,v:0,b:0,vs:0,air:0,t:0,cd:0,yaw:0,agl:0,trace:[],got:[],end:0,ghost:null,said:0};let A=null;
-const load=()=>A?Promise.resolve():fetch('data/air.json').then(r=>{if(!r.ok)throw new Error('air '+r.status);return r.json()}).then(j=>A=j);
-const active=()=>S.mode[0]==='f'&&S.mode!=='free',flying=()=>active()&&S.mode!=='fsink';
+const load=()=>A?Promise.resolve():fetch(self.osloUrl?self.osloUrl('data/air.json'):'data/air.json').then(r=>{if(!r.ok)throw new Error('air '+r.status);return r.json()}).then(j=>A=j);
+const active=()=>S.mode[0]==='f'&&S.mode!=='free'&&S.mode!=='fire',flying=()=>active()&&S.mode!=='fsink';
 const best=i=>mem.fly?.[i]||0,rec=i=>{let b=null;for(const v of Net.all()){const x=v.fl?.[i];if(x&&(!b||better(i,x,b.t)||x===b.t&&v.me))b={t:x,n:v.n,me:v.me,id:v.id,k:v.k}}return b};
 const gkey=(i,k=keyOf(mem.me))=>'oslo-fly1-'+i+'-'+k;
 
@@ -69,7 +69,7 @@ function tick(real){
 function step(dt){
   const I=O.inp,dz=v=>v>.99?1:Math.max(0,(v-.45)/.55),slow=Math.max(dz(I.down),I.brake?1:0),vt=slow>.05?22-8.5*slow:22+8*Math.max(dz(I.up),I.boost?1:0),dv=clamp((vt-G.v)*1.3,-7,4);G.v+=dv*dt;G.t+=dt;
   const bt=clamp(I.left-I.right,-1,1)*.80;G.b+=clamp(bt-G.b,-2*dt,2*dt);G.a=wrap(G.a+9.81*Math.tan(G.b)/G.v*dt);
-  const x=G.x+Math.cos(G.a)*G.v*dt,y=G.y+Math.sin(G.a)*G.v*dt,g=world.hg(x,y);G.air+=(lift(G.x,G.y,G.z,g)-G.air)*Math.min(1,dt*2.5);
+  const wd=G.k==='free'&&world.wind?world.wind:[0,0],wf=G.k==='free'?(world.rain||0):0,x=G.x+(Math.cos(G.a)*G.v+wd[0]*wf*.4)*dt,y=G.y+(Math.sin(G.a)*G.v+wd[1]*wf*.4)*dt,g=world.hg(x,y);G.air+=(lift(G.x,G.y,G.z,g)-G.air)*Math.min(1,dt*2.5);
   // speed can be turned into height for a moment: that is what makes a soft landing
   const w=G.air-sinkOf(G.v)/Math.pow(Math.cos(G.b),1.4)+clamp(-dv*G.v/9.81*.34,-1.2,2.6);G.vs+=(w-G.vs)*Math.min(1,dt*3.5);
   const z=G.z+G.vs*dt,T=world.top(x,y),T0=world.top(G.x,G.y);

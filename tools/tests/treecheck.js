@@ -1,10 +1,10 @@
-// every tree in the city against every street, rail, path and bridge
-const fs=require('fs'),vm=require('vm'),D=process.argv[2]||'/home/claude/site3/';
-let last;const ctx={console,Math,performance,atob,setTimeout,postMessage:o=>{last=o}};ctx.self=ctx;ctx.importScripts=(...f)=>f.forEach(x=>vm.runInContext(fs.readFileSync(D+x,'utf8'),ctx,{filename:x}));vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(D+'worker.js','utf8'),ctx,{filename:'worker.js'});
-const J=f=>JSON.parse(fs.readFileSync(D+'data/'+f,'utf8')),meta=J('meta.json');const say=o=>{ctx.onmessage({data:o});if(last&&last.err)throw last.err};
+// every tree in the city against every street, rail, path and bridge: node tools/tests/treecheck.js [dir] [tiles] [out.json]
+const fs=require('fs'),vm=require('vm'),path=require('path'),D=process.argv[2]?path.resolve(process.argv[2])+path.sep:path.join(__dirname,'../../');
+let last;const ctx={console,Math,performance,atob,setTimeout,postMessage:o=>{last=o}};ctx.self=ctx;ctx.importScripts=(...f)=>f.forEach(x=>vm.runInContext(fs.readFileSync(path.join(D,x),'utf8'),ctx,{filename:x}));vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(D,'worker.js'),'utf8'),ctx,{filename:'worker.js'});
+const J=f=>JSON.parse(fs.readFileSync(path.join(D,'data',f),'utf8')),meta=J('meta.json');const say=o=>{ctx.onmessage({data:o});if(last&&last.err)throw last.err};
 say({rough:{d:new Uint16Array(700*600).fill(550),nx:700,ny:600,s:32}});try{say({extra:J('extra.json')})}catch(e){}
-say({homes:J('homes.json')});say({roads:fs.readFileSync(D+'data/roads.json','utf8'),cyc:J('cycle.json'),pal:meta.pal,grid:meta.grid});
+say({homes:J('homes.json')});say({roads:fs.readFileSync(path.join(D,'data','roads.json'),'utf8'),cyc:J('cycle.json'),pal:meta.pal,grid:meta.grid});
 const R=vm.runInContext('R',ctx),G=meta.grid;const CELL=50,gr=new Map(),add=(s)=>{for(let y=Math.floor((Math.min(s.ay,s.by)-s.h-9)/CELL);y<=Math.floor((Math.max(s.ay,s.by)+s.h+9)/CELL);y++)for(let x=Math.floor((Math.min(s.ax,s.bx)-s.h-9)/CELL);x<=Math.floor((Math.max(s.ax,s.bx)+s.h+9)/CELL);x++){const k=x+','+y;let a=gr.get(k);a||gr.set(k,a=[]);a.push(s)}};
 for(const e of R.E){if(e.f&4)continue;const p=e.p;for(let i=3;i<p.length;i+=3)add({ax:p[i-3],ay:p[i-2],az:p[i-1],bx:p[i],by:p[i+1],bz:p[i+2],h:e.k>10?1.4:e.w/2,k:e.k,e})}
 const cat={},ex={},T=[...Array(G[3])].flatMap((_,j)=>[...Array(G[2])].map((_,i)=>[i,j]));let n=0,t0=Date.now(),worst=[],kinds={};
@@ -17,4 +17,4 @@ for(const[i,j]of T){if(only&&!only.includes(i+'_'+j))continue;const f='b'+(i/3|0
     if(hit){const q=hit.c+(hit.c.startsWith('under')?'':hit.v>2?' (over 2 m in)':hit.v>.8?' (.8-2 m in)':' (edge)');cat[q]=(cat[q]||0)+1;out.push([x,y,s,k,hit.c,+hit.v.toFixed(2),+hit.z.toFixed(1),hit.g.e.bl||hit.g.e.br?1:0])}}
 }
 console.log('trees',n,'in the way',out.length,'s',(Date.now()-t0)/1000|0);console.log(cat,SUM);console.log('of these on streets with a bike lane',out.filter(o=>o[7]).length);
-fs.writeFileSync(process.argv[4]||'before.json',JSON.stringify(out));
+if(process.argv[4])fs.writeFileSync(process.argv[4],JSON.stringify(out));

@@ -17,7 +17,7 @@ New here? Pick one of the [good first issues](https://github.com/akselfridstrom-
 1. Fork this repository, and make a branch.
 2. Run it: `python3 -m http.server 8000`, and open http://localhost:8000. There is no build step.
 3. Make one change at a time.
-4. Check it: `node tools/tests/transit.js` and `node tools/tests/house.js`. You need Node 22 or later.
+4. Check it: `node tools/tests/transit.js` and `node tools/tests/house.js` (and `node tools/tests/treecheck.js` if you changed trees, streets or tiles). You need Node 22 or later.
 5. Try it in the game, and open a pull request. Say what you changed and what you looked at. A picture helps.
 
 The checks run by themselves on every pull request, and somebody looks at it before it goes out. Merging into `main` does not change oslosim.no. That happens when one of us publishes: Actions → Check → Run workflow, on `main`, or `gh workflow run check.yml --ref main`. Working with an AI is fine. It should read `CLAUDE.md` first, and you should have tried the result yourself.
@@ -53,4 +53,4 @@ Everyone in a race meets the same timetable, so changes to speed or departures a
 
 **Har du funnet en feil?** [Meld fra i skjemaet](https://github.com/akselfridstrom-dotcom/Oslosim/issues/new/choose). Du trenger en gratis GitHub-konto, men ingen kode. Er det kartet som er feil, for eksempel en holdeplass som mangler, kan du rette det i [OpenStreetMap](https://www.openstreetmap.org).
 
-**Vil du endre noe selv?** Se gjerne etter en [liten startoppgave](https://github.com/akselfridstrom-dotcom/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Lag en fork, gjør én endring om gangen, kjør `node tools/tests/transit.js`, prøv i spillet og send en pull request. Du kan skrive på norsk. Alt blir sjekket automatisk og sett på av et menneske før det går ut, og oslosim.no oppdateres når en av oss trykker på knappen for publisering (Actions → Check → Run workflow). Bruk gjerne en AI, men prøv resultatet selv.
+**Vil du endre noe selv?** Se gjerne etter en [liten startoppgave](https://github.com/akselfridstrom-dotcom/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Lag en fork, gjør én endring om gangen, kjør `node tools/tests/transit.js` og `node tools/tests/house.js` (og `node tools/tests/treecheck.js` hvis du endrer trær eller gater), prøv i spillet og send en pull request. Du kan skrive på norsk. Alt blir sjekket automatisk og sett på av et menneske før det går ut, og oslosim.no oppdateres når en av oss trykker på knappen for publisering (Actions → Check → Run workflow). Bruk gjerne en AI, men prøv resultatet selv.

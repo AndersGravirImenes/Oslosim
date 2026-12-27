@@ -64,7 +64,7 @@ function step(dt){
   // slower where the city ahead has not arrived yet, so nobody meets a house that was not there
   const want=(gas>0?FAST*gas:12*gas)*(clear?1:.3),dv=clamp((want-G.v)*1.1,-12,8);G.v+=dv*dt;
   const q=clamp(Math.abs(G.v)/FAST,0,1);G.w+=((inp.left-inp.right)*(1.35-.75*q)-G.w)*Math.min(1,dt*4);G.a=wrap(G.a+G.w*dt);
-  let x=G.x+Math.cos(G.a)*G.v*dt,y=G.y+Math.sin(G.a)*G.v*dt;
+  const wd=world.wind||[0,0],wf=world.rain||0;let x=G.x+(Math.cos(G.a)*G.v+wd[0]*wf*.45)*dt,y=G.y+(Math.sin(G.a)*G.v+wd[1]*wf*.45)*dt;
   if(x<-6900||x>11900||y<-7900||y>7900){x=G.x;y=G.y;G.v=0;tell('This is the edge of the map')}
   if(block(x,y,G.z)&&!block(G.x,G.y,G.z)){if(G.v>8||G.v<-8)return crash('You flew into '+(up(x+Math.cos(G.a)*5*Math.sign(G.v),y+Math.sin(G.a)*5*Math.sign(G.v))>1.5?'a building':'the hillside'));x=G.x;y=G.y;G.v=0;tell('Go higher before you fly on')}
   // it stays a little above places where it cannot stand, and touches down softly where it can

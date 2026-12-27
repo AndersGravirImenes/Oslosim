@@ -7,7 +7,7 @@ const CASES=[['Traffic accident',0,0],['Chest pain',0,0],['Bad fall from a ladde
   ['Broken hip',1,4],['Broken hip after a fall',1,4],['Pneumonia',1,3],['Severe stomach pain',1,3],['High fever',1,3],['Heart patient who feels unwell',1,1],['Kidney stone',1,2],['Broken arm',1,2],
   ['Sprained ankle',2,2],['Deep cut in the hand',2,2],['Broken wrist',2,2],['Swollen knee',2,4],['Back pain',2,4],['Dizzy and weak',2,3]];
 const G={t:0,pts:0,calls:[],pat:null,done:[],body:100,on:false,gen:0,warn:0,open:true,cd:0,load:0,why:''};let H=null,D=null,seq=0,last=[],hitT=-9,hitD=0,rowT=0;
-const get=()=>D?Promise.resolve():fetch('data/ambulance.json').then(r=>{if(!r.ok)throw new Error('ambulance '+r.status);return r.json()}).then(j=>{H=j.h.map((h,i)=>({i,x:h[0],y:h[1],n:h[2],full:h[3]}));D=j.d.map(a=>({x:a[0],y:a[1],st:a[2],nr:a[3],to:a[4],fr:a[5]}))});
+const get=()=>D?Promise.resolve():fetch(self.osloUrl?self.osloUrl('data/ambulance.json'):'data/ambulance.json').then(r=>{if(!r.ok)throw new Error('ambulance '+r.status);return r.json()}).then(j=>{H=j.h.map((h,i)=>({i,x:h[0],y:h[1],n:h[2],full:h[3]}));D=j.d.map(a=>({x:a[0],y:a[1],st:a[2],nr:a[3],to:a[4],fr:a[5]}))});
 const hyp=Math.hypot,dist=(a,b)=>hyp(a.x-b.x,a.y-b.y),home=p=>Math.min(...p.to)*10,out=(q,p)=>{const h=H.find(h=>dist(h,q)<60);return h?p.fr[h.i]*10:dist(q,p)*1.6},ride=(q,h)=>dist(q,h)*1.7,addr=p=>p.st+' '+p.nr,any=L=>L[Math.random()*L.length|0],active=()=>/^(abrief|acount|amb|adone)$/.test(S.mode),speed=()=>hyp(pl.vx,pl.vy),pts=n=>Math.round(n).toLocaleString('en-US')+(Math.round(n)===1?' point':' points');
 const nearest=p=>H.reduce((a,h)=>dist(h,p)<dist(a,p)?h:a),clock=t=>t>0?fmt(t,0)==='–'?'0:00':fmt(t,0):'0:00';
 
@@ -110,7 +110,7 @@ function map(c,A,B){if(!H)return;const tr=s=>self.OSLO_LANG?.t(s)||s;drawRt(c,A,
   for(const h of H){const x=A(h.x),y=B(h.y),b=G.pat&&G.pat.h===h;num(c,x,y,'H','#1f5fd0',12,1);lab(h.n+(b?tr(small?': best':': suits your patient best'):''),x,free(y,x),b?'#ffd23c':'#fff','#16181c')}
   for(const k of G.calls){const x=A(k.p.x),y=B(k.p.y);c.globalAlpha=G.pat?.75:1;num(c,x,y,k.s+1,COL[k.sev],12);lab((k.s+1)+'  '+(small?addr(k.p)+', '+clock(k.t):tr(k.what)+', '+addr(k.p)+', '+clock(k.t)),x,free(y,x),COL[k.sev],'#16181c');c.globalAlpha=1}}
 function view(M){if(!H)return;const L=[pl,...(G.pat?H:G.calls.map(c=>c.p))],x=L.map(p=>p.x),y=L.map(p=>p.y),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);M.x=(a+b)/2;M.y=(c+d)/2;M.s=Math.max(.06,Math.min(.5,(innerWidth-Math.min(320,innerWidth*.45))/(b-a+300),(innerHeight-230)/(d-c+300)))}
-function hud(){const on=shown();document.body.classList.toggle('amb',on);if(!on)return false;$('bJobs').style.display='';const n=G.done.length;
+function hud(){const on=shown();if(!self.OSLO_RACE?.Fi?.active())document.body.classList.toggle('amb',on);if(!on)return false;$('bJobs').style.display='';const n=G.done.length;
   $('rh').style.display='';$('rhLeg').textContent=n===1?'1 patient delivered':n+' patients delivered';$('rhT').textContent=clock(G.t);$('rhS').textContent=pts(G.pts)+' · ambulance '+Math.ceil(G.body)+' %'+(G.pat&&G.pat.ok<.995?' · patient '+Math.round(G.pat.ok*100)+' %':'');return true}
 function key(k){if(S.mode!=='amb')return false;if(k==='KeyO'){flip();return true}return false}
 $('bAmb').onclick=e=>{e.currentTarget.blur();brief()};

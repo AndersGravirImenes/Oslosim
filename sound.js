@@ -1,7 +1,7 @@
-// Procedural sound with Web Audio: wind, footsteps, bike freewheel, engines, tram bell, ferry horn and variometer. No audio files.
+// Procedural sound with Web Audio: wind, rain, seagulls, footsteps, swimming, bike freewheel, engines, siren, water cannon, tram bell, ferry horn and variometer. No audio files.
 const Sound=(()=>{
 const $=i=>document.getElementById(i);let on=true;try{on=localStorage.getItem('oslo-sound')!=='0'}catch(e){}
-let ctx=null,out=null,noise=null,wind=null,windF=null,hum=null,humG=null,humF=null;
+let ctx=null,out=null,noise=null,wind=null,windF=null,rain=null,rainF=null,hum=null,humG=null,humF=null;
 function ui(){const b=$('bSound');if(b)b.firstChild.textContent=(self.OSLO_LANG?.t(on?'Sound':'Muted'))||(on?'Sound':'Muted')}
 function init(){
   if(ctx||!on)return;const AC=self.AudioContext||self.webkitAudioContext;if(!AC)return;
@@ -9,7 +9,9 @@ function init(){
   const sr=ctx.sampleRate,buf=ctx.createBuffer(1,sr*2,sr),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise=buf;
   const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
   windF=ctx.createBiquadFilter();windF.type='bandpass';windF.frequency.value=420;windF.Q.value=.75;
-  wind=ctx.createGain();wind.gain.value=0;src.connect(windF);windF.connect(wind);wind.connect(out);src.start();
+  wind=ctx.createGain();wind.gain.value=0;src.connect(windF);windF.connect(wind);wind.connect(out);
+  rainF=ctx.createBiquadFilter();rainF.type='bandpass';rainF.frequency.value=1250;rainF.Q.value=.65;
+  rain=ctx.createGain();rain.gain.value=0;src.connect(rainF);rainF.connect(rain);rain.connect(out);src.start();
   hum=ctx.createOscillator();hum.type='sawtooth';hum.frequency.value=55;
   humF=ctx.createBiquadFilter();humF.type='lowpass';humF.frequency.value=180;
   humG=ctx.createGain();humG.gain.value=0;hum.connect(humF);humF.connect(humG);humG.connect(out);hum.start();
@@ -31,16 +33,25 @@ function burst(dur,freq,q,vol=.08,type='bandpass',when=0){
   s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*1.5,dur+.03)}
 const bell=()=>{for(const[w,v]of[[0,.11],[.13,.13]]){tone(1380,.28,v,'sine',w);tone(2960,.16,v*.55,'sine',w);tone(4180,.09,v*.25,'triangle',w)}};
 const horn=()=>{tone(131,.55,.11,'sawtooth',0,-4);tone(165,.55,.08,'triangle',.02,-4)};
+const gull=()=>{const n=2+(Math.random()*3|0),b=1380+Math.random()*280;for(let i=0;i<n;i++){const w=i*(.24+Math.random()*.07);tone(b,.21,.032,'triangle',w,-360);tone(b*2,.16,.014,'sine',w+.01,-620)}};
+const tap=()=>{wake();tone(660,.045,.048,'triangle',0,90)};
+const plop=()=>{wake();tone(310,.09,.095,'sine',0,260);tone(620,.07,.055,'triangle',.025,140)};
+const boing=()=>{wake();tone(190,.28,.12,'sine',0,430);tone(380,.22,.065,'triangle',.02,520)};
+const magic=()=>{wake();for(const[f,w]of[[523.25,0],[659.25,.055],[783.99,.11],[1046.5,.165]])tone(f,.22,.08,'triangle',w)};
+const nope=()=>{wake();tone(185,.1,.07,'triangle',0,-45)};
 
-let stepN=0,clickT=0,varT=0,chopT=0,bellT=0,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastPen=0,wasWet=false,lastSh=0;
+let stepN=0,swimN=0,clickT=0,varT=0,chopT=0,bellT=0,gullT=5,sirT=0,sirHi=false,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastFires=0,lastPen=0,wasWet=false,wasSwim=false,lastSh=0;
 function tick(dt,O){
   ui();if(!ctx||!on||ctx.state!=='running'||!O?.pl)return;
   const{st,pl,city,world,inp}=O,R=self.OSLO_RACE,S=R?.S,t=ctx.currentTime;
-  if(!st.playing||st.map||Homes.on){wind.gain.setTargetAtTime(0,t,.08);humG.gain.setTargetAtTime(0,t,.08);return}
-  const v=Math.hypot(pl.vx,pl.vy),air=!!st.air,ride=pl.ride;
-  // wind and rushing air
-  const wg=air?Math.min(.16,.02+v*.0045):Math.min(.10,Math.max(0,v-3)*.0032);
-  wind.gain.setTargetAtTime(pl.tun||pl.sub?wg*.45:wg,t,.08);windF.frequency.setTargetAtTime(air?340+v*18:280+v*24,t,.1);
+  if(!st.playing||st.map||Homes.on){wind.gain.setTargetAtTime(0,t,.08);rain.gain.setTargetAtTime(0,t,.1);humG.gain.setTargetAtTime(0,t,.08);return}
+  const v=Math.hypot(pl.vx,pl.vy),air=!!st.air,ride=pl.ride,rn=world.rain||0,spray=!!R?.Fi?.G?.spray,under=!!(pl.tun||pl.sub);
+  // wind, rushing air, rain patter and fire-engine water cannon
+  const wg=(air?Math.min(.16,.02+v*.0045):Math.min(.10,Math.max(0,v-3)*.0032))+(under?0:rn*.024);
+  wind.gain.setTargetAtTime(under?wg*.45:wg,t,.08);windF.frequency.setTargetAtTime(air?340+v*18:280+v*24+rn*70,t,.1);
+  const rg=spray?.11:under?rn*.012:rn*.052;
+  rain.gain.setTargetAtTime(rg,t,.12);rainF.frequency.setTargetAtTime(spray?740:1320,t,.12);
+  if(rn>.4&&!under&&Math.random()<dt*9)burst(.018,2600+Math.random()*1400,2.2,.016,'bandpass');
   // engine, electric motor or hull hum
   let hg=0,hf=55,lp=180,ht='sawtooth';
   if(ride){const m=ride.l.m;hg=m==='f'?.045:.035+Math.min(.04,v*.002);hf=m==='f'?44+v*2.2:m==='T'?65+v*5:58+v*4;lp=m==='f'?140:260;ht=m==='f'?'sawtooth':'triangle'}
@@ -48,10 +59,15 @@ function tick(dt,O){
     else if(ty===9&&v>.4){hg=Math.min(.035,v*.004);hf=190+v*28;lp=520;ht='sine'}}
   else if(R?.He?.on){const r=R.He.G.rot;hg=.05*r;hf=38+14*r;lp=210;if((chopT-=dt)<=0&&r>.2){chopT=.085/r;burst(.06,120,.9,.11*r,'lowpass')}}
   if(hum.type!==ht)hum.type=ht;hum.frequency.setTargetAtTime(hf,t,.07);humF.frequency.setTargetAtTime(lp,t,.08);humG.gain.setTargetAtTime(hg,t,.07);
-  // footsteps on asphalt, snow or shallow water, and bicycle freewheel clicks
-  if(!pl.car&&!ride&&!air&&!st.hold&&v>.45&&pl.z<.35&&!pl.hurt){const k=Math.floor(pl.ph/Math.PI);if(k!==stepN){stepN=k;
-    if(world.wet(pl.x,pl.y)>.4)burst(.08,950,1.4,.055);else if(st.sn>.5)burst(.065,2400,1.1,.045,'highpass');else burst(.04,190,.9,.05,'lowpass')}}
+  // soft two-tone Norwegian siren while driving fast on an emergency call
+  if(city.siren&&pl.car?.amb&&v>4.5&&!st.hold){if((sirT-=dt)<=0){sirT=.46;sirHi=!sirHi;tone(sirHi?880:660,.44,pl.tun?.018:.028,'triangle')}}else sirT=0;
+  // footsteps, swimming strokes, and bicycle freewheel clicks
+  if(pl.swim&&v>.2){const k=Math.floor(pl.ph/Math.PI);if(k!==swimN){swimN=k;burst(.16,640,1.1,.052)}}
+  else if(!pl.car&&!ride&&!air&&!st.hold&&v>.45&&pl.z<.35&&!pl.hurt){const k=Math.floor(pl.ph/Math.PI);if(k!==stepN){stepN=k;
+    if(world.wet(pl.x,pl.y)>.4||rn>.5)burst(.07,1050,1.4,.05);else if(st.sn>.5)burst(.065,2400,1.1,.045,'highpass');else burst(.04,190,.9,.05,'lowpass')}}
   if(pl.car?.ty===8&&!air&&!pl.hurt&&v>2.2&&!inp.up){if((clickT-=dt)<=0){clickT=clamp(.22/v,.028,.11);tone(2400,.014,.022,'square')}}
+  // harbour seagulls near Oslofjorden and the islands during daytime
+  if((gullT-=dt)<=0){gullT=9+Math.random()*11;if(!pl.tun&&st.L.night<.6&&(pl.swim||pl.y<-120||world.wet(pl.x,pl.y)>.05||world.mat(pl.x+45,pl.y-45)===9))gull()}
   // variometer while paragliding
   if(R?.Fl?.active()&&S?.mode==='fly'){const vs=R.Fl.G.vs;varT-=dt;
     if(vs>.25&&varT<=0){const p=clamp(.44-vs*.06,.11,.44);varT=p;tone(520+Math.min(6,vs)*105,p*.55,.075,'triangle',0,25)}
@@ -60,18 +76,19 @@ function tick(dt,O){
   bellT-=dt;if(!pl.tun&&!air&&bellT<=0)for(const c of city.svc)if(c.l.m==='t'&&c.v>.2&&c.v<2.2&&!c.w?.stop&&Math.hypot(c.x-pl.x,c.y-pl.y)<48){bellT=7;bell();break}
   // boarding trams or ferries
   if(ride!==lastRide){if(ride?.l.m==='t')bell();else if(ride?.l.m==='f')horn();lastRide=ride}
-  // countdown, courier orders, finishes, speed camera and impacts
+  // countdown, courier orders, fire extinguishes, finishes, speed camera and impacts
   const cnt=$('count')?.style.opacity>'0.2'?$('count').textContent:'';
   if(cnt&&cnt!==lastCnt){if(/^[123]$/.test(cnt))tone(440,.11,.09,'triangle');else tone(880,.22,.12,'triangle')}lastCnt=cnt;
   if(S){
     if(S.mode!==lastMode){
-      if((S.mode==='done'||S.mode==='fdone'&&!R.Fl.G.why||S.mode==='cdone'&&R.Co.G.pay>0)){tone(523.25,.18,.1,'triangle',0);tone(659.25,.2,.1,'triangle',.09);tone(783.99,.32,.12,'triangle',.18)}
+      if((S.mode==='done'||S.mode==='fdone'&&!R.Fl.G.why||S.mode==='cdone'&&R.Co.G.pay>0||S.mode==='adone'&&R.Am.G.pts>0||S.mode==='kdone'&&R.Fi?.G.pts>0)){tone(523.25,.18,.1,'triangle',0);tone(659.25,.2,.1,'triangle',.09);tone(783.99,.32,.12,'triangle',.18)}
       lastMode=S.mode}
     if(S.pen>lastPen){burst(.035,3200,1.6,.12,'highpass');tone(1200,.04,.06,'square',.02)}lastPen=S.pen;
+    const fg=R.Fi?.G;if(fg?.on){if(fg.done.length>lastFires){tone(587.33,.12,.09,'triangle',0);tone(880,.2,.11,'triangle',.08)}lastFires=fg.done.length}else lastFires=0;
     const cg=R.Co?.G;if(cg?.on){const nj=cg.jobs.filter(j=>j.st==='go').length,nd=cg.done.length;
       if(nd>lastDone){tone(587.33,.11,.09,'triangle',0);tone(880,.18,.11,'triangle',.08)}else if(nj>lastJobs){tone(523.25,.09,.08,'sine',0);tone(659.25,.12,.08,'sine',.06)}
       lastDone=nd;lastJobs=nj}else{lastDone=0;lastJobs=0}}
   if(pl.shake>lastSh+.22){burst(.14,140,.8,Math.min(.18,pl.shake*.16),'lowpass');tone(85,.12,.1,'triangle',0,-35)}lastSh=pl.shake;
-  if(!!pl.wet&&!wasWet){burst(.32,720,1.1,.14);burst(.45,280,.8,.12,'lowpass',.05)}wasWet=!!pl.wet;
+  if((!!pl.wet&&!wasWet)||(pl.swim&&!wasSwim)){burst(.32,720,1.1,.14);burst(.45,280,.8,.12,'lowpass',.05)}wasWet=!!pl.wet;wasSwim=!!pl.swim;
 }
-return{tick,toggle,ui,bell,horn,get on(){return on}}})();
+const api={tick,toggle,ui,bell,horn,gull,tap,plop,boing,magic,nope,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();
