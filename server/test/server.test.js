@@ -33,7 +33,7 @@ test('cheating is refused', async () => {
     [0, -56, 544, 0], [25, 110, 610, 0], [85, 480, 920, 370], [120, 520, 960, 0], [190, 120, 520, 370],
     [220, 80, 480, 0], [295, -350, 310, 370], [330, -390, 290, 0], [410, 90, 610, 370], [450, 140, 640, 0], [540, -180, 420, 370]
   ] }), []);
-  const m = await a.wait(m => m.board); assert.deepEqual(m.board[a.id].map(v => v.n), ['Ærlig']); assert.equal(m.board[a.id][0].kr, 1850);
+  const m = await a.wait(m => m.board?.[a.id]?.[0].kr > 640); assert.deepEqual(m.board[a.id].map(v => v.n), ['Ærlig']); assert.equal(m.board[a.id][0].kr, 1850);
   await assert.rejects(new Promise((ok, no) => { const w = new WebSocket('ws://' + HOST + '/live', { headers: { Origin: 'https://evil.example' } }); w.onopen = ok; w.onerror = () => no(Error('refused')); })); a.close();
 });
 test('flights', async () => {

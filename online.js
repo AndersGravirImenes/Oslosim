@@ -3,13 +3,14 @@
 (()=>{
 const HOST=self.OSLO_HOST||'oslosim.thegrid2040.workers.dev';if(!HOST||self.claude?.use||!self.WebSocket)return;
 let key='';try{key=localStorage.getItem('oslo-key')||'';if(!/^[0-9a-f]{32}$/.test(key)){key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('oslo-key',key)}}catch(e){return}
-let ws=null,id='',board=null,wait=1000,last=null,q=0,beat=0,met,live=false;try{live=localStorage.getItem('oslo-live')==='1'}catch(e){}
+let ws=null,id='',board=null,wait=1000,last=null,q=0,beat=0,met,live=false,lent=false;
 const first=new Promise(r=>met=r),subs=[],asks=new Map(),psubs=[],peers=new Map(),state={};let pt=0,pTimer=0;
 const send=m=>{if(ws?.readyState!==1)return false;ws.send(JSON.stringify(m));return true};
 const snap=()=>({docs:Object.entries(board).map(([id,p])=>({id,data:()=>({p})})),metadata:{fromCache:false}});
 const emitPeers=(joined=[],updated=[])=>{const c={peers:[...peers.values()],joined,updated};for(const f of psubs)f[0](c)};
 const flushAt=()=>{clearTimeout(pTimer);pTimer=0;if(!live)return;pt=performance.now();if(Object.keys(state).length)send({at:state})};
-const setLive=v=>{live=!!v;try{localStorage.setItem('oslo-live',live?'1':'0')}catch(e){}if(live)flushAt();else{clearTimeout(pTimer);pTimer=0;delete state.go;send({at:null})}};
+// showing yourself is never remembered: it starts off on each visit. A live race only borrows it, and gives it back when the race is left
+const setLive=(v,race)=>{if(race&&live)return;live=!!v;lent=live&&!!race;if(live)flushAt();else{clearTimeout(pTimer);pTimer=0;delete state.go;send({at:null})}};
 const trace=(n,i,t)=>{try{const M=JSON.parse(localStorage.getItem('oslo-race-3')||'{}'),k='p_'+n.toLowerCase(),o=JSON.parse(localStorage.getItem('oslo-ghost3-'+i+(k===M.first?'':'-'+k))||'null');return o&&Math.abs(o.t-t)<.05?o.p:null}catch(e){return null}};
 const logOf=n=>{try{const M=JSON.parse(localStorage.getItem('oslo-race-3')||'{}'),k='p_'+n.toLowerCase();return M.P?.[k]?.courier?.log||null}catch(e){return null}};
 // sends only what the server does not have, each time with the route that proves it
@@ -27,7 +28,7 @@ function open(){
   w.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.id){id=m.id;wait=1000}
     if(Array.isArray(m.peers)){peers.clear();const J=[];for(const p of m.peers){const v={...p,sameTab:false,kind:'viewer'};peers.set(p.peer,v);J.push(v)}emitPeers(J,[]);if(live)flushAt()}
-    if(m.peer){const v={...m.peer,sameTab:false,kind:'viewer'},had=peers.has(v.peer);peers.set(v.peer,v);emitPeers(had&&!m.joined?[]:[v],had&&!m.joined?[v]:[])}
+    if(m.peer?.peer){const v={...m.peer,sameTab:false,kind:'viewer'},old=peers.has(v.peer)&&!m.joined||!!v.presence?.go;peers.set(v.peer,v);emitPeers(old?[]:[v],old?[v]:[])} // in the first message, peer is only my own number. Somebody who arrives with an invitation counts as news, or nobody would see it
     if(m.left&&peers.delete(m.left))emitPeers([],[])
     if(m.board){board=m.board;met();for(const f of subs)f(snap());if(m.id)push()}
     if(m.ghost){asks.get(m.ghost)?.(m);asks.delete(m.ghost)}
@@ -38,7 +39,7 @@ const db={collection:()=>({onSnapshot(f){subs.push(f);if(board)setTimeout(()=>f(
     get(){const[,who,,leg]=path.split('/'),n=++q;return new Promise(r=>{const done=m=>r({exists:!!m.p,data:()=>({t:m.t,p:m.p})});asks.set(n,done);if(!send({ghost:{id:who,i:+leg.slice(3)-1+(leg[0]==='f'?20:0),q:n}})){asks.delete(n);done({})}else setTimeout(()=>{if(asks.delete(n))done({})},8000)})}})};
 const user={id:async()=>id,can:async()=>true,profiles:async()=>({})};
 const room={onPeers(f,err){psubs.push([f,err]);setTimeout(()=>f({peers:[...peers.values()],joined:[...peers.values()],updated:[]}),0)},
-  async presence(p){if(!p||typeof p!=='object')return;for(const[k,v]of Object.entries(p))if(v===null)delete state[k];else state[k]=v;if(p.go&&!live)setLive(true);if(!live)return;
+  async presence(p){if(!p||typeof p!=='object')return;for(const[k,v]of Object.entries(p))if(v===null)delete state[k];else state[k]=v;if(p.go&&!live)setLive(true,true);if(!live)return;
     const waitMs=220-(performance.now()-pt);if('go'in p||waitMs<=0)flushAt();else if(!pTimer)pTimer=setTimeout(flushAt,waitMs)}};
-self.OSLO_NET={get live(){return live},setLive,use:async n=>{await first;return n==='db'?db:n==='user'?user:n==='room'?room:null}};
+self.OSLO_NET={get live(){return live},setLive,raceOver(){if(lent)setLive(false)},use:async n=>{await first;return n==='db'?db:n==='user'?user:n==='room'?room:null}};
 open()})();
