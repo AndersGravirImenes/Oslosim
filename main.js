@@ -65,6 +65,7 @@ let glows=[];const lightOf=L=>L.flatMap(h=>{const l=Math.hypot(...h.u),a=h.u[0]/
 // new hand-drawn buildings: the tiles they stand on are built again, one at a time, and the old picture stays until the new one is ready
 const redo=new Set();let redoing=null;
 function setExtra(L,keys){glows=lightOf(L);for(const w of workers)w.postMessage({extra:L});for(const k of keys)redo.add(k)}
+function setFronts(L,keys){for(const w of workers)w.postMessage({fronts:L});for(const k of keys)redo.add(k)}
 function again(){if(redoing)return;for(const k of redo){if(pending.has(k))continue;redo.delete(k);if(!tiles.get(k))continue;redoing=k;const[i,j]=k.split(',').map(Number);bundle(i,j).then(text=>{const w=workers.reduce((a,b)=>b.busy<a.busy?b:a);w.busy++;w.postMessage({ti:i,tj:j,text})}).catch(e=>{console.warn(k,e.message);redoing=null});return}}
 let prog=0;const bar=(n,t)=>{prog=Math.max(prog,n);go.lastChild.style.width=prog*100+'%';if(t)go.firstChild.textContent=t};
 (async()=>{
@@ -81,7 +82,7 @@ let prog=0;const bar=(n,t)=>{prog=Math.max(prog,n);go.lastChild.style.width=prog
     await new Promise(r=>setTimeout(r));const R=parseRoads(roads,CY_);bar(.62);await new Promise(r=>setTimeout(r));
     city=new City(R,m.grid);bar(.7);tunnels(R);pl=new Player(city,world);bus=new Transit(tr,city);
     pl.place(rc.legs[0].s[0]-60,rc.legs[0].s[1]-40);lanes();city.prepare(against);spots();
-    bar(.72,'Building the streets');window.OSLO={hud,mapDraw,act,st,city,pl,bus,world,tiles,meta,Gfx,frame,tick,cam,inp,touch,hooks,say,begin,save,race:rc,MARK,docks,restock,bundle,setExtra,inWay};Race(window.OSLO);Homes.start(window.OSLO);requestAnimationFrame(loop);
+    bar(.72,'Building the streets');window.OSLO={hud,mapDraw,act,st,city,pl,bus,world,tiles,meta,Gfx,frame,tick,cam,inp,touch,hooks,say,begin,save,race:rc,MARK,docks,restock,bundle,setExtra,setFronts,inWay};Race(window.OSLO);Homes.start(window.OSLO);requestAnimationFrame(loop);
   }catch(e){console.error(e);fail('The city data did not load. Reload to retry.')}
 })();
 // a coarse index of every tram and bus path
