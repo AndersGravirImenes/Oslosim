@@ -34,12 +34,17 @@ A_,R1,Rm,S3,WN=(165.5,-224.5),(65.2,-257.6),(117.7,-240.0),(170,-340),(99.7,-201
 on=lambda a,b,t:(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)
 PT=dict(P);NN=LineString([on(A_,R1,-.03),on(A_,R1,.88)]).buffer(2.1,cap_style=2);SS=LineString([on(S3,R0,-.03),on(S3,R0,.9)]).buffer(2.1,cap_style=2);HI=P['H'].buffer(-2.3)
 cut=NN.intersection(P['R'].union(P['U']));UPR=LineString([on(A_,R1,-.03),on(A_,R1,.475)]).buffer(6,cap_style=2);PT['T']=P['T'].union(cut.intersection(UPR));PT['F']=P['F'].union(cut.difference(UPR)).union(SS.intersection(P['R']));PT['R']=P['R'].difference(cut).difference(SS).union(P['H'].difference(HI).intersection(Polygon([(90,-255),(180,-255),(180,-262),(192,-332),(192,-345),(90,-300)])));PT['U']=P['U'].difference(cut);PT['H']=HI
-CAN=[LineString([on(A_,WN,-.02),WN,(93.6,-199.8)]),LineString([(79.6,-194.9),(61,-188.6)])]
+# the promenade on the street side, which the map draws as piers
+PIER=[Polygon([(62.8,-164.7),(86.4,-176.4),(87.5,-173.2),(66.6,-163.2),(65.4,-156.4)]).convex_hull,Polygon([(86.4,-176.4),(92.1,-179.3),(93.2,-176),(87.5,-173.2)]),Polygon([(92.1,-179.3),(146.7,-206.3),(157.7,-206.8),(94.7,-176.7)]),Polygon([(146.7,-206.3),(143.1,-216.8),(153.1,-220.3),(157.7,-206.8)])]
+PQ=[Polygon([(62.8,-164.7),(86.4,-176.4),(92.1,-179.3),(146.7,-206.3),(157.7,-206.8),(163,-203),(161,-198),(97,-167),(90,-163.6),(66.5,-152.5)]),Polygon([tuple(np.array([165.5,-224.5])+np.array([-.9458,.3249])*q+np.array([.3249,.9458])*d) for q,d in((9.5,1),(21.6,1),(21.6,14.6),(9.5,14.6))])]
+CAN=[LineString([on(A_,WN,-.02),WN,(86.3,-197.1),(80,-195.1),(61,-188.6)])]
 EDG=LineString([(219.9,-243.5),A_]).buffer(1.3).union(LineString([S3,(192.6,-350.8),(214.1,-361.1)]).buffer(1.3))
 if __name__=='__main__':
     g=np.load('grid.npy',mmap_mode='r+');i0,i1=int((20-X0)/SP),int((275-X0)/SP);j0,j1=int((-380-Y0)/SP),int((-180-Y0)/SP)
+    jn=int((-146-Y0)/SP)
     if not os.path.exists('op_grid0.npy'):np.save('op_grid0.npy',np.array(g[j0:j1,i0:i1]))
-    old=np.load('op_grid0.npy');h=old/25.-20;y,x=np.meshgrid(Y0+np.arange(j0,j1)*SP,X0+np.arange(i0,i1)*SP,indexing='ij');n=h.copy();lit=np.zeros(h.shape,bool)
+    if not os.path.exists('op_grid1.npy'):np.save('op_grid1.npy',np.vstack([np.load('op_grid0.npy'),np.array(g[j1:jn,i0:i1])]))
+    j1=jn;old=np.load('op_grid1.npy');h=old/25.-20;y,x=np.meshgrid(Y0+np.arange(j0,j1)*SP,X0+np.arange(i0,i1)*SP,indexing='ij');n=h.copy();lit=np.zeros(h.shape,bool)
     s=np.linspace(-SP,SP,9);du,dv=np.meshgrid(s,s);du,dv=du.ravel(),dv.ravel()
     allp=P['F'].union(P['T']).union(P['R']).union(P['U']).union(P['H']).buffer(.05);allq=allp.difference(EDG);blocks={k:P[k] for k in('NE','SE','MID','CRT','YARD','X1','X2')}
     for a,b in zip(*np.nonzero(contains_xy(allp.buffer(3),x,y))):
@@ -51,8 +56,13 @@ if __name__=='__main__':
             if R==['F'] or set(R)=={'F'}:continue        # the quay keeps its old edge
             low=[k for k in R if k in 'F'];n[a,b]=min(h[a,b],*[z(k,x[a,b],y[a,b]) for k in low]) if low else h[a,b];continue
         n[a,b]=min(z(k,x[a,b],y[a,b]) for k in R);lit[a,b]=True
+    for a,b in zip(*np.nonzero(contains_xy(PQ[0],x,y))):
+        if PQ[0].exterior.distance(Point(x[a,b],y[a,b]))>1.15 or LineString([(163,-203),(66.5,-152.5)]).distance(Point(x[a,b],y[a,b]))<3:n[a,b]=max(n[a,b],2.45);lit[a,b]=True
+    for a,b in zip(*np.nonzero(contains_xy(PQ[1],x,y))):
+        q_=np.array([x[a,b],y[a,b]])-A_;e_=np.array([-65.8,22.6])/69.57;s_=float(q_@e_);n[a,b]=np.clip(1.83-.284*(s_-11.8),-.7,2.3);lit[a,b]=True
+    fine=contains_xy(PQ[0].union(PQ[1]).buffer(5),x,y)|(abs(n-h)>.05)
     q=np.clip(np.round((n+20)*25),0,65535).astype('u2');g[j0:j1,i0:i1]=q;g.flush();print('changed',int((abs(n-h)>.05).sum()),'nodes, up to',round(float((n-h).max()),1),'m')
-    F='/home/claude/site3/data/h2_2.webp';I=np.array(Image.open(F).convert('RGB'));r,c=j0-2*1536,i0-2*1536;I[r:r+j1-j0,c:c+i1-i0,0]=q>>8;I[r:r+j1-j0,c:c+i1-i0,1]=q&255;I[r:r+j1-j0,c:c+i1-i0,2][lit]=255;Image.fromarray(I).save(F,lossless=True,quality=80,method=5,exact=True)
+    F='/home/claude/site3/data/h2_2.webp';I=np.array(Image.open(F).convert('RGB'));r,c=j0-2*1536,i0-2*1536;I[r:r+j1-j0,c:c+i1-i0,0]=q>>8;I[r:r+j1-j0,c:c+i1-i0,1]=q&255;I[r:r+j1-j0,c:c+i1-i0,2][lit|fine]=255;Image.fromarray(I).save(F,lossless=True,quality=80,method=5,exact=True)
     # open sky: the roof lies in the open, a little darker close to the glass hall and the towers
     s_=np.load('sky.npy',mmap_mode='r');y0=x0=2*1536;k=np.array(s_[y0:y0+1537,x0:x0+1537]);hall=P['H'];v=k[r:r+j1-j0,c:c+i1-i0].copy()
     for a,b in zip(*np.nonzero(lit)):
