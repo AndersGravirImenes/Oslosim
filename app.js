@@ -8,7 +8,7 @@ let ask=null;const show=()=>{$('bApp').style.display=app()?'none':''},add=(t,s,c
 addEventListener('beforeinstallprompt',e=>{if(!PHONE)return;e.preventDefault();ask=e;if(M.firstChild)fill()});
 addEventListener('appinstalled',()=>{ask=null;$('bApp').style.display='none';M.textContent=''});
 const fill=()=>{M.textContent='';
-  if(!IOS){const a=add('a','Download for Android (66 MB)','sec');a.href=APK;a.rel='noopener';add('p',DROID?'Open the file when it has arrived. The first time, the phone asks you to allow installing from the browser.':'Open oslosim.no on the phone to install it there.')}
+  if(!IOS){const a=add('a','Download for Android (64 MB)','sec');a.href=APK;a.rel='noopener';add('p',DROID?'Open the file when it has arrived. The first time, the phone asks you to allow installing from the browser.':'Open oslosim.no on the phone to install it there.')}
   // on iPhone and iPad only the person can do it, from the browser's own menu
   if(IOS)add('p','Tap Share in the browser, and then “Add to Home Screen”.');else if(!DROID)add('p','iPhone and iPad: open oslosim.no in Safari, tap Share, and then “Add to Home Screen”.');
   if(ask)add('button','Only put it on the home screen','sec').onclick=async()=>{const a=ask;ask=null;try{await a.prompt();await a.userChoice}catch(e){console.warn(e.message)}if(M.firstChild)fill()}};
