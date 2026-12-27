@@ -97,12 +97,12 @@ body.carded :is(#jobs,#jstrip){display:none!important}
 .tag.lift{display:block;background:rgba(255,140,20,.92);color:#16181c;font-weight:900;font-size:15px;border-radius:999px;padding:5px 11px 2px}
 #air{display:none;gap:14px;justify-content:center;font-weight:900;font-size:19px;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:3px}#air b{white-space:nowrap}
 .fh{font-size:16px;margin:14px 0 4px;font-weight:900}.fl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:9px;padding:9px 14px 7px;margin-top:7px;font-weight:700;line-height:1.25}.fl:hover{background:rgba(255,210,60,.2);border-color:var(--hot)}.fl small{display:block;font-weight:500;font-size:14px;color:#dbe1e8}.fl em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-body.air :is(#pE,#pR,#bView){display:none!important}body.amb :is(#pE,#pR,#pF){display:none!important}
+body.air :is(#pE,#pR,#bView){display:none!important}body.amb :is(#pE,#pR,#pF){display:none!important}body.heli :is(#pR,#bView,#bBuild){display:none!important}body.heli #pads :is(#pB,#pF){height:64px;font-weight:900}
 @media(pointer:coarse) and (max-height:500px){body.amb :is(#bTime,#bSnow,#bView){display:none}#card .btns{position:sticky;bottom:-20px;background:rgba(12,16,22,.96);padding:8px 0 12px;margin-bottom:-12px}}
 /* in a car on a phone the brake is one wide pad in the corner, always in the same place */
 body.car #pads #pB{order:-1;width:152px;height:68px;font-size:18px;font-weight:900;background:rgba(150,28,22,.72);border-color:rgba(255,255,255,.7)}#pads button:active{background:rgba(255,210,60,.75);color:#16181c}body.car #pads #pB:active{background:#ff4a3a;color:#fff}
 .tag.hosp{display:block;background:#1f5fd0;color:#fff;font-weight:900;font-size:16px;border:1.5px solid #fff;padding:6px 11px 3px}#card .one{columns:1}
-@media(max-width:700px){body.air #rh{left:14px;transform:none;width:min(246px,calc(100vw - 140px))}}
+@media(max-width:700px){body:is(.air,.heli) #rh{left:14px;transform:none;width:min(246px,calc(100vw - 140px))}}
 /* the house builder */
 #account{align-items:center}#bLogin{background:#fff;color:#16181c;border-color:#fff}#bLogin:hover{background:#e8edf2}#loginMsg{margin:0}
 #guest{position:fixed;z-index:4;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;background:rgba(12,16,22,.92);border-radius:12px;padding:12px 14px;font-weight:700;width:max-content;max-width:calc(100vw - 24px)}#guest span{padding:2px 6px 0}#guest button{border:1px solid rgba(255,255,255,.4);border-radius:7px;min-height:44px;padding:4px 16px 2px;font-weight:900}#guest .gopen::after{content:'';display:inline-block;width:8px;height:8px;margin:0 2px -1px 12px;border:solid;border-width:3px 0 0 3px;transform:rotate(45deg)}#guest:not(.wide){padding:0;white-space:nowrap}#guest .gopen{border:0;padding:4px 18px 2px;background:none;color:inherit}#guest .hot{background:var(--hot);color:#16181c;border-color:var(--hot)}
@@ -247,6 +247,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 <script src="courier.js"></script>
 <script src="ambulance.js"></script>
 <script src="flight.js"></script>
+<script src="heli.js"></script>
 <script src="online.js"></script>
 <script src="house.js"></script>
 <script src="build.js"></script>
