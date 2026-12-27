@@ -4,9 +4,11 @@ package no.oslosim.app;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -19,6 +21,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +33,7 @@ public class Game extends Activity {
     private static final String HOST = "appassets.androidplatform.net", START = "https://" + HOST + "/";
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "json", "application/json", "webmanifest", "application/manifest+json",
         "webp", "image/webp", "png", "image/png", "jpg", "image/jpeg", "woff2", "font/woff2", "woff", "font/woff", "ttf", "font/ttf");
+    private static Update update; // one for the whole app, also when the window is made again
     private WebView web;
 
     @Override protected void onCreate(Bundle old) {
@@ -37,6 +41,11 @@ public class Game extends Activity {
         if (Build.VERSION.SDK_INT >= 28) { // the map goes under the camera hole; the game keeps its buttons clear of it
             WindowManager.LayoutParams p = getWindow().getAttributes(); p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; getWindow().setAttributes(p);
         }
+        if (update == null) try {
+            update = new Update(new java.io.File(getFilesDir(), "game"), Update.text(getAssets().open("game/files.txt")));
+            ConnectivityManager net = getSystemService(ConnectivityManager.class); Update u = update;
+            new Thread(() -> { try { Log.i("OsloSim", "new version ready: " + u.fetch("https://oslosim.no/", net::isActiveNetworkMetered)); } catch (IOException | RuntimeException e) { Log.i("OsloSim", "no new version: " + e); } }).start();
+        } catch (IOException e) { Log.w("OsloSim", "only the game that came with the app", e); }
         open();
     }
 
@@ -52,7 +61,8 @@ public class Game extends Activity {
             String p = u.getPath(); if (p == null || p.isEmpty() || p.equals("/")) p = "/index.html";
             String type = TYPES.getOrDefault(p.substring(p.lastIndexOf('.') + 1), "application/octet-stream");
             try {
-                InputStream in = getAssets().open("game" + p);
+                String n = p.substring(1); if (update != null && !update.has(n)) throw new IOException(n); java.io.File f = update == null ? null : update.file(n);
+                InputStream in = f != null ? new FileInputStream(f) : getAssets().open("game" + p);
                 if (p.equals("/index.html")) in = marked(in);
                 return answer(200, "OK", type, in);
             } catch (IOException e) { return answer(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0])); }

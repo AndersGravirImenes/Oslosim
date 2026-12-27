@@ -60,6 +60,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
 | `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game on the home screen of a phone, and the copy that works without a network. On your own computer the copy is off, unless the address ends with `?app`. `tools/icons/icon.py` draws the icons |
 | `android/` | The same for Android phones and tablets. Open the folder in Android Studio. Each build copies the game in |
+| `tools/files.py` | The list of files the apps use to fetch what is new from oslosim.no. It is made when the page is published. Merge branches with a merge commit, not squash, or apps built from the branch will not update |
 | `ios/` | The game as an iPhone and iPad app with the whole city inside. Open `ios/OsloSim.xcodeproj` in Xcode and choose your own team under Signing. Each build copies the game in with `ios/files.sh`. Log-in, shared houses and other players do not work in the app yet |
 | `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |

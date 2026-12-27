@@ -5,3 +5,4 @@ FROM="$SRCROOT/.."; TO="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/gam
 rsync -a --delete --delete-excluded --include='/*.js' --include='/index.html' --include='/privacy.html' --include='/manifest.webmanifest' --include='/THIRD_PARTY.md' \
   --include='/data/***' --include='/fonts/***' --include='/icons/***' --exclude='*' "$FROM/" "$TO/"
 rm -f "$TO/sw.js" # the copy for the web page; the app has all the files already
+/usr/bin/python3 "$FROM/tools/files.py" "$TO/files.txt" # what is in the app, for Update.swift

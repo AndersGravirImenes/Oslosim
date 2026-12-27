@@ -12,3 +12,4 @@ xcuserdata/
 android/build/
 android/app/build/
 android/local.properties
+/files.txt
