@@ -1,15 +1,31 @@
 {
 const $=i=>document.getElementById(i),go=$('go'),fail=m=>{go.disabled=true;go.firstChild.textContent=m};
+if($('bCreate'))$('bCreate').onclick=()=>{const s=$('start');s.classList.remove('gp');s.classList.add('cp');s.scrollTop=0};
+if($('bBack'))$('bBack').onclick=()=>{const s=$('start'),c=s.classList.contains('cp');s.classList.remove('gp','cp');s.scrollTop=0;$(c?'bCreate':'bGames')?.focus({preventScroll:true})};
 const MARK=[['Opera House',150,-279],['Royal Palace',-1264,796],['City Hall',-915,225],['Stortinget',-554,335],['Munch Museum',293,-476],['Akershus Fortress',-772,-370],['Oslo Cathedral',-173,282],['Oslo Central Station',168,109],['National Theatre',-880,488],['National Museum',-1185,189],['Aker Brygge',-1230,103],['Astrup Fearnley Museum',-1570,-342],['Frogner Park, Monolith',-2858,1970],['Holmenkollen ski jump',-4691,6076],['Ullevaal Stadion',-878,4360],['Bislett Stadion',-929,1672],['Olaf Ryes plass',462,1435],['St. Hanshaugen',-486,1911],['Youngstorget',-56,544],['Botanical Garden',1143,911],['Fram Museum',-2825,-740],['Ekebergparken',540,-1270],['Intility Arena',3167,888],['Nydalen',1172,4670],['Majorstuen',-1944,2235],['Lambertseter',3377,-4088],['Grorud',7404,5428]];
 const LIGHTS=[
   {n:'Day',sun:[-.46,-.52,.72],sunC:[2.9,2.62,2.2],sky:[.80,.88,1.02],gnd:[.36,.34,.31],night:0,exp:.62,bloom:2.2,grade:[1.02,1.0,.97]},
   {n:'Evening',sun:[-.86,.18,.36],sunC:[3.5,1.95,.98],sky:[.50,.54,.74],gnd:[.24,.20,.19],night:.28,exp:.82,bloom:1.6,grade:[1.09,.97,.90]},
-  {n:'Night',sun:[.38,-.42,.80],sunC:[.13,.18,.32],sky:[.105,.135,.225],gnd:[.055,.06,.085],night:1,exp:1.38,bloom:1.0,grade:[.95,.98,1.10]}];
-const nz=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};LIGHTS.forEach(l=>l.sun=nz(l.sun));
-let store={};try{store=JSON.parse(localStorage.getItem('oslo-simulator')||'{}')}catch(e){}
-const st={light:store.light??0,snow:!!store.snow,tilt:!!store.tilt,zoom:1,playing:false,t:0,free:null,L:null,sn:store.snow?1:0,ti:store.tilt?1:0,h:150,q:Math.min(devicePixelRatio||1,1.5),map:false};
+  {n:'Night',sun:[.38,-.42,.80],sunC:[.13,.18,.32],sky:[.105,.135,.225],gnd:[.055,.06,.085],night:1,exp:1.38,bloom:1.0,grade:[.95,.98,1.10]},
+  {n:'Live sun',sun:[-.46,-.52,.72],sunC:[2.9,2.62,2.2],sky:[.80,.88,1.02],gnd:[.36,.34,.31],night:0,exp:.62,bloom:2.2,grade:[1.02,1.0,.97]}];
+const nz=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};LIGHTS.forEach(l=>l.sun=nz(l.sun));
 const mix=(a,b,t)=>Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*t):typeof a==='number'?a+(b-a)*t:b;
-st.L={...LIGHTS[st.light]};
+const LAT=59.91,LON=10.75,azAlt=(az,al,lo=16)=>{const r=Math.PI/180,a=az*r,e=clamp(al,lo,75)*r,c=Math.cos(e);return nz([Math.sin(a)*c,Math.cos(a)*c,Math.sin(e)])};
+function osloSky(mode,winter,now=new Date()){
+  const SC=self.SunCalc;if(!SC)return LIGHTS[mode%3];
+  const base=new Date(winter?'2026-12-21T12:00:00Z':'2026-06-21T12:00:00Z'),T=SC.getTimes(base,LAT,LON);
+  const d=mode===3?now:mode===0?new Date(winter?'2026-12-21T11:45:00Z':'2026-06-21T13:30:00Z'):mode===1?(T.sunsetStart&&!isNaN(T.sunsetStart)?T.sunsetStart:new Date(winter?'2026-12-21T14:10:00Z':'2026-06-21T20:35:00Z')):new Date(winter?'2026-12-21T22:00:00Z':'2026-06-21T23:15:00Z');
+  const sp=SC.getPosition(d,LAT,LON),mp=SC.getMoonPosition(d,LAT,LON),mi=SC.getMoonIllumination(d),al=sp.altitude;
+  const sun=al>-4?azAlt(sp.azimuth,mode===0&&winter?22:al,15):azAlt(mp.altitude>5?mp.azimuth:155,Math.max(mp.altitude,36),26);
+  if(mode===0)return winter?{...LIGHTS[0],sun,sunC:[2.85,2.46,2.04],sky:[.76,.86,1.04],gnd:[.34,.33,.32],exp:.65}:{...LIGHTS[0],sun};
+  if(mode===1)return winter?{...LIGHTS[1],sun,night:.34,exp:.86}:{...LIGHTS[1],sun,night:.24};
+  const mk=.75+.5*(mi.fraction??.5),N={...LIGHTS[2],sun,sunC:LIGHTS[2].sunC.map(v=>v*mk)};
+  if(mode===2)return winter?N:{...N,sky:[.14,.175,.28],gnd:[.07,.075,.105],night:.88,exp:1.28};
+  const dayT=clamp((al-4)/20,0,1),nt=clamp((-al+1.5)/8.5,0,1),wD=dayT,wN=nt*(1-dayT),wE=Math.max(0,1-wD-wN),S=wD+wE+wN||1,f=k=>mix(mix(N[k],LIGHTS[1][k],(wE+wD)/S),LIGHTS[0][k],wD/(wE+wD||1));
+  return{n:'Live sun',sun,sunC:f('sunC'),sky:f('sky'),gnd:f('gnd'),night:nt,exp:f('exp'),bloom:f('bloom'),grade:f('grade'),alt:al}}
+let store={};try{store=JSON.parse(localStorage.getItem('oslo-simulator')||'{}')}catch(e){}
+const st={light:clamp(store.light??0,0,3),snow:!!store.snow,tilt:!!store.tilt,zoom:1,playing:false,t:0,free:null,L:null,sn:store.snow?1:0,ti:store.tilt?1:0,h:150,q:Math.min(devicePixelRatio||1,1.5),map:false};
+let skyGoal=osloSky(st.light,st.snow),skyT=0;st.L={...skyGoal};
 if(!Gfx){fail('This browser has no WebGL 2');throw new Error('no webgl2')}
 let meta,city,pl,mapImg,bus;const hooks={};const tiles=new Map(),pending=new Map(),workers=[];
 // ---------- terrain: everything in the simulation is measured from the local ground, this adds the ground itself
@@ -120,9 +136,10 @@ function stream(cx,cy,r){
 const keys=new Set(),inp={up:0,down:0,left:0,right:0,brake:0,coast:0,stop:0},PHONE=matchMedia('(pointer:coarse)').matches,touch={x:0,y:0,b:0,f:0,r:0};
 const say=(()=>{let h;return(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(h);h=setTimeout(()=>t.style.opacity=0,ms)}})();
 const label=(b,t)=>$(b).firstChild.textContent=t;
-const ui=()=>{label('bTime',LIGHTS[st.light].n);label('bSnow',st.snow?'Winter':'Summer');label('bView',st.tilt?'Tilted':'Top-down')};ui();
+const ui=()=>{skyGoal=osloSky(st.light,st.snow);label('bTime',LIGHTS[st.light].n);label('bSnow',st.snow?'Winter':'Summer');label('bView',st.tilt?'Tilted':'Top-down')};ui();
 const save=()=>{try{localStorage.setItem('oslo-simulator',JSON.stringify({light:st.light,snow:st.snow,tilt:st.tilt,pos:pl?{x:Math.round(pl.x),y:Math.round(pl.y)}:null}))}catch(e){}};
-const act={time(){st.light=(st.light+1)%3;ui();save()},snow(){st.snow=!st.snow;ui();save()},view(){st.tilt=!st.tilt;ui();save()},sound(){if(typeof Sound!=='undefined')Sound.toggle()},map(v){st.map=v??!st.map;$('map').classList.toggle('on',st.map);if(st.map){keys.clear();mapOpen()}else{mapDirty=false;hooks.mapClose?.()}},use(){if(hooks.use?.())return;const m=pl.toggle();if(m)say(m)}};
+const osloClock=()=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}};
+const act={time(){st.light=(st.light+1)%LIGHTS.length;ui();save();if(st.light===3&&skyGoal.alt!==undefined)say(`Live sun in Oslo: ${osloClock()} (${Math.round(skyGoal.alt)}°)`)},snow(){st.snow=!st.snow;ui();save()},view(){st.tilt=!st.tilt;ui();save()},sound(){if(typeof Sound!=='undefined')Sound.toggle()},map(v){st.map=v??!st.map;$('map').classList.toggle('on',st.map);if(st.map){keys.clear();mapOpen()}else{mapDirty=false;hooks.mapClose?.()}},use(){if(hooks.use?.())return;const m=pl.toggle();if(m)say(m)}};
 const begin=()=>{if(!st.ready||st.playing)return;st.playing=true;$('start').classList.add('off');document.body.classList.add('play');if(matchMedia('(pointer:coarse)').matches)$('touch').classList.add('on')};
 $('bTime').onclick=e=>{act.time();e.currentTarget.blur()};$('bSnow').onclick=e=>{act.snow();e.currentTarget.blur()};$('bView').onclick=e=>{act.view();e.currentTarget.blur()};if($('bSound'))$('bSound').onclick=e=>{act.sound();e.currentTarget.blur()};$('bMap').onclick=$('bMini').onclick=e=>{act.map(true);e.currentTarget.blur()};$('bClose').onclick=()=>act.map(false);
 addEventListener('keydown',e=>{if(e.target?.tagName==='INPUT')return;
@@ -169,7 +186,8 @@ const lean=()=>Math.max(st.ti*.62,(st.ahead||0)>.01?st.ahead*.45:0),leans=()=>st
 const cam={x:0,y:0,h:150,r:100,fov:.86,vx:0,vy:0,yaw:Math.PI/2};let obj=new Float32Array(12*6000);
 function tick(dt){
   st.t+=dt;read();if(world.waves.length){for(const w of world.waves)w[3]+=dt;world.waves=world.waves.filter(w=>w[3]<4.2)}
-  const a=LIGHTS[st.light],k=1-Math.exp(-dt*1.6);for(const n of['sun','sunC','sky','gnd','night','exp','bloom','grade'])st.L[n]=mix(st.L[n],a[n],k);st.L.sun=nz(st.L.sun);
+  if(st.light===3&&(skyT-=dt)<=0){skyT=20;skyGoal=osloSky(3,st.snow)}
+  const a=skyGoal,k=1-Math.exp(-dt*1.6);for(const n of['sun','sunC','sky','gnd','night','exp','bloom','grade'])st.L[n]=mix(st.L[n],a[n],k);st.L.sun=nz(st.L.sun);
   st.sn+=((st.snow?1:0)-st.sn)*k;if(Math.abs(st.sn-(st.snow?1:0))<.01)st.sn=st.snow?1:0;world.snow=st.sn;st.ti+=((st.tilt?1:0)-st.ti)*(1-Math.exp(-dt*4));
   const here=world.tile(pl.x,pl.y),run=st.playing&&(!st.map||hooks.racing?.());
   if(run){const f=st.hold?0:((pl.wait||pl.ride||pl.busy>0)&&(inp.brake||st.ff)?6:1);st.rate=f;bus.step(dt*f,cam,!!here||!!pl.ride);
@@ -265,7 +283,8 @@ bc.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Ma
 const mpt=new Map();let grab=false;let mm=0,md=0;
 bc.onpointerdown=e=>{bc.setPointerCapture(e.pointerId);if(!mpt.size&&hooks.grab?.(M.x+(e.clientX-innerWidth/2)/M.s,M.y-(e.clientY-innerHeight/2)/M.s,M.s)){grab=true;mm=0;mpt.set(e.pointerId,[e.clientX,e.clientY]);return}mpt.set(e.pointerId,[e.clientX,e.clientY]);if(mpt.size===1)mm=0;md=0};
 bc.onpointermove=e=>{const p=mpt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];mpt.set(e.pointerId,[e.clientX,e.clientY]);mm+=Math.hypot(dx,dy);if(grab){if(mm>5)hooks.drag(M.x+(e.clientX-innerWidth/2)/M.s,M.y-(e.clientY-innerHeight/2)/M.s);return}if(mpt.size===2){const[a,b]=[...mpt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(md)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/md);md=d;mm=99}else{M.x-=dx/M.s;M.y+=dy/M.s;mapDirty=true}};
-bc.onpointerup=e=>{mpt.delete(e.pointerId);if(grab){grab=false;hooks.drop(mm<=5);return}if(mm>7)return;if(hooks.racing?.()){hooks.point(M.x+(e.clientX-innerWidth/2)/M.s,M.y-(e.clientY-innerHeight/2)/M.s,M.s);return}let x=M.x+(e.clientX-innerWidth/2)/M.s,y=M.y-(e.clientY-innerHeight/2)/M.s,n=null;const hp=Homes.pins?.().find(p=>Math.hypot(p.x-x,p.y-y)*M.s<15);if(hp){act.map(false);Homes.tour(hp.h);return}if(bus)for(const l of bus.L)if(l.m==='f')for(const q of l.st)if(q.q&&Math.hypot(q.q[0]-x,q.q[1]-y)*M.s<14)n=[q.n,q.q[0],q.q[1]];if(!n)for(const m of MARK)if(Math.abs((m[1]-x)*M.s-60)<78&&Math.abs((m[2]-y)*M.s)<15||Math.hypot(m[1]-x,m[2]-y)*M.s<16)n=m;if(n)[,x,y]=n;const[X0,Y0,NX,NY,T]=meta.grid;if(x<X0||y<Y0||x>X0+NX*T||y>Y0+NY*T)return;travel(x,y,n&&n[0]);hooks.free?.();begin()};
+bc.oncontextmenu=e=>e.preventDefault();
+bc.onpointerup=e=>{mpt.delete(e.pointerId);if(grab){grab=false;hooks.drop(mm<=5);return}if(mm>7)return;if(hooks.racing?.()){hooks.point(M.x+(e.clientX-innerWidth/2)/M.s,M.y-(e.clientY-innerHeight/2)/M.s,M.s);return}let x=M.x+(e.clientX-innerWidth/2)/M.s,y=M.y-(e.clientY-innerHeight/2)/M.s,n=null;const wantGps=e.shiftKey||e.button===2||hooks.gpsArm?.();const hp=Homes.pins?.().find(p=>Math.hypot(p.x-x,p.y-y)*M.s<15);if(hp){if(!wantGps){act.map(false);Homes.tour(hp.h);return}n=[hp.n,hp.x,hp.y]}if(!n&&bus)for(const l of bus.L)if(l.m==='f')for(const q of l.st)if(q.q&&Math.hypot(q.q[0]-x,q.q[1]-y)*M.s<14)n=[q.n,q.q[0],q.q[1]];if(!n)for(const m of MARK)if(Math.abs((m[1]-x)*M.s-60)<78&&Math.abs((m[2]-y)*M.s)<15||Math.hypot(m[1]-x,m[2]-y)*M.s<16)n=m;if(n)[,x,y]=n;const[X0,Y0,NX,NY,T]=meta.grid;if(x<X0||y<Y0||x>X0+NX*T||y>Y0+NY*T)return;if(wantGps&&hooks.gpsPick?.(x,y,n&&n[0])){begin();return}travel(x,y,n&&n[0]);hooks.free?.();begin()};
 bc.onpointercancel=e=>{mpt.delete(e.pointerId);grab=false};
 function travel(x,y,n){pl.place(x,y);city.clear();st.free=null;if(n)say(n);act.map(false);save()}
 // ---------- loop with adaptive resolution
