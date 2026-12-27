@@ -1,0 +1,1 @@
+# Trains: working scripts, run in this order from one folder: ex.py (routes and tracks from OpenStreetMap), near.js, mk.py (lines), sched.py (timetable without conflicts), sta.py (stations), out.py (writes data/transit.json)
