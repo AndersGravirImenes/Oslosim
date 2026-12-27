@@ -104,21 +104,16 @@ function step(dt){
   return false}
 
 function frame(add,see,t){
-  // Moored & moving boats/kayaks
+  // Moored & moving boats/kayaks using custom 3D meshes (27 small boat, 28 kayak)
   for(const b of BOATS){
     if(!see(b.x,b.y))continue;
     const bob=Math.sin(t*2.1+b.x*.05)*.06,roll=Math.sin(t*1.6+b.y*.05)*.04,kay=b.kind==='kayak';
-    const ca=Math.cos(b.a),sa=Math.sin(b.a);
-    // Hull composed from existing solid mesh (17=ferry scaled down? No, use box-like mesh 0/25/12 cleanly)
-    add(25,b.x,b.y,.15+bob,b.a,b.c,0,roll,0,0,0);
-    add(25,b.x+ca*(kay?1.15:1.5),b.y+sa*(kay?1.15:1.5),.18+bob,b.a,b.c,0,roll,.12,0,0);
-    add(25,b.x-ca*(kay?1.15:1.5),b.y-sa*(kay?1.15:1.5),.18+bob,b.a,b.c,0,roll,-.12,0,0);
-    if(!kay)add(25,b.x-ca*.6,b.y-sa*.6,.52+bob,b.a,[.92,.92,.94],0,roll,0,0,0)}
-  // Winter sleds
+    add(kay?28:27,b.x,b.y,bob,b.a,b.c,0,roll,0,0,0)}
+  // Winter sleds using custom 3D mesh 29
   if(world.snow>=.35)for(const s of SLEDS){
     if(!see(s.x,s.y))continue;
-    add(25,s.x,s.y,.14,s.a,s.c,0,0,0,0,0);
-    add(25,s.x+Math.cos(s.a)*.45,s.y+Math.sin(s.a)*.45,.16,s.a,[.92,.92,.92],0,0,0,0,0)}
+    const sl=world.slope(s.x,s.y,s.a,2);
+    add(29,s.x,s.y,0,s.a,s.c,0,0,-sl,0,0)}
   // Spikersuppa glowing ice rink marker when winter is on
   if(world.snow>=.35&&see(RINK.x,RINK.y)){
     for(let i=0;i<16;i++){
