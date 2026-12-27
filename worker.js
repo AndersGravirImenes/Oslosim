@@ -119,7 +119,7 @@ function box(M,I,cx,cy,ux,uy,hl,hw,z0,z1,c,ct){
   quad(I,...p.map(q=>M.v(q[0],q[1],z1,q[0],q[1],0,1,UP,ct??c)));
 }
 // Houses that people have described themselves. The parts are given in the house's own axes and take the place of the measured shape
-let HOMES=[];
+let HOMES=[],FRONTS=[]; // fronts read from players' photos: [x, y, kind, [r, g, b]]
 // Trees keep off streets, rails and paths. A trunk in the way moves to the kerb, or goes when there is no room for it there.
 // Under a raised road it stays lower than the road, and a crown reaches only a little way out over the lanes.
 let EB=null; // the area each street covers
@@ -266,9 +266,11 @@ function build(ti,tj,text){
   const fromFlat=(b0,rings)=>{const o=rings[0];let g=0,lo=1e9;for(let i=0;i<o.length;i+=2){const h=HG(o[i],o[i+1]);g+=h/(o.length/2);lo=Math.min(lo,h)}const f=B.f;for(let i=b0;i<B.n;i++){const k=i*9;if(f[k+2]<.01){if(f[k+4]===f[k+2])f[k+4]=lo-.6-g;f[k+2]=lo-.6}else f[k+2]+=g}};
   // a building that is replaced is read like the others and then taken away again, so everything after it stays the same
   let undo=null;const takeBack=()=>{if(!undo)return;B.n=undo.b;K.length=undo.k;seg.length=undo.s;ras.set(undo.ras);rf.set(undo.rf);undo=null};
+  const FT=FRONTS.filter(f=>f[0]>ox-200&&f[1]>oy-200&&f[0]<ox+1200&&f[1]<oy+1200);PAL.length=256;
   for(let n=r.u();n--;){
-    takeBack();const st=r.c(),roof=r.c(),wi=r.c(),ri=r.c(),e=r.u()/10,mh=r.u()/10,rh=r.u()/10,rings=[];
+    takeBack();let st=r.c();const roof=r.c();let wi=r.c();const ri=r.c(),e=r.u()/10,mh=r.u()/10,rh=r.u()/10,rings=[];
     for(let q=r.u();q--;)rings.push(ring());
+    if(FT.length&&mh<2.5){const f=FT.find(f=>inRing(rings[0],f[0]-ox,f[1]-oy));if(f){st=f[2];wi=PAL.push(f[3])-1}}
     if(EXTRA.length&&replaced(rings[0],ox,oy)||gone(rings[0],ox,oy))undo={b:B.n,k:K.length,s:seg.length,ras:ras.slice(),rf:rf.slice()};
     let sk=[],faces=[],dir=255;
     if(roof===5){const h=home(rings[0],ti,tj,ox,oy),n0=B.n,k0=K.length;measured(st,wi,ri,mh,rings);if(h){if(h.keep)adapt(B,K,h,n0,k0,ox,oy);else{B.n=n0;K.length=k0}if(h.parts)custom(B,K,h,ox,oy,{M,I,seg})}continue}
@@ -495,6 +497,7 @@ onmessage=({data:d})=>{
   if(d.land){const k=d.land.j*32+d.land.i;if(d.land.h)HM.set(k,d.land);else HM.delete(k);blocks.delete(d.land.i+','+d.land.j);lk='';return}
   if(d.dec){decode(d);return} // pictures of heights and sky are unpacked here, away from the page
   if(d.extra){EXTRA=d.extra;return}
+  if(d.fronts){FRONTS=d.fronts;return}
   if(d.roads){R=parseRoads(d.roads,d.cyc);EB=null;NE.clear();for(const e of R.E)if(e.k<7)for(const n of[e.a,e.b]){let a=NE.get(n);if(!a)NE.set(n,a=[]);a.push(e)}
     // the paths are cut into pieces, one for each tile
     CP.clear();if(d.cyc)for(const[f,w,...p]of d.cyc.p){let x=0,y=0,k='',run=null;const P=[];for(let i=0;i<p.length;i+=2){x+=p[i]/10;y+=p[i+1]/10;P.push([x,y])}for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],t=Math.floor(((a[0]+b[0])/2-d.grid[0])/d.grid[4])+','+Math.floor(((a[1]+b[1])/2-d.grid[1])/d.grid[4]);if(t!==k){k=t;run=[a[0],a[1],0];if(!CP.has(t))CP.set(t,[]);CP.get(t).push([f,w,run])}run.push(b[0],b[1],0)}}
