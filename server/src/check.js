@@ -51,4 +51,21 @@ export function checkFlight(k, v, p) {
   const d = far(n - 1, F.e), t = v - Math.max(0, d - 5); if (d > 121) return 'does not end at the mark';
   return t < 2 * (n - 2) - 0.5 || t > 2 * (n - 1) + 0.5 ? 'time does not fit the route' : '';
 }
-export const okPay = v => Number.isInteger(v) && v > 0 && v <= 4000;
+export function okPay(v, log) {
+  if (!Number.isInteger(v) || v <= 0 || v > 4000) return false;
+  if (log === undefined) return v <= 1600;
+  if (!Array.isArray(log) || log.length < 3 || log.length > 80) return false;
+  let sum = 0, box = 0, pt = 0, px = -56, py = 544;
+  for (let i = 0; i < log.length; i++) {
+    const e = log[i]; if (!Array.isArray(e) || e.length !== 4 || !e.every(num)) return false;
+    const [t, x, y, pay] = e;
+    if (i === 0) { if (t !== 0 || Math.hypot(x + 56, y - 544) > 25 || pay !== 0) return false; continue; }
+    if (t < pt || t > 605 || Math.abs(x) > 2e4 || Math.abs(y) > 2e4) return false;
+    // bikes and e-scooters top out under 13 m/s even downhill, plus a small stop radius margin
+    if (Math.hypot(x - px, y - py) > (t - pt) * 14.5 + 32) return false;
+    if (pay === 0) { if (++box > 3) return false; }
+    else { if (!Number.isInteger(pay) || pay < 0 || pay > 420 || --box < 0) return false; sum += pay; }
+    pt = t; px = x; py = y;
+  }
+  return sum === v;
+}

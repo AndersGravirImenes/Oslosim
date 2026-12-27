@@ -5,8 +5,8 @@ const PAINT=[[.72,.73,.74],[.72,.73,.74],[.022,.024,.028],[.022,.024,.028],[.10,
 const SHOW=[[.83,.50,.07],[.90,.03,.32],[.23,.02,.62],[.30,.80,.03],[.02,.55,.62]],paintOf=v=>v<1?PAINT[v*PAINT.length|0]:SHOW[(v|0)-1];
 // l length, w half width, v top speed m/s, a acceleration, m mass kg, b wheelbase
 const CAR=[{l:4.5,w:.92,v:47,a:6.2,m:1500,b:2.7,n:'Sedan'},{l:4.6,w:.96,v:44,a:5.8,m:1900,b:2.8,n:'SUV'},{l:5.3,w:1,v:38,a:4.4,m:2300,b:3.3,n:'Van'},{l:4.5,w:.92,v:48,a:6.4,m:1550,b:2.7,n:'Taxi'},{l:12.1,w:1.27,v:27,a:2,m:14000,b:6,n:'City bus'},{l:7.7,w:1.25,v:15,a:1,m:12000,b:6,n:'Tram'},{l:17.7,w:1.5,v:20,a:1,m:30000,b:12,n:'Train'},{l:9.3,w:1.25,v:30,a:2.6,m:9000,b:5.4,n:'Lorry'},
-  {l:1.75,w:.32,v:8.6,a:2.8,m:95,b:1.1,n:'City bike',s:[12,4]},{l:1.2,w:.28,v:5.8,a:2.6,m:100,b:.9,n:'E-scooter'}];
-const light=c=>!!c&&c.ty>=8,inertia=q=>q.m*(q.l*q.l+4*q.w*q.w)/12;
+  {l:1.75,w:.32,v:8.6,a:2.8,m:95,b:1.1,n:'City bike',s:[12,4]},{l:1.2,w:.28,v:5.8,a:2.6,m:100,b:.9,n:'E-scooter'}];CAR[17]={l:21,w:3.2,v:9,a:.8,m:90000,b:13,n:'Ferry'};
+const light=c=>!!c&&(c.ty===8||c.ty===9),inertia=q=>q.m*(q.l*q.l+4*q.w*q.w)/12;
 // ---------- contact between two oriented boxes: normal from B to A, depth, contact point
 const HIT={nx:0,ny:0,d:0,x:0,y:0};
 function sat(ax,ay,aa,al,aw,bx,by,ba,bl,bw){
@@ -114,7 +114,7 @@ class City{
     this.trams.push({e,d,s:clamp(d>0?n.s:e.L-n.s,.5,e.L),k:12,ty:6,n:4,g:17.9,v:15,trail:[],x:n.x,y:n.y,z:n.z,a:0,c:[0,1,2,3].map(()=>[.02,.12,.09])})}
   // every solid thing on wheels near the camera
   bodies(){return this.B||(this.B=[])}
-  gather(pl){const B=this.B=[];for(const c of this.traffic){B.push(c);c.own=c}const f=this.focus;for(const c of this.idle){c.own=c;const r=f?f.r+(c.ty<8?300:70):1e9;if(c.dyn>0||!f||Math.abs(c.x-f.x)<r&&Math.abs(c.y-f.y)<r)B.push(c)}for(const o of this.svc)for(const m of o.mods){m.own=o;m.ty=o.ty;B.push(m)}for(const o of this.trams)if(o.mods)for(const m of o.mods){m.own=o;m.ty=6;m.vx=Math.cos(m.a)*o.v;m.vy=Math.sin(m.a)*o.v;B.push(m)}if(pl.car&&!pl.ride)B.push(pl.body());return B}
+  gather(pl){const B=this.B=[];for(const c of this.traffic){B.push(c);c.own=c}const f=this.focus;for(const c of this.idle){c.own=c;const r=f?f.r+(c.ty<8?300:70):1e9;if(c.dyn>0||!f||Math.abs(c.x-f.x)<r&&Math.abs(c.y-f.y)<r)B.push(c)}for(const o of this.svc)if(o.ty!==17)for(const m of o.mods){m.own=o;m.ty=o.ty;B.push(m)}for(const o of this.trams)if(o.mods)for(const m of o.mods){m.own=o;m.ty=6;m.vx=Math.cos(m.a)*o.v;m.vy=Math.sin(m.a)*o.v;B.push(m)}if(pl.car&&!pl.ride)B.push(pl.body());return B}
   // traffic lights: where OpenStreetMap marks them, and at large crossings of divided roads
   signals(){
     const R=this.R,E=R.E,n=R.nx.length,dg=new Uint8Array(n),up=new Int32Array(n).map((_,i)=>i),f=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};this.cl=new Int32Array(n).fill(-1);this.sig=[];this.gate=new Map();

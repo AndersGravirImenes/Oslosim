@@ -47,10 +47,10 @@ function brief(){
   get().catch(e=>{console.error(e);say('The addresses did not load. Try again',4000);P=null})}
 function home(){st.hold=true;st.free=null;st.zoom=1;pl.reset();Object.assign(pl,{puff:1,road:null});city.clear();O.restock();bus.t=0;bus.D.clear();bus.N.clear();pl.place(...HOME)}
 function start(){if(S.mode!=='cbrief')return;if(!P){say('Loading the addresses');get().then(start,()=>say('The addresses did not load. Try again',4000));return}
-  card(null);Object.assign(G,{t:SHIFT,pay:0,jobs:[],offers:[],done:[],lost:0,on:true,gen:0,warn:0,cd:3.2,fell:0,go:false,still:true,open:true});P0=[];pv=null;S.mode='ccount';for(let i=0;i<OPEN;i++){const o=offer();if(o)G.offers.push(o)}}
+  card(null);Object.assign(G,{t:SHIFT,pay:0,jobs:[],offers:[],done:[],ev:[[0,HOME[0],HOME[1],0]],lost:0,on:true,gen:0,warn:0,cd:3.2,fell:0,go:false,still:true,open:true});P0=[];pv=null;S.mode='ccount';for(let i=0;i<OPEN;i++){const o=offer();if(o)G.offers.push(o)}}
 function end(){
   S.mode='cdone';G.on=false;st.hold=true;st.ff=false;if(st.map)O.act.map(false);pl.vx=pl.vy=0;board();const T=G.pay,old=mem.courier?.best||0,best=T>old,rec=Net.shifts()[0],t0=performance.now();
-  mem.courier={best:Math.max(T,old),n:(mem.courier?.n||0)+1,d:best?G.done.length:mem.courier?.d||0};keep();if(best)Net.saveShift();
+  mem.courier={best:Math.max(T,old),n:(mem.courier?.n||0)+1,d:best?G.done.length:mem.courier?.d||0,log:best?{kr:T,d:G.ev}:mem.courier?.log};keep();if(best)Net.saveShift();
   card(c=>{c.append(el('p','over','Shift over'),el('h2','',kr(T)),el('p','',(G.done.length===1?'1 delivery. ':G.done.length+' deliveries. ')+(!T?'Nothing was delivered this time.':best?(!rec||T>rec.t?(rec?'New record! ':''):'')+(old?kr(T-old)+' better than your best.':'Your first paid shift.'):T===old?'The same as your best.':kr(old-T)+' behind your best.')+(G.lost?' '+(G.lost===1?'1 order was':G.lost+' orders were')+' lost in falls.':'')+(G.jobs.some(j=>j.st==='go')?' What was still in the box is not paid.':'')));
     if(G.done.length){const L=el('div','res');G.done.forEach((j,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',j.what+' to '+addr(j.d)),el('em','',kr(j.got)));L.append(r)});c.append(L)}
     const B=el('div','btns'),a=el('button','pri','Another shift'),m=el('button','sec','Menu');a.onclick=brief;m.onclick=toMenu;B.append(a,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)brief();return true}}})}
@@ -67,9 +67,9 @@ function tick(dt,real){
   const v=H(pl.vx,pl.vy),ty=pl.car?.ty;if(pv&&ty>=8&&pv.ty===ty&&pv.v>2.4&&!pl.hurt){const hit=Math.max(0,pv.v-v-6.3*dt);if(hit>.02)for(const j of G.jobs)if(j.st==='go'&&j.g.soft)j.ok=Math.max(.2,j.ok-hit*.07)}pv={v,ty};
   if(pl.hurt){const n=G.jobs.filter(j=>j.st==='go').length;if(n){G.lost+=n;G.fell=n;G.jobs=G.jobs.filter(j=>j.st!=='go');board()}
     if(pl.down>1.7&&!(pl.wet&&pl.wet.t<3.2)){const w=pl.hurt.why;pl.place(pl.x,pl.y);say(w+(G.fell?'. The goods are ruined':'')+'. Find a new ride',3600);G.fell=0}return}
-  if(v<2.4&&!pl.fresh)for(const j of[...G.jobs]){const q=goal(j);if(H(q.x-pl.x,q.y-pl.y)>10)continue;
-    if(j.st==='get'){j.st='go';j.t=0;say(j.what+' picked up. Deliver to '+addr(j.d),3200)}
-    else{j.got=Math.round(worth(j));G.pay+=j.got;G.done.push(j);G.jobs.splice(G.jobs.indexOf(j),1);say(j.got?'Delivered. +'+kr(j.got):'Delivered too late. No pay',3000)}board()}
+  if(v<2.4&&!pl.fresh)for(const j of[...G.jobs]){const q=goal(j);if(H(q.x-pl.x,q.y-pl.y)>10)continue;const at=Math.round((SHIFT-G.t)*10)/10;
+    if(j.st==='get'){j.st='go';j.t=0;G.ev.push([at,Math.round(q.x),Math.round(q.y),0]);say(j.what+' picked up. Deliver to '+addr(j.d),3200)}
+    else{j.got=Math.round(worth(j));G.pay+=j.got;G.done.push(j);G.ev.push([at,Math.round(q.x),Math.round(q.y),j.got]);G.jobs.splice(G.jobs.indexOf(j),1);say(j.got?'Delivered. +'+kr(j.got):'Delivered too late. No pay',3000)}board()}
   // new offers fill the gaps, and far away ones are replaced
   if((G.gen-=dt)<=0){G.gen=2.5;if(G.offers.length<OPEN){const o=offer();if(o){G.offers.push(o);board()}}else{const i=G.offers.findIndex(o=>dist(o.p,pl)>1100);if(i>=0){G.offers.splice(i,1);board()}}}
   if((boardT-=real)<=0){boardT=1;if(!$('jobs').matches(':hover')||G.jobs.length)live()}}
