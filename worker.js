@@ -86,6 +86,8 @@ function band(M,I,P,hw,col,ra=0,rb=0,dz=0,cap=true,off=0){
 }
 // vertical sides (and optional parapet) of a raised deck
 function sides(M,I,P,hw,solid,rail_,col,hb,free){
+  // short pieces, so that a railing ends where another deck joins
+  if(rail_&&free){const p=[P[0],P[1],P[2]],h=hb&&[hb[0]];for(let i=3;i<P.length;i+=3){const n=Math.max(1,Math.ceil(Math.hypot(P[i]-P[i-3],P[i+1]-P[i-2])/2));for(let j=1;j<=n;j++){for(let k=0;k<3;k++)p.push(P[i-3+k]+(P[i+k]-P[i-3+k])*j/n);if(h)h.push(hb[i/3-1]+(hb[i/3]-hb[i/3-1])*j/n)}}P=p;hb=h}
   const n=P.length/3;
   for(let i=1;i<n;i++){
     const ax=P[i*3-3],ay=P[i*3-2],az=P[i*3-1],bx=P[i*3],by=P[i*3+1],bz=P[i*3+2];let dx=bx-ax,dy=by-ay;const l=Math.hypot(dx,dy);const ga=hb?hb[i-1]:0,gb=hb?hb[i]:0;if(l<.05||az+bz-ga-gb<.3)continue;dx/=l;dy/=l;
@@ -246,6 +248,8 @@ function build(ti,tj,text){
     const dir=r.c()/250*Math.PI/2,lat=r.c(),o=rings[0],seed=rand(),wc=pal(wi,st),lx=Math.cos(dir),ly=Math.sin(dir),c=PAL[ri],warm=c[0]>c[2]*1.35,light=c[0]>225,Z=()=>r.u()/20-30;
     let g=0,lo=1e9;for(let i=0;i<o.length;i+=2){const h=HG(o[i],o[i+1]);g+=h/(o.length/2);lo=Math.min(lo,h)}const base=mh>.3?g+mh:lo-.6;
     fill(rf,rings,1);if(mh<3)fill(ras,rings,200);if(mh<2.5)for(const q of rings)for(let i=0,k=q.length;i<k;i+=2)seg.push(q[i],q[i+1],q[(i+2)%k],q[(i+3)%k]);
+    // a building partly on a bridge has walls to run into only where it stands on the ground
+    if(mh>=2.5)for(const q of rings)for(let i=0,k=q.length;i<k;i+=2){const ax=q[i],ay=q[i+1],dx=q[(i+2)%k]-ax,dy=q[(i+3)%k]-ay,n=Math.ceil(Math.hypot(dx,dy)/3);for(let j=0;j<n;j++)if(Math.abs(HG(ax+dx*(j+.5)/n,ay+dy*(j+.5)/n)-base)<1.2)seg.push(ax+dx*j/n,ay+dy*j/n,ax+dx*(j+1)/n,ay+dy*(j+1)/n)}
     const tile=pal(ri,warm?20:seed<.35?20:21),flat=pal(ri,light?30:22),plain=pal(wi,23);let run=0;
     // whole facade lines, so that window bays are spaced evenly between two corners
     const bw=st===1?2.4:st===4?4.2:st===5?4.6:2.05+.75*(seed*13%1),classic=st===1||st===2||st===4||st===5||st===6,EG=[];
@@ -378,7 +382,8 @@ function build(ti,tj,text){
     if(fl&1&&HOMES.some(h=>h.span&&h.t===ti+'_'+tj&&h.span.off.some(z=>Math.hypot(z[0]-ox-(p[0]+p[c*3-3])/2,z[1]-oy-(p[1]+p[c*3-2])/2)<z[2])))continue;
     if(fl&1){let L=0;const S=[0];for(let i=3;i<p.length;i+=3){L+=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2]);S.push(L)}
       let q=[];const H=L>28?4.9:.35,sl=L>28?Math.max(.12,2*H/L*1.6):.2;for(let s=0;s<=L;s+=Math.min(4,L/2)){let j=1;while(j<S.length-1&&S[j]<s)j++;const t=(s-S[j-1])/((S[j]-S[j-1])||1);q.push(p[j*3-3]+(p[j*3]-p[j*3-3])*t,p[j*3-2]+(p[j*3+1]-p[j*3-2])*t,Math.min(H,s*sl,(L-s)*sl))}
-      if(fl&2)q=p;const[qa,hb]=lift(q);band(M,J[0],qa,w/2,cc,0,0,.05,false);sides(M,J[0],qa,w/2,false,Math.max(...q.filter((_,i)=>i%3===2))>1,rgbm(150,146,140,22),hb);walkPaths.push(q);decks.push({w:w/2,p:new Float32Array(q)})}
+      if(fl&2)q=p;const[qa,hb]=lift(q);band(M,J[0],qa,w/2,cc,0,0,.05,false);if(fl&4)for(let i=3;i<qa.length;i+=3)DK.push([qa[i-3],qa[i-2],qa[i],qa[i+1],w/2+.4,qa[i-1],qa[i+2],-1]); // a platform: no railing, and none on the track beside it
+      sides(M,J[0],qa,w/2,false,!(fl&4)&&Math.max(...q.filter((_,i)=>i%3===2))>1,rgbm(150,146,140,22),hb);walkPaths.push(q);decks.push({w:w/2,p:new Float32Array(q)})}
     else{band(M,I[1],p,w/2,cc,0,0,0,ty<4||ty===5);if(ty<4){walkPaths.push(p);PW.push([p,w/2])}if(ty<5)pave(p,w/2,ty===4?206:205)}
     if(ty===10)for(let i=3;i<p.length;i+=3){const L=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2]);for(let s=0;s<=L;s+=1){const x=(p[i-3]+(p[i]-p[i-3])*s/L)/2|0,y=(p[i-2]+(p[i+1]-p[i-2])*s/L)/2|0;if(x>=0&&y>=0&&x<N2&&y<N2)ras[y*N2+x]=20}}
   }
@@ -415,7 +420,7 @@ function build(ti,tj,text){
     if(e.k<=10){
       const m=e.f&32||e.k===10?6:e.f&16&&!e.bl&&!e.br?5:e.k===8?3:4,y=e.cy||0,c=rgbm(e.k|(y&7)<<4,Math.min(15,e.l)|(e.f&1)<<4|(y>>3&7)<<5,e.s?1:0,m);
       if(e.s)band(M,W,q,hw+e.s,rgbm(0,0,0,3),ra,rb,d1,!up&&cp);
-      if(up){sides(M,J[0],q,hw+e.s+.3,!(e.f&2),e.f&2,rgbm(0,0,0,22),hb,edgeOf(e.i));if(!e.s)band(M,W,q,hw+.35,rgbm(0,0,0,22),0,0,d1,false)}
+      if(up){sides(M,J[0],q,hw+e.s+.3,!(e.f&2),e.f&2,rgbm(0,0,0,22),hb,edgeOf(e.i));if(!e.s)band(M,W,q,hw+.35,rgbm(0,0,0,22),ra,rb,d1,false)}
       band(M,A,q,hw,c,ra,rb,d2,cp);
       if(!up)stamp(q,hw+e.s,e.s?204:201);
       if(e.k<7)for(const z of e.cr){

@@ -88,6 +88,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `tools/city/fronts.py`, `fronts.json` | Wall colour and kind of front for buildings seen in photos, so far 42 around Majorstuen. The script puts them into the map tiles, and is run after `pack3.py`. The list names the photo on Wikimedia Commons that each was read from. No photos are stored |
 | `fonts/` | The Overpass typeface |
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
+| `tools/city/bridges/dig.py` | Digs out a road where the height scan had left the bank under a bridge, and makes what crosses it a bridge: Drammensveien under the railway at Skøyen, and Ring 3 at Holmenveien and Gjerdrums vei. Run after the scripts that make heights, map tiles, streets and lines |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
 | `CONTRIBUTING.md`, `CLAUDE.md` | How to help, for people and for AI agents |
 | `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro, bus, ferry and train lines. `node tools/tests/trains.js` checks that no two trains touch. `node tools/tests/house.js` checks the rules for player houses. `node tools/tests/treecheck.js` checks tree placement |
