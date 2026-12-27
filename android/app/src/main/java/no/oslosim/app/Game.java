@@ -69,7 +69,7 @@ public class Game extends Activity {
         }
 
         // the phone may close the page to free memory while the app is in the background
-        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { v.destroy(); open(); return true; }
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { open(); v.destroy(); return true; }
     }
 
     private static WebResourceResponse answer(int code, String why, String type, InputStream in) {
@@ -98,5 +98,5 @@ public class Game extends Activity {
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { super.onDestroy(); ((android.view.ViewGroup) web.getParent()).removeView(web); web.destroy(); }
 }
