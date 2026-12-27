@@ -1,6 +1,12 @@
 # Caddy site for the houses. No access log: the AI addresses are secrets, and they are part of the path
 hus.oslosim.no {
-	request_body {
+	# only a photo of a building may be larger
+	@photo path /photo
+	@other not path /photo
+	request_body @photo {
+		max_size 450KB
+	}
+	request_body @other {
 		max_size 96KB
 	}
 	reverse_proxy unix//run/oslosim-hus/http.sock

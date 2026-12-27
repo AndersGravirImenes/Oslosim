@@ -9,8 +9,8 @@ const db = new DatabaseSync(env.DATABASE || 'homes.db'); db.exec('PRAGMA journal
 const known = new Map(), run = (q, a) => { if (/^\s*CREATE/.test(q)) { db.exec(q); return []; } let s = known.get(q); if (!s) known.set(q, s = db.prepare(q)); return s.all(...a); };
 const homes = new Homes({ storage: { sql: { exec(q, ...a) { const r = run(q, a); return { toArray: () => r }; } } } }, env);
 
-// photos that nobody read are deleted on time, also when no one is playing
-setInterval(() => { try { homes.sweep(Date.now()); } catch (e) { console.error(e); } }, 60e3).unref();
+// photos that nobody read are deleted on time, also when no one is playing, and what has been deleted does not stay behind in the log of the database
+setInterval(() => { try { homes.sweep(Date.now()); db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { console.error(e); } }, 60e3).unref();
 
 // two plain pages, which Google asks for before everyone may log in
 const HEAD = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oslo Simulator: your house</title><style>:root{color-scheme:dark}body{margin:0;background:#0c1016;color:#e8edf2;font:17px/1.55 system-ui,sans-serif}main{max-width:60ch;margin:0 auto;padding:56px 20px}h1{font-size:34px;line-height:1.15}a{color:#ffd23c}</style>';
