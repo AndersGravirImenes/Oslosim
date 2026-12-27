@@ -57,6 +57,7 @@ body:not(.play) :is(#mini,#speed,#place,#tools){opacity:0;pointer-events:none}bo
 #board h3{font-size:15px;margin:12px 10px 4px}.who{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:3px 10px;align-items:center}.who em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .note{font-size:14px;color:#c3ccd6;margin:10px 10px 0}
 #start p.note{margin:0 0 4px}
+#appMsg{margin:0 0 12px;max-width:520px}#appMsg:empty{display:none}#appMsg p{margin:8px 0}#appMsg .sec{display:inline-flex;align-items:center;color:#fff;font-size:18px;text-decoration:none}
 #rh{left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center;background:var(--panel);border-radius:10px;padding:9px 22px 7px;min-width:250px}
 #rhLeg{font-weight:700;font-size:15px}#rhT{font-weight:900;font-size:40px;line-height:1.05;font-variant-numeric:tabular-nums}#rhS{font-size:14px;color:#cfd6de}
 #rank{left:max(18px,env(safe-area-inset-left));top:118px;width:216px;background:rgba(14,18,24,.66);border-radius:9px;padding:7px 2px 5px;font-size:15px}
@@ -222,8 +223,8 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
     <a class="game" href="https://github.com/akselfridstrom-dotcom/Oslosim/issues/new/choose" target="_blank" rel="noopener"><b>Report a mistake</b><span>Wrong stop, stuck bus or bad street? Tell us in a short form</span></a>
     <a class="game" href="https://github.com/akselfridstrom-dotcom/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22" target="_blank" rel="noopener"><b>Pick your title</b><span>Take care of a part of Oslo, draw a building or fix a small task</span></a>
   </div>
-  <div class="cta pm"><button class="sec" id="bVisit" type="button" disabled style="display:none">Visit a shared house</button><button class="sec" id="bPresence" type="button" style="display:none">Show me in the city</button><button class="sec" id="bApp" type="button" style="display:none">Put it on the home screen</button></div>
-  <p class="note pm" id="appMsg" role="status"></p>
+  <div class="cta pm"><button class="sec" id="bVisit" type="button" disabled style="display:none">Visit a shared house</button><button class="sec" id="bPresence" type="button" style="display:none">Show me in the city</button><button class="sec" id="bApp" type="button" style="display:none" aria-controls="appMsg" aria-expanded="false">Get the app</button></div>
+  <div class="note pm" id="appMsg" role="status"></div>
   <div class="cta pg"><button class="sec" id="bResume" disabled style="display:none"></button><button class="sec" id="bLive" disabled style="display:none">Start a live race</button></div>
   <p class="note pg" id="online"></p><p class="note"><a href="privacy.html" style="color:inherit">Privacy</a> · <button type="button" id="bLang" style="text-decoration:underline;padding:0">Norsk</button></p>
   <div class="keys pm"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>move</span><span><kbd>Shift</kbd>sprint</span><span><kbd>Space</kbd>brake</span><span><kbd>E</kbd>take bike, scooter or car</span><span><kbd>R</kbd>ride from a stop</span><span><kbd>M</kbd>map and waypoints</span></div>

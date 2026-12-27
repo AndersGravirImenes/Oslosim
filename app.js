@@ -1,14 +1,18 @@
-// The game as an app on the home screen: the button that puts it there, and the copy that works without a network (sw.js).
+// The game as an app: the button that gets it, and the copy that works without a network (sw.js).
 (()=>{
 const $=i=>document.getElementById(i),UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Mac/.test(UA)&&navigator.maxTouchPoints>1,PHONE=matchMedia('(pointer:coarse)').matches;
 const app=()=>self.OSLO_APP||navigator.standalone||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches;
-let ask=null;const show=()=>{$('bApp').style.display=PHONE&&!app()&&(IOS||ask)?'':'none'};
-addEventListener('beforeinstallprompt',e=>{if(!PHONE)return;e.preventDefault();ask=e;show()});
-addEventListener('appinstalled',()=>{ask=null;$('bApp').style.display='none';$('appMsg').textContent=''});
-$('bApp').onclick=async()=>{
+// always the newest one: see android/ in README.md
+const APK='https://github.com/AndersGravirImenes/Oslosim/releases/latest/download/oslosim.apk',DROID=/Android/.test(UA),M=$('appMsg');
+let ask=null;const show=()=>{$('bApp').style.display=app()?'none':''},add=(t,s,c)=>{const e=document.createElement(t);e.textContent=s;if(c)e.className=c;M.append(e);return e};
+addEventListener('beforeinstallprompt',e=>{if(!PHONE)return;e.preventDefault();ask=e;if(M.firstChild)fill()});
+addEventListener('appinstalled',()=>{ask=null;$('bApp').style.display='none';M.textContent=''});
+const fill=()=>{M.textContent='';
+  if(!IOS){const a=add('a','Download for Android (66 MB)','sec');a.href=APK;a.rel='noopener';add('p',DROID?'Open the file when it has arrived. The first time, the phone asks you to allow installing from the browser.':'Open oslosim.no on the phone to install it there.')}
   // on iPhone and iPad only the person can do it, from the browser's own menu
-  if(!ask){$('appMsg').textContent='Tap Share in the browser, and then “Add to Home Screen”.';$('appMsg').scrollIntoView({block:'center'});return}
-  const a=ask;ask=null;try{await a.prompt();await a.userChoice}catch(e){console.warn(e.message)}show()};
+  if(IOS)add('p','Tap Share in the browser, and then “Add to Home Screen”.');else if(!DROID)add('p','iPhone and iPad: open oslosim.no in Safari, tap Share, and then “Add to Home Screen”.');
+  if(ask)add('button','Only put it on the home screen','sec').onclick=async()=>{const a=ask;ask=null;try{await a.prompt();await a.userChoice}catch(e){console.warn(e.message)}if(M.firstChild)fill()}};
+$('bApp').onclick=()=>{const on=!M.firstChild;if(on)fill();else M.textContent='';$('bApp').setAttribute('aria-expanded',on);if(on)M.scrollIntoView({block:'center'})};
 show();
 // in the apps (ios/, android/) the whole city is there already, and the log-in cannot find its way back yet
 if(self.OSLO_APP){$('account').style.display='none';return}
