@@ -71,6 +71,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `data/ambulance.json` | Hospitals, and call addresses with driving distances, made from OpenStreetMap by `tools/city/ambulance1.py` and `ambulance2.py` |
 | `data/cycle.json` | Bike lanes: side, width and colour for each street, made from OpenStreetMap by `tools/city/cycle.py` |
 | `data/homes.json` | Buildings measured in photos or plans, as lists of simple parts. Made with `tools/city/homegen.py` (a private house), `unigen.py` (Universitetsplassen), `ntgen.py` (National Theatre), `stgen.py` (Stortinget), `dkgen.py` (Deichman Bjørvika), `opgen.py` (the Opera House) and `landmarks.py` (City Hall, the Royal Palace and MUNCH), run in that order. `stground.py` shapes the terrace in front of Stortinget in `data/h2_2.webp`, and `opground.py` the walkable roof of the Opera House and the promenade by its footbridge in `data/h2_2.webp` and `data/s2_2.webp`. No photos are stored |
+| `tools/city/fronts.py`, `fronts.json` | Wall colour and kind of front for buildings seen in photos, so far 42 around Majorstuen. The script puts them into the map tiles, and is run after `pack3.py`. The list names the photo on Wikimedia Commons that each was read from. No photos are stored |
 | `fonts/` | The Overpass typeface |
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
