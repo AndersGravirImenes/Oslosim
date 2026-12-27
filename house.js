@@ -11,8 +11,9 @@ const WALL=['#f4f1ea','#e2d3ac','#d9a441','#c96f4a','#8a3a2c','#e59bb0','#a9c4a0
 const NEON={pink:'#ff1f8f',cyan:'#19d8e6',purple:'#8a2bff'},GOLD='#e8a820',WHITE='#f4f1ea',DARK='#17171b',WATER='#12c4d6';
 const box=(r,z,c,o)=>({t:'box',r,z,c,...o}),ball=(at,r,z,c,m)=>({t:'ball',at,r,z,c,m}),round=(at,rings,c,m,o)=>({t:'round',at,rings,c,m,...o}),line=(path,w,z,c,m)=>({t:'stroke',path,w,z,c,m}),frame=(r,z,w,c,m)=>({t:'frame',r,z,w,c,m});
 const pool=(w,d,z=.25)=>[box([-w,-d,w,d],[-3,z],'#efe6dc',{m:'stone',hard:1}),line([[-w+.5,0],[w-.5,0]],2*d-1,z+.07,WHITE),line([[-w+.8,0],[w-.8,0]],2*d-1.6,z+.14,WATER,'pool')];
-const copter=z=>[ball([0,-.7],[1.05,2,1.05],z+1.5,DARK),ball([0,-1.7],[.9,1.25,.8],z+1.55,'#2a1040','metal'),box([-.2,.6,.2,5],[z+1.5,z+1.9],GOLD,{m:'gold'}),box([-.08,4.5,.08,5.3],[z+1.4,z+3],GOLD,{m:'gold'}),
-  ...[-.9,.9].map(u=>box([u-.07,-2.4,u+.07,1],[z+.1,z+.9],GOLD,{m:'gold'})),round([0,-.5],[[.12,z+2.4],[.12,z+2.95],[.35,z+3],[0,z+3.1]],GOLD,'gold'),line([[-3.7,-4.2],[3.7,3.2]],.3,z+2.98,'#2b2b30'),line([[3.7,-4.2],[-3.7,3.2]],.3,z+2.98,'#2b2b30')];
+// one part of its own, so that the game can fly it. The shapes in p are for the pictures an AI sees; the game has a model with a rotor that turns
+const copter=z=>[{t:'copter',at:[0,0],z,p:[ball([0,-.7],[1.05,2,1.05],1.5,DARK),ball([0,-1.7],[.9,1.25,.8],1.55,'#2a1040','metal'),box([-.2,.6,.2,5],[1.5,1.9],GOLD,{m:'gold'}),box([-.08,4.5,.08,5.3],[1.4,3],GOLD,{m:'gold'}),
+  ...[-.9,.9].map(u=>box([u-.07,-2.4,u+.07,1],[.1,.9],GOLD,{m:'gold'})),round([0,-.5],[[.12,2.4],[.12,2.95],[.35,3],[0,3.1]],GOLD,'gold'),line([[-3.7,-4.2],[3.7,3.2]],.3,2.98,'#2b2b30'),line([[3.7,-4.2],[-3.7,3.2]],.3,2.98,'#2b2b30')]}];
 const pad=(z,r)=>[round([0,0],[[r,z-.35],[r,z],[0,z]],'#3b3b42','stone'),line([{arc:[0,0,r-.2,0,360]}],.35,z+.07,NEON.pink,'neon'),line([[-1.6,-2.4],[-1.6,2.4]],.7,z+.07,'#ffffff'),line([[1.6,-2.4],[1.6,2.4]],.7,z+.07,'#ffffff'),line([[-1.6,0],[1.6,0]],.7,z+.07,'#ffffff')];
 const lounger=(u,v,c)=>[box([u-.4,v-.9,u+.4,v+.9],[0,.4],'#ffffff',{top:c}),box([u-.4,v+.7,u+.4,v+1],[0,.9],c)];
 const S={arc:[0,2.35,2.35,25,270]},S2={arc:[0,-2.35,2.35,90,-155]},BAR=[[0,-6.6],[0,6.6]];

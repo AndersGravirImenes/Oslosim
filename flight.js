@@ -110,9 +110,11 @@ function done(){
     const B=el('div','btns'),mk=(x,f,p)=>{const b=el('button',p?'pri':'sec',x);b.onclick=f;B.append(b)};mk('Fly again',again,true);if(walk)mk('Walk from here',()=>{const{x,y}=G;S.mode='free';card(null);st.hold=false;pl.reset();pl.z=0;pl.place(x,y)},false);mk('Other flights',menu,false);mk('Menu',toMenu,false);c.append(B);return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)again();return true}}})}
 
 // ---------- the camera hangs behind and above, further away the higher you are
-function air(dt){
-  if(!flying())return null;const g=world.hg(G.x,G.y),h=Math.max(0,G.z-g),c=Math.cos(TILT),d=(68+h*.10)*clamp(st.zoom,.6,2),t=Math.min(1150,Math.max(h/c+d,h/c*1.16));
-  G.yaw=wrap(G.yaw+wrap(G.a-G.yaw)*(1-Math.exp(-dt*1.5)));G.ch=G.ch===undefined||S.mode==='fmenu'?t:G.ch+(t-G.ch)*(1-Math.exp(-dt*3));const o=h*Math.tan(TILT);G.zc=G.zc===undefined||Math.abs(G.zc-g)>60?g:G.zc+(g-G.zc)*(1-Math.exp(-dt*3));const k=G.z-G.zc;
+const air=dt=>flying()?follow(G,dt,S.mode==='fmenu'):null;
+// the same camera follows the helicopter
+function follow(G,dt,snap){
+  const g=world.hg(G.x,G.y),h=Math.max(0,G.z-g),c=Math.cos(TILT),d=(68+h*.10)*clamp(st.zoom,.6,2),t=Math.min(1150,Math.max(h/c+d,h/c*1.16));
+  G.yaw=wrap(G.yaw+wrap(G.a-G.yaw)*(1-Math.exp(-dt*1.5)));G.ch=G.ch===undefined||snap?t:G.ch+(t-G.ch)*(1-Math.exp(-dt*3));const o=h*Math.tan(TILT);G.zc=G.zc===undefined||Math.abs(G.zc-g)>60?g:G.zc+(g-G.zc)*(1-Math.exp(-dt*3));const k=G.z-G.zc;
   // the lowest ground in view decides how much of the city has to be drawn
   let lo=G.zc;for(let i=0;i<4;i++)for(const s of[-.6,-.3,0,.3,.6]){const q=k*(.2+i*.7);lo=Math.min(lo,world.hg(G.x+Math.cos(G.yaw+s)*q,G.y+Math.sin(G.yaw+s)*q))}
   return{low:G.zc-lo+15,x:G.x+Math.cos(G.yaw)*k*Math.tan(TILT),y:G.y+Math.sin(G.yaw)*k*Math.tan(TILT),h:Math.max(G.ch,k/c*1.14+20),zc:G.zc,yaw:G.yaw}}
@@ -138,4 +140,4 @@ function view(M){const g=goal(),p=g?g.e:[-1500,1500];M.x=(G.x+p[0])/2;M.y=(G.y+p
 $('bFly').onclick=e=>{e.currentTarget.blur();menu()};
 // the best of each kind, for the lists on the menu
 const recs=()=>[['To the Opera',0],['To Frogner Park',1],['To the Palace',2],['Precision landing',3],['Longest flight',4]].map(([t,i])=>{const r=rec(i);return r&&{t,n:r.n,me:r.me,v:unit(i,r.t)}}).filter(Boolean);
-return{recs,G,active,flying,menu,brief,start,tick,air,frame,hud,mini,map,view,rec,unit,lift,done,near,TRIPS,MARKS,get A(){return A},stop(){if(active()){pl.z=0;pl.vx=pl.vy=0}G.on=false;$('air').style.display='none';document.body.classList.remove('air')}}}
+return{recs,G,active,flying,menu,brief,start,tick,air,follow,frame,hud,mini,map,view,rec,unit,lift,done,near,TRIPS,MARKS,get A(){return A},stop(){if(active()){pl.z=0;pl.vx=pl.vy=0}G.on=false;$('air').style.display='none';document.body.classList.remove('air')}}}

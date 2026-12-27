@@ -65,7 +65,7 @@ let prog=0;const bar=(n,t)=>{prog=Math.max(prog,n);go.lastChild.style.width=prog
     await new Promise(r=>setTimeout(r));const R=parseRoads(roads,CY_);bar(.62);await new Promise(r=>setTimeout(r));
     city=new City(R,m.grid);bar(.7);tunnels(R);pl=new Player(city,world);bus=new Transit(tr,city);
     pl.place(rc.legs[0].s[0]-60,rc.legs[0].s[1]-40);lanes();city.prepare(against);spots();
-    bar(.72,'Building the streets');window.OSLO={hud,mapDraw,act,st,city,pl,bus,world,tiles,meta,Gfx,frame,tick,cam,inp,touch,hooks,say,begin,save,race:rc,MARK,docks,restock,bundle,setExtra};Race(window.OSLO);Homes.start(window.OSLO);requestAnimationFrame(loop);
+    bar(.72,'Building the streets');window.OSLO={hud,mapDraw,act,st,city,pl,bus,world,tiles,meta,Gfx,frame,tick,cam,inp,touch,hooks,say,begin,save,race:rc,MARK,docks,restock,bundle,setExtra,inWay};Race(window.OSLO);Homes.start(window.OSLO);requestAnimationFrame(loop);
   }catch(e){console.error(e);fail('The city data did not load. Reload to retry.')}
 })();
 // a coarse index of every tram and bus path
@@ -209,7 +209,7 @@ function frame(dt=.016){
   // in the air the picture is wide and full: keep the number of pixels within reason
   const s=st.air?Math.min(st.q,Math.sqrt(2.1e6/(innerWidth*innerHeight))):st.q,w=Math.max(320,Math.round(innerWidth*s)),h=Math.max(240,Math.round(innerHeight*s));Gfx.size(w,h);
   const cx=cam.x,cy=cam.y,mx=st.air?Math.max(cam.hx,cam.hy)*2.2:cam.yaw!==Math.PI/2?Math.hypot(cam.hx,cam.hy)*(leans()?1.9:1.02)+16:cam.hx*(leans()?1.7:1)+16,my=st.air||cam.yaw!==Math.PI/2?mx:cam.hy*(leans()?2:1)+16,see=(x,y)=>Math.abs(x-cx)<mx&&Math.abs(y-cy)<my;
-  const B=Array.from({length:19},()=>[]),P=[],li=[],nt=pl.tun?1:st.L.night;
+  const B=Array.from({length:22},()=>[]),P=[],li=[],nt=pl.tun?1:st.L.night;
   const add=(ty,x,y,z,a,c,w,roll=0,pitch=0,ghost=0,pv=.35)=>{const mesh=ty;if(ty===18)ty=2;if(ghost>=4)z+=hgt(x,y)+4.7-ghost;else if(ty<10&&z<.25){const d=Math.max(.5,CAR[ty].b/2),e=CAR[ty].w,ca=Math.cos(a),sa=Math.sin(a),f=hgt(x+ca*d,y+sa*d),b=hgt(x-ca*d,y-sa*d),l=hgt(x-sa*e,y+ca*e),q=hgt(x+sa*e,y-ca*e);z+=(f+b)/2;pitch+=clamp(Math.atan((f-b)/2/d),-.4,.4);if(ty<8)roll+=clamp(Math.atan((l-q)/2/e),-.3,.3)}else z+=hgt(x,y);B[mesh].push(x-cx,y-cy,z,a,c[0],c[1],c[2],w,roll,pitch,ghost,pv)},man=(x,y,z,a,c,ph,roll=0,ghost=0,pv=0)=>P.push(x-cx,y-cy,z+hgt(x,y)-(ghost>=4?ghost-4.7:0),a,c[0],c[1],c[2],ph,roll,0,ghost,pv);
   const beams=(x,y,a,ty,br)=>{if(nt<.05)return;const q=CAR[ty],f=Math.cos(a),g=Math.sin(a),l=q.l/2-.2;li.push(x-cx+f*l,y-cy+g*l,26,a,1.5*nt,1.38*nt,1.12*nt,1);li.push(x-cx-f*l,y-cy-g*l,br?6:3.6,0,(br?1.5:.5)*nt,.03,.02,0)};
   for(const c of city.traffic)if(!!(c.e.f&4)===pl.tun&&see(c.x,c.y)){add(c.ty,c.x,c.y,c.z,c.a,c.c,c.br,c.roll,(c.pitch||0)+(c.dyn>0?0:c.pz||0),c.out<1?2+c.out:0);beams(c.x,c.y,c.a,c.ty,c.br)}
@@ -225,7 +225,7 @@ function frame(dt=.016){
     else if(m===2){add(9,x,y,z,a,col||[.02,.35,.20],0,roll,0,ghost,0);man(x-Math.cos(a)*.08,y-Math.sin(a)*.08,z+.18,a,c,.35,roll,ghost,-.18);if(nt>.05)li.push(x-cx+Math.cos(a),y-cy+Math.sin(a),9,a,.6*nt,.58*nt,.5*nt,1)}else man(x,y,z+Math.abs(roll)*.12,a,c,ph,roll,ghost)};
   if(!pl.tun&&cam.h<420)for(const[i,g]of city.sig.entries())if(Math.abs(g.x-cx)<mx+70&&Math.abs(g.y-cy)<my+70)for(const v of g.I)if(see(v.x,v.y)){const u=city.lamp(i,v.ph),c=[[.03,.95,.18],[1,.55,.02],[1,.03,.02]][u];add(13,v.x,v.y,v.z,v.a,c,1,0,0,0,0);li.push(v.x-cx,v.y-cy,5,0,c[0]*(.12+.6*nt),c[1]*(.12+.6*nt),c[2]*(.12+.6*nt),0)}
   if(nt>.05&&!pl.tun)for(const[x,y,r,...c]of glows)if(see(x,y))li.push(x-cx,y-cy,r,0,c[0]*nt,c[1]*nt,c[2]*nt,0);
-  hooks.frame?.({add,who,beams,li,see,cx,cy});const ME=[.85,.22,.02],un=pl.wet?4+pl.wet.d:0;
+  hooks.frame?.({add,who,beams,li,see,cx,cy,dt});const ME=[.85,.22,.02],un=pl.wet?4+pl.wet.d:0;
   if(!pl.ride&&!(pl.busy>0)&&!st.air){if(light(pl.car)){who(pl.car.ty-7,pl.x,pl.y,pl.z,pl.a,ME,pl.ph,pl.car.c,pl.roll,un)}else if(pl.car){if(pl.car.amb){const f=k=>(.5+.5*Math.sin(st.t*10+k))**3*(.35+1.3*nt),c=Math.cos(pl.a),s=Math.sin(pl.a);li.push(pl.x-cx+c*2-s*1.6,pl.y-cy+s*2+c*1.6,13,0,.05*f(0),.3*f(0),1.3*f(0),0,pl.x-cx+c*2+s*1.6,pl.y-cy+s*2-c*1.6,13,0,.05*f(3.14),.3*f(3.14),1.3*f(3.14),0)}add(pl.car.amb?18:pl.car.ty,pl.x,pl.y,pl.z,pl.a,pl.car.c,pl.car.br,pl.roll,pl.pitch,un);if(un<5)beams(pl.x,pl.y,pl.a,pl.car.ty,pl.car.br)}else{man(pl.x,pl.y,pl.z+Math.abs(pl.roll)*.12,pl.a,ME,pl.ph,pl.roll,un);if(nt>.05&&un<5)li.push(pl.x-cx,pl.y-cy,9,0,.55*nt,.5*nt,.4*nt,0)}}
   let n=0;const groups=[];B.push(P);const tot=B.reduce((a,b)=>a+b.length,0);if(tot>obj.length)obj=new Float32Array(tot*2);B.forEach((b,i)=>{obj.set(b,n);groups.push([b===P?'ped':i,n/12,b.length/12]);n+=b.length});
   // skid marks are kept relative to a fixed corner so they stay precise

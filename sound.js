@@ -32,7 +32,7 @@ function burst(dur,freq,q,vol=.08,type='bandpass',when=0){
 const bell=()=>{for(const[w,v]of[[0,.11],[.13,.13]]){tone(1380,.28,v,'sine',w);tone(2960,.16,v*.55,'sine',w);tone(4180,.09,v*.25,'triangle',w)}};
 const horn=()=>{tone(131,.55,.11,'sawtooth',0,-4);tone(165,.55,.08,'triangle',.02,-4)};
 
-let stepN=0,clickT=0,varT=0,bellT=0,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastPen=0,wasWet=false,lastSh=0;
+let stepN=0,clickT=0,varT=0,chopT=0,bellT=0,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastPen=0,wasWet=false,lastSh=0;
 function tick(dt,O){
   ui();if(!ctx||!on||ctx.state!=='running'||!O?.pl)return;
   const{st,pl,city,world,inp}=O,R=self.OSLO_RACE,S=R?.S,t=ctx.currentTime;
@@ -46,6 +46,7 @@ function tick(dt,O){
   if(ride){const m=ride.l.m;hg=m==='f'?.045:.035+Math.min(.04,v*.002);hf=m==='f'?44+v*2.2:m==='T'?65+v*5:58+v*4;lp=m==='f'?140:260;ht=m==='f'?'sawtooth':'triangle'}
   else if(pl.car&&!air){const ty=pl.car.ty;if(ty<8){hg=.022+Math.min(.055,v*.0018)+(inp.up?.012:0);hf=42+v*2.8+(ty===7?-10:0);lp=160+v*9;ht='sawtooth'}
     else if(ty===9&&v>.4){hg=Math.min(.035,v*.004);hf=190+v*28;lp=520;ht='sine'}}
+  else if(R?.He?.on){const r=R.He.G.rot;hg=.05*r;hf=38+14*r;lp=210;if((chopT-=dt)<=0&&r>.2){chopT=.085/r;burst(.06,120,.9,.11*r,'lowpass')}}
   if(hum.type!==ht)hum.type=ht;hum.frequency.setTargetAtTime(hf,t,.07);humF.frequency.setTargetAtTime(lp,t,.08);humG.gain.setTargetAtTime(hg,t,.07);
   // footsteps on asphalt, snow or shallow water, and bicycle freewheel clicks
   if(!pl.car&&!ride&&!air&&!st.hold&&v>.45&&pl.z<.35&&!pl.hurt){const k=Math.floor(pl.ph/Math.PI);if(k!==stepN){stepN=k;

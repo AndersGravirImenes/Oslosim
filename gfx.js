@@ -408,6 +408,14 @@ cars.push(
 cars.push(loft([T([[.3,-2.6,2.6,.94,.35,6],[.5,-2.65,2.62,1.0,.4,0],[1.1,-2.65,2.55,1.0,.35,0],[1.2,-2.65,2.1,.98,.3,0]],0),T([[1.18,.7,2.0,.95,.25,1],[1.24,.7,1.95,.94,.25,1],[1.95,.7,1.4,.88,.22,0]],0),T([[1.15,-2.65,1.0,1.0,.12,0],[2.3,-2.65,1.0,.99,.12,0],[2.42,-2.6,.93,.93,.12,0]],0)],
   [...lights(2.6,-2.64,.72,.85),...wheels(1.7,-1.6,.92),[1.5,1.08,1.25,.14,.22,.2,0],[1.5,-1.08,1.25,.14,.22,.2,0],[-.2,1.0,.92,4.3,.05,.17,28],[-.2,-1.0,.92,4.3,.05,.17,28],[-.85,1.0,1.75,3.3,.04,.5,5],[-.85,-1.0,1.75,3.3,.04,.5,5],[-2.65,0,1.2,.05,1.7,.2,28],
    [-.95,0,2.44,2.3,1.16,.05,5],[-.95,.70,2.44,2.9,.16,.05,28],[-.95,-.70,2.44,2.9,.16,.05,28],[2.2,0,1.13,.5,1.3,.08,28],[.62,.42,2.52,.3,.78,.17,27],[.62,-.42,2.52,.3,.78,.17,29],[-2.42,.62,2.5,.24,.4,.15,29],[-2.42,-.62,2.5,.24,.4,.15,27]]));
+// 19 helicopter, with the rotor's axis at 0. 20 its rotor, 21 the blur of the rotor when it turns fast
+cars.push(
+  (()=>{const P=[],N=[],M=[],I=[],n=20,ball=(cx,cz,a,b,d,m)=>{const s=P.length/3;for(let k=0;k<=10;k++){const t=(k/10-.5)*Math.PI,r=Math.cos(t),z=Math.sin(t);for(let i=0;i<=n;i++){const g=i/n*TAU_,x=Math.cos(g)*r,y=Math.sin(g)*r;P.push(cx+x*a,y*b,cz+z*d);N.push(...norm([x/a,y/b,z/d]));M.push(m);if(k&&i){const q=s+k*(n+1)+i,p=q-n-1;I.push(p-1,p,q,p-1,q,q-1)}}}},
+    bar=(x,y,z,l,w,h,m)=>{for(const[u,v,o]of[[0,1,2],[1,2,0],[2,0,1]])for(const e of[-1,1]){const s=P.length/3,c=[x,y,z],r=[l/2,w/2,h/2];for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=[0,0,0],q=[0,0,0];p[u]=a*r[u];p[v]=b*r[v]*e;p[o]=e*r[o];q[o]=e;P.push(...p.map((k,i)=>k+c[i]));N.push(...q);M.push(m)}I.push(s,s+1,s+2,s,s+2,s+3)}};
+    ball(.2,1.5,2,1.05,1.05,6);ball(1.2,1.56,1.26,.9,.8,1);bar(-3.3,0,1.7,4.4,.4,.4,0);bar(-5.4,0,2.2,.8,.16,1.6,0);bar(-5.2,0,1.75,.5,1.7,.08,0);bar(-5.4,.16,2.2,.16,.05,1.7,2);bar(-5.4,.16,2.2,1.7,.05,.16,2);bar(-.1,0,2.5,1.5,.7,.35,0);bar(0,0,2.75,.24,.24,.6,6);
+    for(const y of[-.9,.9]){bar(.2,y,.16,3.5,.14,.14,0);for(const x of[-.7,1])bar(x,y*.92,.55,.1,.1,.75,0)}bar(1.9,0,.72,.18,.3,.14,3);bar(-5.84,0,2.9,.1,.1,.14,4);return model(P,N,M,I)})(),
+  loft([],[[0,0,2.98,11.2,.3,.06,2],[0,0,2.98,.3,11.2,.06,2],[0,0,3.06,.6,.6,.16,0]]),
+  (()=>{const P=[0,0,2.98],N=[0,0,1],M=[2],I=[];for(let i=0;i<=40;i++){const g=i/40*TAU_;P.push(Math.cos(g)*5.6,Math.sin(g)*5.6,2.98);N.push(0,0,1);M.push(2);if(i)I.push(0,i,i+1)}return model(P,N,M,I)})());
 const ped=loft([T([[.80,-.13,.13,.21,.12,26],[1.10,-.15,.15,.24,.14,26],[1.36,-.15,.15,.25,.14,26],[1.46,-.10,.10,.16,.09,26]],26),T([[1.46,-.10,.11,.095,.09,24],[1.60,-.12,.12,.11,.1,25],[1.74,-.09,.09,.08,.08,25]],25)],[[.02,.10,.42,.15,.13,.84,20],[.02,-.10,.42,.15,.13,.84,21],[0,.29,1.12,.12,.10,.55,22],[0,-.29,1.12,.12,.10,.55,23]]);
 const pole=loft([T([[0,-.09,.09,.09,.08,6],[6.6,-.06,.06,.06,.05,6]],6)],[[.8,0,6.6,1.7,.08,.08,6],[1.6,0,6.55,.75,.26,.1,8],[1.6,0,6.49,.6,.2,.03,7]]);
 const unit=(()=>{const a=gl.createVertexArray();gl.bindVertexArray(a);buf(new Float32Array([-1,-1,1,-1,-1,1,1,1]));gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);return a})();
@@ -418,7 +426,7 @@ gl.bindVertexArray(null);const dyn=gl.createBuffer();
 
 // ---------- tiles
 function upload(o){
-  const W={wait:0},T={W,ti:o.ti,tj:o.tj,x:o.ox,y:o.oy,g:vaoL(W,o.gv,o.gi),go:o.go,bo:o.bo,b:vaoL(W,o.bv,o.bi),t:slow(W,o.tf),to:o.to,co:o.co,l:slow(W,o.lf),lo:o.lo,hz:o.hz+6,bb:o.bb,cars:o.cf,lamps:o.lf,seg:o.seg,sc:o.sc,sl:o.sl,ras:o.ras,rf:o.rf,top:o.top,wp:o.wp,decks:o.decks.map(d=>{const p=d.p;let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<p.length;i+=3){p[i]+=o.ox;p[i+1]+=o.oy;a=Math.min(a,p[i]);b=Math.min(b,p[i+1]);c=Math.max(c,p[i]);e=Math.max(e,p[i+1])}return{w:d.w,p,bb:[a-3,b-3,c+3,e+3]}})};return T}
+  const W={wait:0},T={W,ti:o.ti,tj:o.tj,x:o.ox,y:o.oy,g:vaoL(W,o.gv,o.gi),go:o.go,bo:o.bo,b:vaoL(W,o.bv,o.bi),t:slow(W,o.tf),to:o.to,co:o.co,l:slow(W,o.lf),lo:o.lo,hz:o.hz+6,bb:o.bb,cars:o.cf,trees:o.tf,heli:o.heli,lamps:o.lf,seg:o.seg,sc:o.sc,sl:o.sl,ras:o.ras,rf:o.rf,top:o.top,wp:o.wp,decks:o.decks.map(d=>{const p=d.p;let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<p.length;i+=3){p[i]+=o.ox;p[i+1]+=o.oy;a=Math.min(a,p[i]);b=Math.min(b,p[i+1]);c=Math.max(c,p[i]);e=Math.max(e,p[i+1])}return{w:d.w,p,bb:[a-3,b-3,c+3,e+3]}})};return T}
 function drop(T){T.W.dead=true;for(const m of[T.g,T.b]){gl.deleteVertexArray(m.a);gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib)}for(const b of[T.t,T.l])gl.deleteBuffer(b)}
 // ---------- terrain heights (metres) and how much sky each place sees
 // one square of 4 x 4 km that wraps round and follows the camera; each slot holds one tile

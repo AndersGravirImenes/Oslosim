@@ -57,6 +57,8 @@ function drawParts(X,L,list,env){
     // parts with their own axes, standing on the ground where they are; pad is half their size
     group({at:[u,v],a=0,pad=[0,0],parts:list}){const c=Math.cos(a),s=Math.sin(a),g=extraAxes({origin:X.at(u,v),u:[X.a*c-X.b*X.s*s,X.b*c+X.a*X.s*s],flip:X.s<0});
       let z=-1e9;for(const[i,j]of[[0,0],[-1,-1],[1,-1],[1,1],[-1,1]]){const p=g.at(pad[0]*i,pad[1]*j);z=Math.max(z,HG(p[0]-ox,p[1]-oy))}drawParts(g,z,list,env)},
+    // a helicopter anyone can fly, with its nose towards the street. The game draws it, so here it only says where it stands: the rotor is half a metre in front of the middle
+    copter({at:[u,v],z,p:list}){if(env.heli){const[x,y]=X.at(u,v-.5);env.heli.push({k:Math.round(x)+','+Math.round(y),x,y,z:L+z,a:Math.atan2(-X.a*X.s,X.b*X.s)})}else if(list)drawParts(extraAxes({origin:X.at(u,v),u:[X.a,X.b],flip:X.s<0}),L+z,list,env)},
     // a parked car anyone can take; paint is a number in SHOW in sim.js
     car({at,to,type=0,paint}){const[x,y]=P(...at),q=P(at[0]+to[0],at[1]+to[1]);cars.push([x,y,0,Math.atan2(q[1]-y,q[0]-x),type,1+paint+.5])},
   };

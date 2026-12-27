@@ -56,6 +56,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `sim.js` | Player, vehicles, traffic and pedestrians |
 | `transit.js` | Metro, tram, bus and harbour ferry lines and timetable (`tools/city/ferries.js` builds the ferries) |
 | `race.js`, `courier.js`, `ambulance.js`, `flight.js` | The rules of each game, and the menu |
+| `heli.js` | The helicopter at houses with a helipad: taking off, flying and landing |
 | `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
 | `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
