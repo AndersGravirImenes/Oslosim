@@ -51,4 +51,7 @@ export function checkFlight(k, v, p) {
   const d = far(n - 1, F.e), t = v - Math.max(0, d - 5); if (d > 121) return 'does not end at the mark';
   return t < 2 * (n - 2) - 0.5 || t > 2 * (n - 1) + 0.5 ? 'time does not fit the route' : '';
 }
+// Ambulance shifts are kept as number 25, without a route. Points come in steps of five
+export const AM = 25;
+export const okShift = v => Number.isInteger(v) && v > 0 && v <= 6000 && v % 5 === 0;
 export const okPay = v => Number.isInteger(v) && v > 0 && v <= 4000;

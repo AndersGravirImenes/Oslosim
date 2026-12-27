@@ -13,9 +13,9 @@ function push(){
   for(const v of last){const o=have.get(v.n.toLowerCase()),legs=[];v.l.forEach((t,i)=>{if(t&&(!o?.l[i]||t<o.l[i]-.01)){const p=trace(v.n,i,t);if(p)legs.push({i,t,m:v.m[i],p})}});
     // flights: three trips on time, landing points, and distance. All but the points come with their route
     (v.fl||[]).forEach((t,i)=>{const h=o?.fl?.[i]||0;if(!t||h&&(i<3?t>h-.01:t<=h))return;let p=null;if(i!==3)try{const g=JSON.parse(localStorage.getItem('oslo-fly1-'+i+'-p_'+v.n.toLowerCase())||'null');p=g&&Math.abs(g.t-t)<.05?g.p:null}catch(e){}if(p||i===3)legs.push({i:20+i,t,p})});
-    const s={q:++q,n:v.n};if(v.tot&&(!o?.tot||v.tot<o.tot-.01))s.tot=v.tot;if(v.kr>(o?.kr||0))s.kr=v.kr;
+    const s={q:++q,n:v.n};if(v.tot&&(!o?.tot||v.tot<o.tot-.01))s.tot=v.tot;if(v.kr>(o?.kr||0))s.kr=v.kr;if(v.am>(o?.am||0))s.am=v.am;
     // one leg at a time keeps each message small; the total goes last, since it is checked against the legs
-    for(const g of legs)send({save:{q:++q,n:v.n,legs:[g]}});if(s.tot||s.kr)send({save:s})}}
+    for(const g of legs)send({save:{q:++q,n:v.n,legs:[g]}});if(s.tot||s.kr||s.am)send({save:s})}}
 function open(){
   let w;try{w=new WebSocket((/^localhost:/.test(HOST)?'ws://':'wss://')+HOST+'/live')}catch(e){return}ws=w;
   w.onopen=()=>{send({hi:key});clearInterval(beat);beat=setInterval(()=>{if(w.readyState===1)w.send('ping')},45000)};

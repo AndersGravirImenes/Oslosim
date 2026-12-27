@@ -37,6 +37,12 @@ test('flights', async () => {
   const c = await join(), r = c.first[a.id][0]; assert.deepEqual(r.fl, [fly(0).t, fly(1).t, fly(2).t, 211, Math.round(far.D)]); assert.deepEqual(r.l, Array(10).fill(0));
   b.send(JSON.stringify({ ghost: { id: a.id, i: 21, q: 3 } })); const g = await b.wait(m => m.ghost === 3); assert.equal(g.t, fly(1).t); assert.ok(g.p.length > 100); for (const w of [a, b, c]) w.close();
 });
+test('ambulance shifts', async () => {
+  const a = await join(), b = await join(), put = am => save(a, { n: 'Sjåfør', am });
+  assert.deepEqual(await put(640), []); const m = await b.wait(m => m.board?.[a.id]); assert.equal(m.board[a.id][0].am, 640); assert.deepEqual(m.board[a.id][0].fl, Array(5).fill(0));
+  assert.deepEqual(await put(300), []); assert.deepEqual(await put(935), []); for (const bad of [-5, 0, 6005, 642, 'x', NaN]) await put(bad);
+  assert.deepEqual(await put(9999), ['ambulance shift']); const c = await join(); assert.equal(c.first[a.id][0].am, 935); for (const w of [a, b, c]) w.close();
+});
 test('all ten and the total', async () => {
   const a = await join(), L = LEGS.map((_, i) => route(i)), s = L.reduce((x, g) => x + g.t, 0); for (const g of L) assert.deepEqual(await save(a, { n: 'Ola', legs: [g] }), []);
   assert.deepEqual(await save(a, { n: 'Ola', tot: s - 30 }), ['total']); assert.deepEqual(await save(a, { n: 'Ola', tot: s + 20 }), []); a.close();
