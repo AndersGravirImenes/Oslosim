@@ -5,6 +5,7 @@ A browser game set in a true-scale model of Oslo, seen from above. Walk, cycle, 
 - **Explore freely:** go wherever you like, by day or night, in summer or snow.
 - **Race:** ten linked legs between landmarks, against the clock.
 - **Bike courier:** a ten minute shift with orders between real shops and street addresses.
+- **Ambulance:** ten minutes to bring patients from real street addresses to Oslo's hospitals, with traffic that gives way to the siren.
 - **Paraglider:** take off from Holmenkollen, find rising air and land on a mark.
 - **Build your home:** pick a house in the city, change it and fill the garden. You log in with Google to build; nothing else in the game needs a login. Houses are saved in your own browser, and you can show one to everyone.
 
@@ -28,7 +29,7 @@ Players type a name to begin. Each name's best results are saved in the player's
 - `online.js` holds the server's address. Without contact the game works as usual and sends the results later.
 - There is no login. Each browser makes a random key, and others only see a hash of it.
 - Every leg time is sent with the route that was travelled, and the server refuses times that do not fit (`server/src/check.js`).
-- Flights are checked the same way, except landing points, which have a ceiling. Courier shifts come with a timestamped pickup and delivery log.
+- Flights are checked the same way, except landing points and ambulance points, which only have a ceiling. Courier shifts come with a timestamped pickup and delivery log.
 - To hide a name from the lists, add it to `server/src/hidden-names.json`.
 - Tests: in `server/`, run `npm install`, then `npm run dev -- --var "PAGES:http://localhost:8126"`, and `npm test` in another terminal.
 
@@ -54,7 +55,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `main.js` | Loading, controls, on-screen display and map |
 | `sim.js` | Player, vehicles, traffic and pedestrians |
 | `transit.js` | Metro, tram, bus and harbour ferry lines and timetable (`tools/city/ferries.js` builds the ferries) |
-| `race.js`, `courier.js`, `flight.js` | The rules of each game, and the menu |
+| `race.js`, `courier.js`, `ambulance.js`, `flight.js` | The rules of each game, and the menu |
 | `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
 | `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
@@ -62,6 +63,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `house.js` | Player houses: what a design may contain, its limits, and how it becomes parts. Uses nothing from the page |
 | `build.js` | The house builder: picking a house, estimating the lot, the panel, and touring shared houses |
 | `common.js`, `earcut.js` | Data decoder, polygon triangulation |
+| `data/ambulance.json` | Hospitals, and call addresses with driving distances, made from OpenStreetMap by `tools/city/ambulance1.py` and `ambulance2.py` |
 | `data/cycle.json` | Bike lanes: side, width and colour for each street, made from OpenStreetMap by `tools/city/cycle.py` |
 | `data/homes.json` | Buildings measured in photos or plans, as lists of simple parts. Made with `tools/city/homegen.py` (a private house), `unigen.py` (Universitetsplassen), `ntgen.py` (National Theatre), `stgen.py` (Stortinget), `dkgen.py` (Deichman Bjørvika), `opgen.py` (the Opera House) and `landmarks.py` (City Hall, the Royal Palace and MUNCH), run in that order. `stground.py` shapes the terrace in front of Stortinget in `data/h2_2.webp`, and `opground.py` the walkable roof of the Opera House and the promenade by its footbridge in `data/h2_2.webp` and `data/s2_2.webp`. No photos are stored |
 | `fonts/` | The Overpass typeface |

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Oslo Simulator</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<meta name="description" content="Explore the real Oslo from above: walk, cycle, drive or take the tram, race between landmarks, or work a shift as a bike courier.">
+<meta name="description" content="Explore the real Oslo from above: walk, cycle, drive or take the tram, race between landmarks, or work a shift as a bike courier or ambulance driver.">
 <meta property="og:title" content="Oslo Simulator">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://oslosim.no/"><meta property="og:image" content="https://oslosim.no/thumb.jpg">
@@ -97,7 +97,11 @@ body.carded :is(#jobs,#jstrip){display:none!important}
 .tag.lift{display:block;background:rgba(255,140,20,.92);color:#16181c;font-weight:900;font-size:15px;border-radius:999px;padding:5px 11px 2px}
 #air{display:none;gap:14px;justify-content:center;font-weight:900;font-size:19px;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:3px}#air b{white-space:nowrap}
 .fh{font-size:16px;margin:14px 0 4px;font-weight:900}.fl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:9px;padding:9px 14px 7px;margin-top:7px;font-weight:700;line-height:1.25}.fl:hover{background:rgba(255,210,60,.2);border-color:var(--hot)}.fl small{display:block;font-weight:500;font-size:14px;color:#dbe1e8}.fl em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-body.air :is(#pE,#pR,#bView){display:none!important}#card .one{columns:1}
+body.air :is(#pE,#pR,#bView){display:none!important}body.amb :is(#pE,#pR,#pF){display:none!important}
+@media(pointer:coarse) and (max-height:500px){body.amb :is(#bTime,#bSnow,#bView){display:none}#card .btns{position:sticky;bottom:-20px;background:rgba(12,16,22,.96);padding:8px 0 12px;margin-bottom:-12px}}
+/* in a car on a phone the brake is one wide pad in the corner, always in the same place */
+body.car #pads #pB{order:-1;width:152px;height:68px;font-size:18px;font-weight:900;background:rgba(150,28,22,.72);border-color:rgba(255,255,255,.7)}#pads button:active{background:rgba(255,210,60,.75);color:#16181c}body.car #pads #pB:active{background:#ff4a3a;color:#fff}
+.tag.hosp{display:block;background:#1f5fd0;color:#fff;font-weight:900;font-size:16px;border:1.5px solid #fff;padding:6px 11px 3px}#card .one{columns:1}
 @media(max-width:700px){body.air #rh{left:14px;transform:none;width:min(246px,calc(100vw - 140px))}}
 /* the house builder */
 #account{align-items:center}#bLogin{background:#fff;color:#16181c;border-color:#fff}#bLogin:hover{background:#e8edf2}#loginMsg{margin:0}
@@ -180,7 +184,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 <div id="invite"><span></span><button id="bJoin">Join</button><button id="bSkip">No thanks</button></div>
 <div class="hud" id="toast" role="status"></div>
 <div class="hud" id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://www.kartverket.no">©Kartverket</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted</div>
-<div class="touch" id="touch"><div id="stick"><i></i></div><div id="pads"><button id="pR" style="display:none">Ride</button><button id="pE">In/out</button><button id="pF">Sprint</button><button id="pB">Brake</button></div></div>
+<div class="touch" id="touch"><div id="stick"><i></i></div><div id="pads"><button id="pR" style="display:none">Ride</button><button id="pE">In/out</button><button id="pF">Sprint</button><button id="pV" style="display:none">Reverse</button><button id="pB">Brake</button></div></div>
 <div id="map"><canvas></canvas><div class="bar"><div class="hint">Click anywhere to go there. Drag and scroll to look around.</div><div class="tools"><button id="bUndo">Undo</button><button id="bClear">Clear</button><button class="x" id="bClose">Close</button></div></div></div>
 <div id="start"><div class="wrap">
 <div>
@@ -199,6 +203,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
   <div class="games pg">
     <button class="game" id="bRace" disabled><b>Race</b><span>Ten legs between landmarks, against the clock</span></button>
     <button class="game" id="bCour" disabled><b>Bike courier</b><span>A ten minute shift with orders to real addresses</span></button>
+    <button class="game" id="bAmb" disabled><b>Ambulance</b><span>Ten minutes to bring patients to the city's five hospitals</span></button>
     <button class="game" id="bFly" disabled><b>Paraglider</b><span>Take off from Holmenkollen, find rising air and land on a mark</span></button>
     <button class="game" id="bHome" disabled><b>Build your home</b><span>Pick a house in the city and make it your own</span></button>
   </div>
@@ -220,6 +225,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 <script src="sim.js"></script>
 <script src="transit.js"></script>
 <script src="courier.js"></script>
+<script src="ambulance.js"></script>
 <script src="flight.js"></script>
 <script src="online.js"></script>
 <script src="house.js"></script>
