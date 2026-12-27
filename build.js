@@ -210,7 +210,7 @@ const KID_ITEMS=['trampoline','playhouse','goal','hoop','firepit','pool','tub','
 function panel(){const B=$('build'),y=B.scrollTop,f=document.activeElement?.dataset?.f;B.classList.toggle('kid',kid);B.textContent='';
   const top=el('div','bhead'),hb=el('div');hb.append(btn(kid?'Adult mode':'Kid mode',()=>setKid(!kid),'bmode'),btn('Done',close,'bx'));top.append(el('h2','',cur?'Your house':'Build your home'),hb);B.append(top);
   if(!cur&&other){B.append(el('p','','Somebody has made this house their own. Click another one to build on it.'));if(!kid&&!self.OSLO_APP){B.append(el('p','dim','Is something wrong with it? A report hides the house when several people agree.'));if(told)B.append(el('p','',told));const r=el('div','bopts');if(token&&me)r.append(btn('Report this house',()=>doing(async()=>{await api('POST','/report',{id:other.id});return'Thank you. Your report is sent.'})));else for(const k of logins)r.append(btn('Log in with '+k[0].toUpperCase()+k.slice(1)+' to report',()=>login(k)));B.append(r)}return}
-  if(!cur){if(kid)B.append(el('p','','Tap any house in the city to rebuild it!'));
+  if(!cur){if(kid)B.append(el('p','','Tap any house in the city to rebuild it!'),ibtn('🏡','Find a house with a garden for me',findGardenHouse,'bplay'));
     if(kid&&mine.length){B.append(el('h3','','Your houses'));mine.forEach((h,i)=>{const n=O.city.near(...h.origin,60,e=>e.n>0&&e.k<=8);B.append(ibtn('🏠',(n?O.meta.names[n.e.n]:'House')+(mine.length>1?' ('+(i+1)+')':''),()=>choose({own:h}),'bwide'))})}
     {const l=el('label','bask'),i=el('input');i.type='text';i.placeholder='John Colletts allé 3';i.autocomplete='street-address';i.spellcheck=false;i.enterKeyHint='search';i.value=asked;i.oninput=()=>ask(i.value);i.onkeydown=e=>{if(e.key!=='Enter')return;if(found===null)ask(i.value);if(found===null||foundFor!==i.value)eager=true;else if(found?.length)visit(found[0])};l.append(el('span','','Write your address'),i);if(told)B.append(el('p','',told));B.append(l,el('div','bhits'),kid?ibtn('📍','Use my location',findMe,'bwide'):btn('Use my location',findMe,'bwide'),...(shown().length?[kid?ibtn('🏘️',`Visit a shared house (${shown().length})`,()=>tour(),'bwide'):btn(`Visit a shared house (${shown().length})`,()=>tour(),'bwide')]:[]),...(!kid?[el('p','','Or click any house on the map. Drag to move, scroll to zoom.')]:[]));hits()}
     if(!kid&&mine.length){B.append(el('h3','','Your houses'));mine.forEach((h,i)=>{const n=O.city.near(...h.origin,60,e=>e.n>0&&e.k<=8);B.append(btn((n?O.meta.names[n.e.n]:'House')+(mine.length>1?' ('+(i+1)+')':''),()=>choose({own:h}),'bwide'))})}return}
@@ -295,8 +295,81 @@ function start(o){O=o;ph()?.start(o,kit);load();const v=$('view');let down=null;
   // keys belong to the builder while it is open; light, season and view still work, and so does Enter in the address box
   addEventListener('keydown',e=>{if(!on){if(e.code==='KeyB'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.target?.tagName!=='INPUT'&&free())open();return}const k=e.code;if((e.metaKey||e.ctrlKey)&&k==='KeyZ'&&cur){e.preventDefault();undo()}
     else if(k==='Escape'){if(tool||sel>=0){tool=null;ghost=null;sel=-1;note='';panel()}else close()}else if(sel>=0&&k==='KeyR')turn();else if(sel>=0&&(k==='Delete'||k==='Backspace'))remove();walk(e);if(!/^Key[TNCV]$|^Equal$|^Minus$/.test(k)&&!(e.key==='Enter'&&e.target?.tagName==='INPUT'))e.stopImmediatePropagation()},true)}
+// ---------- kid-friendly house finder: jumps to a free small house with good garden space
+const SPOTS=[[-910,3730],[-1120,3520],[-1850,3620],[1620,4150],[-2320,2560],[-680,3820],[2320,3880]];
+async function findGardenHouse(){
+  if(busyPick)return;busyPick=true;O.say('Looking for a house with a garden …',3000);
+  try{
+    const taken=[...mine,...shown(),...base];
+    const order=[...SPOTS].sort(()=>Math.random()-.5);
+    for(const[sx,sy]of order){
+      const L=(await near(sx,sy,180)).filter(b=>b.area>=55&&b.area<=240);
+      L.sort(()=>Math.random()-.5);
+      for(const b of L.slice(0,12)){
+        const r=b.r;let u=0,v=0;for(let i=0;i<r.length;i+=2){u+=r[i]*2/r.length;v+=r[i+1]*2/r.length}
+        if(taken.some(h=>h.size&&inLot(h,u,v)||h.hide?.some(p=>Math.hypot(p[0]-u,p[1]-v)<14)))continue;
+        O.st.zoom=.8;O.st.free=aside(u,v);
+        await choose({b,p:[u,v]});
+        if(cur){self.Sound?.magic?.();O.say('Found a cozy house with a garden!',3200);return}}}
+    O.say('Tap any house on the map to build!',2800)}
+  catch(e){console.error(e);O.say('Try again in a moment',2600)}finally{busyPick=false}}
+// ---------- garden play: kickable football at goals, slide on playhouse, and a friendly dog/cat following you on the lot
+const balls=new Map(),pets=new Map();let slideCd=0;
+function playTick(dt,pl){
+  if(on||!pl||pl.car||pl.ride||pl.swim||pl.tun)return;
+  if(slideCd>0)slideCd-=dt;
+  const allH=[...mine,...shown()];
+  for(const h of allH){
+    if(!h.design?.items)continue;
+    const X=axes(h),[W,D]=h.size,[pu,pv]=X.into(pl.x,pl.y),onLot=Math.abs(pu)<=W/2+2&&pv>=-2&&pv<=D+2;
+    // Kickable football by each goal
+    for(const q of h.design.items)if(q.k==='goal'){
+      const key=h.id+':'+Math.round(q.u*10)+','+Math.round(q.v*10),ca=Math.cos(q.a),sa=Math.sin(q.a);
+      let b=balls.get(key);
+      if(!b){b={u:q.u+ca*.25+sa*.35,v:q.v+sa*.25-ca*.35,vu:0,vv:0,cd:0,scored:0};balls.set(key,b)}
+      if(b.cd>0)b.cd-=dt;
+      if(b.scored>0){b.scored-=dt;if(b.scored<=0){b.u=q.u+ca*.25+sa*.35;b.v=q.v+sa*.25-ca*.35;b.vu=b.vv=0}}
+      const du=b.u-pu,dv=b.v-pv,d=Math.hypot(du,dv);
+      if(d<.85&&b.scored<=0&&Math.hypot(pl.vx,pl.vy)>.3){
+        const spd=Math.max(4.5,Math.hypot(pl.vx,pl.vy)*2.15),nx=du/(d||1),ny=dv/(d||1);
+        b.vu=nx*spd;b.vv=ny*spd;self.Sound?.tap?.()}
+      b.u+=b.vu*dt;b.v+=b.vv*dt;const k=Math.exp(-1.5*dt);b.vu*=k;b.vv*=k;
+      if(Math.abs(b.u)>W/2-.3){b.u=Math.sign(b.u)*(W/2-.3);b.vu*=-.65}
+      if(b.v<.3){b.v=.3;b.vv*=-.65}if(b.v>D-.3){b.v=D-.3;b.vv*=-.65}
+      // Check if ball crossed into goal mouth
+      const ru=(b.u-q.u)*ca+(b.v-q.v)*sa,rv=-(b.u-q.u)*sa+(b.v-q.v)*ca;
+      if(b.scored<=0&&b.cd<=0&&Math.abs(ru)<.98&&rv>.85&&rv<1.55){
+        b.scored=2.4;b.cd=2.5;b.vu*=.1;b.vv*=.1;self.Sound?.cheer?.();O.say('GOAL! ⚽',2400)}}
+    // Slide down the playhouse slide
+    if(onLot&&slideCd<=0)for(const q of h.design.items)if(q.k==='playhouse'){
+      const ca=Math.cos(q.a),sa=Math.sin(q.a),ru=(pu-q.u)*ca+(pv-q.v)*sa,rv=-(pu-q.u)*sa+(pv-q.v)*ca;
+      if(Math.abs(ru-.28)<.55&&rv>.2&&rv<.95){
+        slideCd=1.6;const sx=Math.cos(Math.atan2(h.u[1],h.u[0])+q.a+Math.PI/2),sy=Math.sin(Math.atan2(h.u[1],h.u[0])+q.a+Math.PI/2);
+        pl.vx=sx*6.2;pl.vy=sy*6.2;pl.vz=1.2;self.Sound?.whoosh?.();O.say('Weee!',1200)}}
+    // Friendly dog/cat that follows you on your own lot
+    if(mine.includes(h)){
+      let pet=pets.get(h.id);
+      if(!pet){const cat=(h.id.charCodeAt(h.id.length-1)||0)%2===1;pet={u:0,v:2,a:0,ph:0,cat};pets.set(h.id,pet)}
+      let tu=pet.u,tv=pet.v;
+      if(onLot){const du=pu-pet.u,dv=pv-pet.v,d=Math.hypot(du,dv);if(d>1.5){tu=pu-du/d*1.1;tv=pv-dv/d*1.1}}
+      else{const t=performance.now()*.0006;tu=Math.sin(t)*(W*.22);tv=Math.min(D-2,2.5+Math.cos(t*.8)*1.8)}
+      const dx=tu-pet.u,dy=tv-pet.v,d=Math.hypot(dx,dy);
+      if(d>.12){const sp=Math.min(onLot?3.4:1.1,d*2.5);pet.u+=dx/d*sp*dt;pet.v+=dy/d*sp*dt;pet.a=Math.atan2(dy,dx);pet.ph+=sp*dt*5}}}}
+function playFrame(add,see){
+  if(on)return;
+  const allH=[...mine,...shown()];
+  for(const h of allH){
+    if(!h.design?.items)continue;const X=axes(h);
+    for(const q of h.design.items)if(q.k==='goal'){
+      const key=h.id+':'+Math.round(q.u*10)+','+Math.round(q.v*10),b=balls.get(key);if(!b)continue;
+      const[x,y]=X.out(b.u,b.v);if(see(x,y))add(25,x,y,.22+Math.abs(Math.sin((b.u+b.v)*3))*.06,0,[.98,.98,.98],0,0,0,0,0)}
+    const pet=pets.get(h.id);if(pet){
+      const[x,y]=X.out(pet.u,pet.v);if(see(x,y)){
+        const ang=Math.atan2(h.u[1],h.u[0])+pet.a,bob=Math.abs(Math.sin(pet.ph))*.12;
+        add(25,x,y,.28+bob,ang,pet.cat?[.9,.55,.2]:[.58,.36,.18],0,0,0,0,0);
+        add(25,x+Math.cos(ang)*.28,y+Math.sin(ang)*.28,.42+bob,ang,pet.cat?[.95,.65,.3]:[.48,.28,.14],0,0,0,0,0)}}}}
 // the login does not wait for the city
 door();
 const free=()=>O.st.playing&&!O.st.map&&!O.st.hold&&self.OSLO_RACE?.S.mode==='free';
-return{all,pins,tour,trampoline,setBase:b=>{base=b},start,open,close,draw,tick(){follow();if(going?.h&&O.st.ready&&!O.st.playing){const h=going.h;going=null;guest(h)}else if(going&&O.st.playing)going=null;if(resume&&O.st.ready){const msg=told,w0=resume,h=mine.find(q=>q.id===resume);resume=null;if(!O.st.playing){O.hooks.free?.();O.begin()}if(w0==='photo'){told='';ph()?.open()}else open();if(on&&h)choose({own:h}).then(()=>{told=msg||(me?'You are logged in.':'');panel()})}$('bBuild').style.display=free()?'':'none';const bp=$('bPhoto');if(bp)bp.style.display=free()&&ph()?.ready?'':'none'},get on(){return on||!!ph()?.on},get kid(){return kid},get still(){return on||!!ph()?.on||!!visiting&&!!O.st.free},get cur(){return cur},get mine(){return mine},_:{guest,standsAt,ask,exif,seenFrom,metres,ground,houseAt,choose,change,clickLot,axes,outlines,lotAt,near,undo,restore,front,nudge,PRESET,surprise,setKid,playHere,tab(t){ktab=t;panel()},tool(k){tool=k;panel()}}};
+return{all,pins,tour,trampoline,playTick,playFrame,findGardenHouse,setBase:b=>{base=b},start,open,close,draw,tick(){follow();if(going?.h&&O.st.ready&&!O.st.playing){const h=going.h;going=null;guest(h)}else if(going&&O.st.playing)going=null;if(resume&&O.st.ready){const msg=told,w0=resume,h=mine.find(q=>q.id===resume);resume=null;if(!O.st.playing){O.hooks.free?.();O.begin()}if(w0==='photo'){told='';ph()?.open()}else open();if(on&&h)choose({own:h}).then(()=>{told=msg||(me?'You are logged in.':'');panel()})}$('bBuild').style.display=free()?'':'none';const bp=$('bPhoto');if(bp)bp.style.display=free()&&ph()?.ready?'':'none'},get on(){return on||!!ph()?.on},get kid(){return kid},get still(){return on||!!ph()?.on||!!visiting&&!!O.st.free},get cur(){return cur},get mine(){return mine},_:{guest,standsAt,ask,exif,seenFrom,metres,ground,houseAt,choose,change,clickLot,axes,outlines,lotAt,near,undo,restore,front,nudge,PRESET,surprise,setKid,playHere,findGardenHouse,tab(t){ktab=t;panel()},tool(k){tool=k;panel()}}};
 })();

@@ -235,7 +235,7 @@ function tick(dt){
     // effort: sprinting on foot, bike or board drains, resting refills
     const can=!pl.car||pl.car.ty===8;pl.boost=can&&inp.boost&&pl.puff>.02&&(inp.up||inp.down||inp.left||inp.right)?1:0;pl.puff=clamp(pl.puff+(pl.boost?-dt/11:dt/16),0,1);if(pl.puff<=.02)inp.boost=0;
     if(pl.fresh&&here)pl.settle(dt);pl.noSwim=!!hooks.racing?.();
-    if(hooks.flying?.());else if(here&&!st.hold&&!pl.fresh&&!pl.wait&&!pl.ride&&!(pl.busy>0))pl.step(dt,inp);else if(!pl.ride)pl.vx=pl.vy=0;
+    if(hooks.flying?.());else if(self.OSLO_RACE?.Fn?.on()&&here&&!st.hold)self.OSLO_RACE.Fn.step(dt);else if(here&&!st.hold&&!pl.fresh&&!pl.wait&&!pl.ride&&!(pl.busy>0)){pl.step(dt,inp);self.OSLO_RACE?.Fn?.step(dt)}else if(!pl.ride)pl.vx=pl.vy=0;
     docks();hooks.tick?.(dt*f,dt)}else bus.step(st.playing?0:dt,cam,!!here);
   const v=Math.hypot(pl.vx,pl.vy),base=pl.tun?48:st.playing?(pl.ride?105:pl.wait?60:pl.car?(light(pl.car)?50+v*1.7:(pl.car.amb?74:62)+v*1.5):44):118;
   if(!Homes.still)st.h+=(base-st.h)*(1-Math.exp(-dt*(st.playing?1.5:.4)));cam.h=clamp(st.h*st.zoom,20,1150);
