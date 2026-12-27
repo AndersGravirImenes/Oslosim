@@ -45,7 +45,7 @@ const D={
   'Or click any house on the map. Drag to move, scroll to zoom.':'Eller klikk på et hus i byen. Dra for å flytte, rull for å zoome.',
   'This is your house.':'Dette er huset ditt.','Welcome! Somebody built this house.':'Velkommen! Noen har bygget dette huset.',
   'Walk around':'Gå rundt','Next house':'Neste hus','Build my own':'Bygg mitt eget','Show it to everyone':'Vis det til alle','Move in':'Flytt inn',
-  'Share my house':'Del huset mitt','Copy the link':'Kopier lenke','Stop showing it':'Slutt å vise det','Up to date':'Oppdatert','Show my changes':'Vis endringene mine',
+  'Share my house':'Del huset mitt','Share this house':'Del dette huset','Link copied. Send it to anyone':'Lenken er kopiert. Send den til hvem du vil','Could not copy. Mark the text and copy it yourself':'Fikk ikke kopiert. Merk teksten og kopier den selv','Copy the link':'Kopier lenke','Stop showing it':'Slutt å vise det','Up to date':'Oppdatert','Show my changes':'Vis endringene mine',
   'Style':'Stil','Floors':'Etasjer','Wall height':'Vegghøyde','Width':'Bredde','Depth':'Dybde','Sideways':'Sideveis','From the street':'Fra gata',
   'Walls':'Vegger','Roof':'Tak','Roof colour':'Takfarge','On the roof':'På taket','Trim and lights':'Listverk og lys','Fence':'Gjerde','Garden':'Hage',
   'Put in the garden':'Sett i hagen','Turn':'Snu','Remove':'Fjern','Bring back the old house':'Tilbake til det gamle huset','Another house':'Et annet hus',
