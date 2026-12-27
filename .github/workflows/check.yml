@@ -26,3 +26,24 @@ jobs:
           node dev/homes.js --node & sleep 3
           curl -sf http://localhost:8788/status
           node --test test/homes.test.js
+  # oslosim.no is published from main when the checks have passed. The address itself is in the repository's Pages settings
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'AndersGravirImenes/Oslosim'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency: { group: pages, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: . }
+      - id: pages
+        uses: actions/deploy-pages@v5

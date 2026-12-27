@@ -12,13 +12,15 @@ Is the real map wrong, such as a missing stop or a street that has moved? Fix it
 
 ## Want to change it yourself?
 
+New here? Pick one of the [good first issues](https://github.com/AndersGravirImenes/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+
 1. Fork this repository, and make a branch.
 2. Run it: `python3 -m http.server 8000`, and open http://localhost:8000. There is no build step.
 3. Make one change at a time.
 4. Check it: `node tools/tests/transit.js` and `node tools/tests/house.js`. You need Node 22 or later.
 5. Try it in the game, and open a pull request. Say what you changed and what you looked at. A picture helps.
 
-The checks run by themselves on every pull request, and somebody looks at it before it goes out. Working with an AI is fine. It should read `CLAUDE.md` first, and you should have tried the result yourself.
+The checks run by themselves on every pull request, and somebody looks at it before it goes out. Once it is merged into `main`, oslosim.no is updated by itself in a few minutes. Working with an AI is fine. It should read `CLAUDE.md` first, and you should have tried the result yourself.
 
 There is no licence for the code yet, so ask before you use it anywhere else. By sending a change, you say that you made it or may share it, and that it may be used in both copies of the game.
 
@@ -49,4 +51,4 @@ Everyone in a race meets the same timetable, so changes to speed or departures a
 
 **Har du funnet en feil?** [Meld fra i skjemaet](https://github.com/AndersGravirImenes/Oslosim/issues/new/choose). Du trenger en gratis GitHub-konto, men ingen kode. Er det kartet som er feil, for eksempel en holdeplass som mangler, kan du rette det i [OpenStreetMap](https://www.openstreetmap.org).
 
-**Vil du endre noe selv?** Lag en fork, gjør én endring om gangen, kjør `node tools/tests/transit.js`, prøv i spillet og send en pull request. Du kan skrive på norsk. Alt blir sjekket automatisk og sett på av et menneske før det går ut. Bruk gjerne en AI, men prøv resultatet selv.
+**Vil du endre noe selv?** Se gjerne etter en [liten startoppgave](https://github.com/AndersGravirImenes/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Lag en fork, gjør én endring om gangen, kjør `node tools/tests/transit.js`, prøv i spillet og send en pull request. Du kan skrive på norsk. Alt blir sjekket automatisk og sett på av et menneske før det går ut, og oslosim.no oppdateres av seg selv etterpå. Bruk gjerne en AI, men prøv resultatet selv.
