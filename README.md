@@ -51,7 +51,7 @@ Players type a name to begin. Each name's best results are saved in the player's
 A player who has logged in can take a photo of a building, and it gets that wall colour and kind of front for everyone.
 
 - `photo.js` makes the photo small, suggests the building from the position and compass, and shows the result before the player approves it. One approval is enough; the latest one counts, and each player can take back their own.
-- `server/src/photos.js` keeps the queue and the approved fronts, beside the shared houses. A photo is deleted when it has been read, or after 30 minutes. At most 30 photos a day for each account.
+- `server/src/photos.js` keeps the queue and the approved fronts, beside the shared houses. A photo is deleted when it has been read, or after 30 minutes. At most 30 photos a day for each account. Where, in which direction and when a photo was taken is kept with the approved front. Only `/admin` shows it, not the game or the reader.
 - `server/photos/reader.py` runs on a computer with Gemma in Ollama and fetches photos from the queue, so nothing on that computer is open to the network. Gemma sorts out photos that cannot be used and tells the kind of front; the exact colour is measured in the photo.
 - It is off until the server has the secret `WORK_KEY`, which the reader must have too. It is not offered in the iPhone and Android apps yet: the log-in does not work there, and they lack access to the camera.
 - `POST /admin` with `{"do":"fronts"}` lists the approved fronts, and `{"do":"remove-front","at":[x,y]}` removes one.

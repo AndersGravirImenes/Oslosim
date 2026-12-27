@@ -1,8 +1,8 @@
 // A photo of a real building gives it its own wall colour and front in the game. The rules and the queue are in server/src/photos.js, and Gemma reads the photo (server/photos/reader.py).
-// The photo is made small here, which also takes away position and time. The player says which building it is, sees the result, and decides whether everyone gets it.
+// The photo is made small here. Where and when it was taken is sent beside it and kept with the building, but not shown to others. The player says which building it is, sees the result, and decides whether everyone gets it.
 const Photo=(()=>{
 const $=i=>document.getElementById(i),KIND={wood:[1,'Timber'],plaster:[2,'Brick or plaster'],shops:[6,'Shops below'],office:[3,'Office']},SIDE=960,ROOM=390000;
-let O=null,K=null,on=false,ready=false,list=[],trial=null,b=null,at=null,pic='',id='',ans=null,old=false,told='',busy=false,turn=0,mine=null,from=null,air=null,home='';
+let O=null,K=null,on=false,ready=false,list=[],trial=null,b=null,at=null,pic='',id='',ans=null,old=false,told='',busy=false,turn=0,mine=null,from=null,air=null,home='',taken={};
 const wire=()=>[...list,...(trial&&!old?[trial]:[])].map(([x,y,s,w])=>[x,y,KIND[s][0],[1,3,5].map(i=>parseInt(w.slice(i,i+2),16))]);
 const tilesOf=(x,y)=>{const[X,Y,,,T]=O.meta.grid,s=new Set();for(const a of[-60,0,60])for(const c of[-60,0,60])s.add(Math.floor((x+a-X)/T)+','+Math.floor((y+c-Y)/T));return s};
 const show=P=>O.setFronts(wire(),new Set(P.flatMap(p=>[...(home&&at&&p[0]===at[0]&&p[1]===at[1]?[home]:tilesOf(p[0],p[1]))])));
@@ -22,22 +22,23 @@ function look(yes){if(!yes){if(air){O.hooks.air=air.was;air=null}return}if(air||
   O.hooks.air=()=>{const B=$('build').getBoundingClientRect(),side=B.width<innerWidth*.7,W=side?innerWidth-B.width:innerWidth,H=side?innerHeight:innerHeight-B.height,t=Math.tan(O.cam.fov/2),h=Math.max(80,(size+top)/(2*t)/Math.min(1,W/innerHeight,H/innerHeight)),m=2*t*h/innerHeight,q=n++?O.Gfx.project(...to,z+top*.45):null;
     if(q){const k=v=>Math.max(-40,Math.min(40,v*m*.6));f-=k(q[1]-H/2);r+=k(q[0]-W/2)}return{x:to[0]+c*f+s*r,y:to[1]+s*f-c*r,h,zc:z,yaw,low:top+30}}}
 const fit=q=>q.area>=25&&q.low<2.5;
-// the building the camera pointed at: the first one along the direction, or the closest where there is no compass
-async function facing(x,y,dir){const L=(await K.near(x,y,90)).filter(fit);if(isFinite(dir)){const a=dir*Math.PI/180;for(let d=3;d<90;d+=1.5){const px=x+Math.sin(a)*d,py=y+Math.cos(a)*d,h=L.find(q=>K.inside(q.r,px,py));if(h)return h}}
+// the building the camera pointed at: the first one along the direction, or the closest where there is no compass.
+// A position is often some metres wrong, and may be inside the building behind the player: that one is passed over
+async function facing(x,y,dir){const L=(await K.near(x,y,90)).filter(fit);if(isFinite(dir)){const a=dir*Math.PI/180,own=L.find(q=>K.inside(q.r,x,y));for(let d=3;d<90;d+=1.5){const px=x+Math.sin(a)*d,py=y+Math.cos(a)*d,h=L.find(q=>q!==own&&K.inside(q.r,px,py));if(h)return h}if(own)return own}
   let best=null,m=40;for(const q of L){const d=K.inside(q.r,x,y)?0:K.pd(q.r,x,y);if(d<m){m=d;best=q}}return best}
 // high buildings hide the ground behind them, so the look goes from the roofs downwards
 async function under(sx,sy){for(let z=90;z>=0;z-=1.5){const p=K.ground(sx,sy,z);if(!p)continue;const h=(await K.near(...p,1)).find(q=>fit(q)&&q.h>=z-1.5&&K.inside(q.r,...p));if(h)return h}return null}
-const where=()=>new Promise(ok=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords.accuracy<80?K.metres(p.coords.latitude,p.coords.longitude):null),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:30000}):ok(null));
+const where=()=>new Promise(ok=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords.accuracy<80?{lat:p.coords.latitude,lon:p.coords.longitude}:null),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:30000}):ok(null));
 async function small(file){const m=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,SIDE/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);m.close();
   for(const q of[.86,.72,.55,.4]){const s=c.toDataURL('image/jpeg',q);if(s.length<ROOM)return s}throw new Error('big')}
 function choose(h){b=h;at=h?middle(h.r):null;if(h){O.st.zoom=Math.max(.8,Math.min(3,Math.hypot(h.bb[2]-h.bb[0],h.bb[3]-h.bb[1])/45));O.st.free=K.aside(...at)}}
 async function took(file,live){if(!file||busy)return;busy=true;told='One moment …';panel();drop();look(false);const n=++turn;
-  try{let e=null;try{e=K.exif(await file.arrayBuffer())}catch(x){}pic=await small(file);let p=e&&isFinite(e.lat)?K.metres(e.lat,e.lon):live?await where():null;if(n!==turn)return;const[X,Y,NX,NY,T]=O.meta.grid;if(p&&(p[0]<X||p[1]<Y||p[0]>X+NX*T||p[1]>Y+NY*T))p=null;
-    const q=p||[O.pl.x,O.pl.y];from=p;choose(await facing(...q,p&&e&&isFinite(e.dir)?e.dir+(e.mag?4.5:0):NaN));if(!b)O.st.free=K.aside(...q);told=''}catch(x){console.warn(x);pic='';told='This photo could not be opened. Try another one'}finally{busy=false;panel()}}
+  try{let e=null;try{e=K.exif(await file.arrayBuffer(),true)}catch(x){}pic=await small(file);const g=e&&isFinite(e.lat)?e:live?await where():null;let p=g?K.metres(g.lat,g.lon):null;if(n!==turn)return;const[X,Y,NX,NY,T]=O.meta.grid;if(p&&(p[0]<X||p[1]<Y||p[0]>X+NX*T||p[1]>Y+NY*T))p=null;
+    taken={...(p?{lat:g.lat,lon:g.lon}:{}),...(e&&isFinite(e.dir)?{dir:e.dir}:{}),...(e?.time||live?{time:e?.time||Date.now()}:{})};const q=p||[O.pl.x,O.pl.y];from=p;choose(await facing(...q,p&&e&&isFinite(e.dir)?e.dir+(e.mag?4.5:0):NaN));if(!b)O.st.free=K.aside(...q);told=''}catch(x){console.warn(x);pic='';told='This photo could not be opened. Try another one'}finally{busy=false;panel()}}
 // forget the photo and what was tried
-function drop(){look(false);from=null;if(id&&!ans?.done)K.api('DELETE','/photo/'+id).catch(()=>{});const t=trial;trial=null;id='';ans=null;old=false;pic='';mine=null;if(t)show([t])}
+function drop(){look(false);from=null;taken={};if(id&&!ans?.done)K.api('DELETE','/photo/'+id).catch(()=>{});const t=trial;trial=null;id='';ans=null;old=false;pic='';mine=null;if(t)show([t])}
 async function send(){if(busy||!b||!pic)return;busy=true;told='';const n=++turn;panel();
-  try{home=await tileOf(b);id=(await K.api('POST','/photo',{at,jpeg:pic.split(',')[1]})).id;busy=false;ans={state:'waiting',since:performance.now()};panel();
+  try{home=await tileOf(b);id=(await K.api('POST','/photo',{at,jpeg:pic.split(',')[1],taken})).id;busy=false;ans={state:'waiting',since:performance.now()};panel();
     while(n===turn&&on){await new Promise(r=>setTimeout(r,1500));if(n!==turn||!on)return;let q;try{q=await K.api('GET','/photo/'+id)}catch(e){if(!K.token)throw e;continue}if(n!==turn)return;
       if(q.state==='waiting'){const late=performance.now()-ans.since>25000;if(late!==ans.late){ans.late=late;panel()}continue}
       if(q.state==='read'){ans=q;trial=[...at,q.style,q.wall];show([trial]);look(true)}else{id='';ans=null;pic='';told=q.why||'This photo could not be used'}panel();return}}
@@ -55,7 +56,7 @@ function panel(){if(!on)return;const B=$('build'),{el,btn}=K;B.textContent='';co
     row(...Object.entries(KIND).map(([k,[,n]])=>{const x=btn(n,()=>{trial=[trial[0],trial[1],k,trial[3]];old=false;show([trial]);panel()});x.setAttribute('aria-pressed',trial[2]===k);return x}));
     const r=row(btn(old?'Show the new one':'Show the old one',()=>{old=!old;show([trial]);panel()}));r.classList.add('bset');row(btn('Use it for everyone',approve,'bx'),btn('Do not use it',()=>{turn++;drop();told='';panel()}));return}
   if(ans){say(ans.late?'Still waiting for the photo to be read. You can keep this open, or try again later.':'Reading the photo …').setAttribute('role','status');row(btn('Stop',()=>{turn++;drop();panel()}));return}
-  if(pic){say(b?'Is the marked building the one in the photo? If not, click the right one.':'Click the building in the photo.');const s=btn('This is the one',send,'bx');s.disabled=!b;row(s,btn('Another photo',()=>{turn++;drop();b=null;told='';panel()})).classList.add('bset');const p=say('The photo is sent without position and time, read by an AI on our own computer, and then deleted. Other players never see it. ','dim'),a=el('a','','Privacy');a.href='privacy.html';a.target='_blank';p.append(a);return}
+  if(pic){say(b?'Is the marked building the one in the photo? If not, click the right one.':'Click the building in the photo.');const s=btn('This is the one',send,'bx');s.disabled=!b;row(s,btn('Another photo',()=>{turn++;drop();b=null;told='';panel()})).classList.add('bset');const p=say('An AI on our own computer reads the photo, and then it is deleted. Where and when it was taken is kept with the building. Other players see neither. ','dim'),a=el('a','','Privacy');a.href='privacy.html';a.target='_blank';p.append(a);return}
   if(mine)row(btn('Take it back',back)).classList.add('bset');
   say('Stand across the street, so that the whole front is in the photo. Daylight without strong shadow works best.');pickers(B)}
 function open(){if(on||!ready||!O.st.ready||O.pl.ride||O.st.air)return;if(Homes.on)Homes.close();$('guest').style.display='none';on=true;b=at=null;O.st.hold=true;O.pl.vx=O.pl.vy=0;O.st.zoom=.9;$('toast').style.opacity=0;document.body.classList.add('building');$('build').style.display='block';$('lot').style.display='block';O.st.free=K.aside(O.pl.x,O.pl.y);panel()}

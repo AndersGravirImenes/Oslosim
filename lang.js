@@ -109,7 +109,7 @@ const D={
   'Is the marked building the one in the photo? If not, click the right one.':'Er det merkede bygget det som er på bildet? Hvis ikke, klikk på det riktige.',
   'Click the building in the photo.':'Klikk på bygget som er på bildet.',
   'Click on a building':'Klikk på et bygg',
-  'The photo is sent without position and time, read by an AI on our own computer, and then deleted. Other players never see it. ':'Bildet sendes uten posisjon og tidspunkt, leses av en AI på vår egen datamaskin og slettes etterpå. Andre spillere ser det aldri. ',
+  'An AI on our own computer reads the photo, and then it is deleted. Where and when it was taken is kept with the building. Other players see neither. ':'En AI på vår egen datamaskin leser bildet, og så slettes det. Hvor og når det ble tatt, lagres sammen med bygget. Andre spillere ser ingen av delene. ',
   'Reading the photo …':'Leser bildet …',
   'Still waiting for the photo to be read. You can keep this open, or try again later.':'Venter fortsatt på at bildet skal bli lest. La dette stå åpent, eller prøv igjen senere.',
   'This is how the building looks now. Is it right?':'Slik ser bygget ut nå. Stemmer det?',
