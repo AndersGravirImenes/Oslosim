@@ -36,8 +36,8 @@ button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 #speed{left:calc(max(18px,env(safe-area-inset-left)) + 206px);bottom:calc(34px + env(safe-area-inset-bottom));text-shadow:0 1px 5px #000,0 0 14px rgba(0,0,0,.6);font-weight:900}
 #speed b{font-size:46px;line-height:.9;display:block;font-variant-numeric:tabular-nums}
 #speed span{font-size:15px;font-weight:700}
-#tools{right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:stretch;width:148px}
-#tools button{background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:4px 12px 2px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
+#tools{right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:stretch;width:158px}
+#tools button{background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:4px 12px 2px;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;font-weight:700;font-size:15px}
 #tools button:hover{background:rgba(30,38,50,.92)}
 #tools kbd,.keys kbd{font:700 13px Overpass,sans-serif;border:1px solid rgba(255,255,255,.45);border-radius:4px;padding:3px 6px 1px;min-width:24px;text-align:center}
 #toast{left:50%;top:20%;transform:translateX(-50%);background:var(--panel);border-radius:7px;padding:10px 18px 7px;font-weight:700;opacity:0;text-align:center}
@@ -107,7 +107,9 @@ body.car #pads #pB{order:-1;width:152px;height:68px;font-size:18px;font-weight:9
 @media(max-width:700px){body:is(.air,.heli) #rh{left:14px;transform:none;width:min(246px,calc(100vw - 140px))}}
 /* the house builder */
 #account{align-items:center}#bLogin{background:#fff;color:#16181c;border-color:#fff}#bLogin:hover{background:#e8edf2}#loginMsg{margin:0}
-#guest{position:fixed;z-index:4;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;background:rgba(12,16,22,.92);border-radius:12px;padding:12px 14px;font-weight:700;width:max-content;max-width:calc(100vw - 24px)}#guest span{padding:2px 6px 0}#guest button{border:1px solid rgba(255,255,255,.4);border-radius:7px;min-height:44px;padding:4px 16px 2px;font-weight:900}#guest .gopen::after{content:'';display:inline-block;width:8px;height:8px;margin:0 2px -1px 12px;border:solid;border-width:3px 0 0 3px;transform:rotate(45deg)}#guest:not(.wide){padding:0}#guest .gopen{border:0;padding:4px 18px 2px;background:none;color:inherit}#guest .hot{background:var(--hot);color:#16181c;border-color:var(--hot)}
+#guest{position:fixed;z-index:4;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;background:rgba(12,16,22,.92);border-radius:12px;padding:12px 14px;font-weight:700;width:max-content;max-width:calc(100vw - 24px)}#guest span{padding:2px 6px 0}#guest button{border:1px solid rgba(255,255,255,.4);border-radius:7px;min-height:44px;padding:4px 16px 2px;font-weight:900}#guest .gopen::after{content:'';display:inline-block;width:8px;height:8px;margin:0 2px -1px 12px;border:solid;border-width:3px 0 0 3px;transform:rotate(45deg)}#guest:not(.wide){padding:0;white-space:nowrap}#guest .gopen{border:0;padding:4px 18px 2px;background:none;color:inherit}#guest .hot{background:var(--hot);color:#16181c;border-color:var(--hot)}
+@media(max-width:700px){#guest:not(.wide){bottom:calc(234px + env(safe-area-inset-bottom))}}
+@media(pointer:coarse) and (max-height:500px){#guest:not(.wide){bottom:calc(34px + env(safe-area-inset-bottom))}}
 #lot{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}#lot polygon{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:9 6}#lot .s{stroke:var(--hot);stroke-width:4;stroke-dasharray:none;fill:rgba(255,210,60,.16)}
 #build{position:fixed;z-index:4;right:0;top:0;bottom:0;width:min(350px,100vw);overflow-y:auto;background:rgba(12,16,22,.93);padding:16px 18px 0;display:none}
 #build h2{font-size:24px;font-weight:900;line-height:1.1;margin:0}#build h3{font-size:15px;margin:0 0 6px}#build p{margin:0 0 12px}#build p a{color:var(--hot)}#build .dim{font-size:14px;color:#c3ccd6}.bhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.bset{margin:14px 0}
@@ -122,13 +124,13 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 #nameForm{max-width:520px;margin:4px 0 16px}#nameForm label{display:block;font-weight:900;font-size:18px;margin-bottom:6px}#nameForm>div{display:flex;gap:8px;flex-wrap:wrap}#who{flex:1 1 200px;min-width:0;min-height:52px;font:inherit;font-size:18px;font-weight:700;color:#16181c;background:#fff;border:3px solid #fff;border-radius:9px;padding:6px 14px 3px}#who::placeholder{color:#5b6470;font-weight:500}#who:focus{outline:3px solid var(--hot);outline-offset:1px}#nameForm.bad #who{border-color:#ff5a4a}#nameMsg{color:#ffb0a6;font-weight:700;margin:6px 0 0}#nameMsg:empty{display:none}#start #nameForm p.note{margin:6px 0 0}
 #nameIs{font-size:18px;margin:4px 0 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}#nameIs b{font-weight:900;color:var(--hot);overflow-wrap:anywhere}#nameEdit{border:1px solid rgba(255,255,255,.45);border-radius:7px;padding:5px 12px 3px;min-height:40px;font-size:15px;font-weight:700;background:var(--panel)}
 .head em,.row small,.tot small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small,.tot small{display:block;font-size:12px;font-weight:500;color:#c3ccd6;line-height:1.2}#board .me span{color:var(--hot);font-weight:700}
-/* start menu: three choices, and the games on a page of their own */
-#start.gp .pm,#start:not(.gp) .pg{display:none!important}
+/* start menu: three choices, games on one page, co-creating on another */
+#start:is(.gp,.cp) .pm,#start:not(.gp) .pg,#start:not(.cp) .pc,#start:not(.gp):not(.cp) .ps{display:none!important}
 .root{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:0 0 20px}.root>button{width:100%;min-height:58px;padding:8px 20px 5px;font-size:20px;font-weight:900;line-height:1.2;text-align:center}
-#bCreate{background:rgba(12,16,22,.7);border:1px dashed rgba(255,255,255,.45);border-radius:7px;color:#dbe1e8;cursor:not-allowed}#bCreate small{display:block;font-size:15px;font-weight:500}
 #bBack{margin-bottom:16px}#start h2.gt{font-weight:900;font-size:clamp(36px,6vw,64px);line-height:1;letter-spacing:-.02em;margin:0 0 14px;text-shadow:0 4px 30px rgba(0,0,0,.4)}
 .games{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin-bottom:12px}
-.game{background:var(--panel);border:1px solid rgba(255,255,255,.35);border-radius:9px;padding:12px 16px 10px;text-align:left;display:block;min-height:48px}.game:hover:not(:disabled){background:rgba(38,48,62,.95);border-color:#fff}.game:disabled{opacity:.5}.game b{display:block;font-weight:900;font-size:18px;line-height:1.2}.game span{display:block;font-size:15px;line-height:1.3;color:#dbe1e8;margin-top:3px}
+.game{background:var(--panel);border:1px solid rgba(255,255,255,.35);border-radius:9px;padding:12px 16px 10px;text-align:left;display:block;min-height:48px;color:inherit;text-decoration:none}.game:hover:not(:disabled){background:rgba(38,48,62,.95);border-color:#fff}.game:disabled{opacity:.5}.game b{display:block;font-weight:900;font-size:18px;line-height:1.2}.game span{display:block;font-size:15px;line-height:1.3;color:#dbe1e8;margin-top:3px}
+#cpanel{background:rgba(12,16,22,.86);border-radius:12px;padding:18px 20px 16px}#cpanel h3{font-size:17px;font-weight:900;margin:0 0 4px;color:var(--hot)}#cpanel h3~h3{margin-top:14px}#cpanel p{margin:0;font-size:15px;color:#dbe1e8;text-shadow:none;max-width:none}#cpanel a{color:#fff}
 @media(max-width:420px){.games{grid-template-columns:1fr}}
 /* the licence line: the same place on every screen, along the bottom edge and above everything else */
 #credit{position:fixed;top:auto;left:auto;right:0;bottom:0;z-index:60;padding:4px max(12px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) 12px;font-size:12px;line-height:16px;white-space:nowrap;background:rgba(8,14,22,.72);border-radius:8px 0 0 0;text-shadow:none}
@@ -149,10 +151,10 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 #map .bar{position:absolute;left:16px;right:16px;top:max(16px,env(safe-area-inset-top));display:flex;gap:10px;justify-content:space-between;align-items:flex-start;pointer-events:none}
 #map .bar>*{pointer-events:auto}
 #map .hint{background:var(--panel);border-radius:7px;padding:11px 14px 8px;font-weight:700;font-size:15px}
-#map .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}#map .tools button:not(.x){background:var(--panel);border-radius:7px;min-height:44px;padding:4px 16px 2px;font-weight:700}
+#map .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}#map .tools button:not(.x){background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:4px 16px 2px;font-weight:700}#map .tools button[aria-pressed=true]{background:var(--hot);color:#16181c;border-color:var(--hot);font-weight:900}
 #map .x{background:var(--hot);color:#16181c;font-weight:900;border-radius:7px;min-height:44px;padding:4px 18px 2px}
 .touch{display:none}
-@media(pointer:coarse){.touch.on{display:block}#mini{width:112px;height:112px;bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 84px)}#speed{left:auto;right:20px;bottom:calc(176px + env(safe-area-inset-bottom));text-align:right}#puff{margin-left:auto}#speed span{font-size:13px}.btns kbd,.dep kbd{display:none}#tools button{font-size:14px;line-height:1.1;text-align:left}body.carded #touch{display:none}#speed b{font-size:34px}.keys{display:none}#tools{width:104px}#tools kbd{display:none}#street{font-size:17px}
+@media(pointer:coarse){.touch.on{display:block}#mini{width:112px;height:112px;bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 84px)}#speed{left:auto;right:20px;bottom:calc(176px + env(safe-area-inset-bottom));text-align:right}#puff{margin-left:auto}#speed span{font-size:13px}.btns kbd,.dep kbd{display:none}#tools button{font-size:14px;line-height:1.1;text-align:left}body.carded #touch{display:none}#speed b{font-size:34px}.keys{display:none}#tools{width:112px}#tools kbd{display:none}#street{font-size:17px}
 }
 #stick{position:fixed;left:26px;bottom:calc(34px + env(safe-area-inset-bottom));width:136px;height:136px;border-radius:50%;background:rgba(14,18,24,.4);border:2px solid rgba(255,255,255,.4);z-index:3;touch-action:none}
 #stick i{position:absolute;left:43px;top:43px;width:46px;height:46px;border-radius:50%;background:#fff;opacity:.85}
@@ -187,11 +189,13 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 <div class="hud" id="toast" role="status"></div>
 <div class="hud" id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://www.kartverket.no">©Kartverket</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted</div>
 <div class="touch" id="touch"><div id="stick"><i></i></div><div id="pads"><button id="pR" style="display:none">Ride</button><button id="pE">In/out</button><button id="pF">Sprint</button><button id="pV" style="display:none">Reverse</button><button id="pB">Brake</button></div></div>
-<div id="map"><canvas></canvas><div class="bar"><div class="hint">Click anywhere to go there. Drag and scroll to look around.</div><div class="tools"><button id="bUndo">Undo</button><button id="bClear">Clear</button><button class="x" id="bClose">Close</button></div></div></div>
+<div id="map"><canvas></canvas><div class="bar"><div class="hint">Click anywhere to go there. Drag and scroll to look around.</div><div class="tools"><button id="bGps" style="display:none">Route here</button><button id="bUndo">Undo</button><button id="bClear">Clear</button><button class="x" id="bClose">Close</button></div></div></div>
 <div id="start"><div class="wrap">
 <div>
-  <button class="sec pg" id="bBack" type="button">Back</button>
+  <button class="sec ps" id="bBack" type="button">Back</button>
   <h2 class="gt pg">Play games</h2>
+  <h2 class="gt pc">Co-create</h2>
+  <p class="pc">Build your own house in Oslo, visit what others have built, or help improve the streets, lines and landmarks.</p>
   <h1 class="pm">Oslo<br>Simulator</h1>
   <p class="pm">The real Oslo, with its streets, hills and buildings. Walk, cycle, drive or take the tram wherever you like.</p>
   <form id="nameForm" autocomplete="off" onsubmit="return false"><label for="who">Your name</label><div><input id="who" maxlength="20" placeholder="Type your name to begin" list="names" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><datalist id="names"></datalist><button class="sec" type="submit">OK</button><button class="sec" type="button" id="nameNo">Cancel</button></div><p id="nameMsg" role="alert"></p><p class="note">Shown beside your best results. A new name starts its own results.</p></form>
@@ -200,7 +204,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
   <div class="root pm">
     <button id="go" disabled><span>Loading the city</span><i></i></button>
     <button class="sec" id="bGames" type="button" disabled>Play games</button>
-    <button id="bCreate" type="button" disabled>Co-create <small>Under development</small></button>
+    <button class="sec" id="bCreate" type="button">Co-create</button>
   </div>
   <div class="games pg">
     <button class="game" id="bRace" disabled><b>Race</b><span>Ten legs between landmarks, against the clock</span></button>
@@ -208,6 +212,12 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
     <button class="game" id="bAmb" disabled><b>Ambulance</b><span>Ten minutes to bring patients to the city's five hospitals</span></button>
     <button class="game" id="bFly" disabled><b>Paraglider</b><span>Take off from Holmenkollen, find rising air and land on a mark</span></button>
     <button class="game" id="bHome" disabled><b>Build your home</b><span>Pick a house in the city and make it your own</span></button>
+  </div>
+  <div class="games pc">
+    <button class="game" id="bHome2" type="button" disabled><b>Build your home</b><span>Pick a house in the city, shape it, or let an AI build it from photos</span></button>
+    <button class="game" id="bTour2" type="button" disabled><b>Visit a shared house</b><span>Walk around the houses that other players have built</span></button>
+    <a class="game" href="https://github.com/AndersGravirImenes/Oslosim/issues/new/choose" target="_blank" rel="noopener"><b>Report a mistake</b><span>Wrong stop, stuck bus or bad street? Tell us in a short form</span></a>
+    <a class="game" href="https://github.com/AndersGravirImenes/Oslosim/issues/9" target="_blank" rel="noopener"><b>Pick your title</b><span>Take care of a part of Oslo, draw a building or fix a small task</span></a>
   </div>
   <div class="cta pm"><button class="sec" id="bVisit" type="button" disabled style="display:none">Visit a shared house</button><button class="sec" id="bPresence" type="button" style="display:none">Show me in the city</button><button class="sec" id="bApp" type="button" style="display:none">Put it on the home screen</button></div>
   <p class="note pm" id="appMsg" role="status"></p>
@@ -222,7 +232,17 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
   <div id="board"></div>
   <p class="note" id="share"></p>
 </div>
+<div id="cpanel" class="pc">
+  <h3>Build in the browser or with an AI</h3>
+  <p>Anyone who logs in with Google may claim one free house and show it to everyone. You can also connect Claude or another AI agent over MCP to build a real house from photos.</p>
+  <h3>Fix the map without code</h3>
+  <p>Stops, bike lanes and streets come from <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>. Fix a mistake there, or report what looks wrong in the game.</p>
+  <h3>Contribute on GitHub</h3>
+  <p>The game is plain HTML, CSS and JavaScript with no build step. Pick a <a href="https://github.com/AndersGravirImenes/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener">good first issue</a> or read <a href="https://github.com/AndersGravirImenes/Oslosim/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">how to help</a>.</p>
+</div>
 </div></div>
+<script src="suncalc.js"></script>
+<script src="flatqueue.js"></script>
 <script src="common.js"></script>
 <script src="gfx.js"></script>
 <script src="sim.js"></script>

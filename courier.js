@@ -56,8 +56,8 @@ function end(){
     const B=el('div','btns'),a=el('button','pri','Another shift'),m=el('button','sec','Menu');a.onclick=brief;m.onclick=toMenu;B.append(a,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)brief();return true}}})}
 let pv=null,boardT=0;
 function tick(dt,real){
-  if(S.mode==='ccount'){G.cd-=real;const n=Math.ceil(G.cd-.2);$('count').textContent=n>0?n:'Go';$('count').style.opacity=1;if(G.cd<=.2){S.mode='courier';st.hold=false;board();setTimeout(()=>$('count').style.opacity=0,500)}return}
-  if(S.mode!=='courier')return;const sp=speed();
+  if(S.mode==='ccount'){G.cd-=real;updateRoute(real);const n=Math.ceil(G.cd-.2);$('count').textContent=n>0?n:'Go';$('count').style.opacity=1;if(G.cd<=.2){S.mode='courier';st.hold=false;board();setTimeout(()=>$('count').style.opacity=0,500)}return}
+  if(S.mode!=='courier')return;updateRoute(real);const sp=speed();
   // the clock waits until the first order is chosen or the player sets off, and setting off folds the list away
   if(!G.go&&(G.jobs.length||sp>1))G.go=true;if(G.open&&G.still&&sp>1.4){G.open=false;board()}if(!G.go)return;G.t-=dt;if(G.t<=60&&!G.warn){G.warn=1;say('One minute left of the shift',3000)}
   if(G.t<=0){G.t=0;end();return}
@@ -77,10 +77,18 @@ function tick(dt,real){
 function live(){strip();const B=$('jobs');if(B.style.display==='none')return;const R=B.querySelectorAll('div.job'),L=[...G.jobs].sort((a,b)=>a.s-b.s);if(R.length!==L.length)return board();L.forEach((j,i)=>{R[i].querySelector('i').textContent=state(j);R[i].querySelector('em').textContent=kr(worth(j))});B.querySelectorAll('button.job').forEach((r,i)=>{const o=G.offers[i];if(o)r.querySelector('small').textContent=trip(o)})}
 
 // ---------- in the city, on the small map and on the big one
+let rt=null,rtK='',rtT=0,rtX=0,rtY=0;
+function updateRoute(real){
+  const k=S.wi+':'+S.wp.length+':'+G.jobs.map(j=>j.id+j.st).join(',');
+  if(k!==rtK||(rtT-=real)<=0&&H(pl.x-rtX,pl.y-rtY)>14){rtK=k;rtT=.85;rtX=pl.x;rtY=pl.y;
+    const rem=G.jobs.map(goal),pts=[[pl.x,pl.y],...S.wp.slice(S.wi)];let cur=pts[pts.length-1];
+    while(rem.length){rem.sort((a,b)=>H(a.x-cur[0],a.y-cur[1])-H(b.x-cur[0],b.y-cur[1]));const nx=rem.shift();pts.push([nx.x,nx.y]);cur=[nx.x,nx.y]}
+    rt=pts.length>1?city.routeChain(pts,'bike'):null}}
+function drawRt(c,A,B,w){if(!rt||rt.p.length<2)return;c.save();c.lineCap='round';c.lineJoin='round';for(const[s,lw]of[['rgba(14,18,24,.78)',w+3],['#38b6ff',w]]){c.strokeStyle=s;c.lineWidth=lw;c.beginPath();rt.p.forEach((p,i)=>i?c.lineTo(A(p[0]),B(p[1])):c.moveTo(A(p[0]),B(p[1])));c.stroke()}c.restore()}
 function frame(add,see){if(S.mode!=='courier'&&S.mode!=='ccount')return;for(const j of G.jobs){const q=goal(j);if(see(q.x,q.y))add(12,q.x,q.y,Math.sin(S.t*3)*.15,S.t,[1,3,5].map(i=>(parseInt(COL[j.s].slice(i,i+2),16)/255)**2.2),0,0,0,0,0);tag('j'+j.id,(j.s+1)+' '+(j.st==='get'?'Pick up: '+j.p.n:'Deliver: '+addr(j.d)),q.x,q.y,5,'job',COL[j.s])}}
-function mini(c,A,B){for(const j of G.jobs){const q=goal(j),x=A(q.x),y=B(q.y);if(x<0||y<0||x>380||y>380)continue;num(c,x,y,j.s+1,COL[j.s],13)}}
+function mini(c,A,B){drawRt(c,A,B,5);for(const j of G.jobs){const q=goal(j),x=A(q.x),y=B(q.y);if(x<0||y<0||x>380||y>380)continue;num(c,x,y,j.s+1,COL[j.s],13)}}
 function num(c,x,y,n,f,r,sq){c.save();c.fillStyle=f;c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();if(sq)c.roundRect(x-r*.9,y-r*.9,r*1.8,r*1.8,3);else c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#16181c';c.font='900 '+Math.round(r*1.25)+'px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(n,x,y+1);c.restore()}
-function map(c,A,B){
+function map(c,A,B){drawRt(c,A,B,4);
   const lab=(t,x,y,f)=>{const w=c.measureText(t).width+16;c.fillStyle=f;c.strokeStyle='#16181c';c.lineWidth=1.5;c.beginPath();c.roundRect(x+15,y-12,w,24,5);c.fill();c.stroke();c.fillStyle='#16181c';c.fillText(t,x+23,y+1.5)};
   if(slot()>=0)G.offers.forEach((o,i)=>{const x=A(o.p.x),y=B(o.p.y),u=A(o.d.x),v=B(o.d.y);num(c,u,v,'ABCD'[i],'#fff',9,1);num(c,x,y,'ABCD'[i],'#fff',11);lab(o.what+', '+kr(o.pay),x,y,'#fff')});
   for(const j of G.jobs){if(j.st==='get'){num(c,A(j.d.x),B(j.d.y),j.s+1,COL[j.s],11,1);lab(addr(j.d),A(j.d.x),B(j.d.y),COL[j.s])}const q=goal(j),x=A(q.x),y=B(q.y);num(c,x,y,j.s+1,COL[j.s],12,j.st==='go');lab(j.st==='get'?'Pick up: '+j.p.n:'Deliver: '+addr(j.d),x,y,COL[j.s])}}

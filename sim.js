@@ -71,6 +71,30 @@ class City{
       if(d<=r)f(e,i,t,d,ax+dx*t,ay+dy*t,e.up?rz(p[i*3+2],ax,ay,p[i*3+5],ax+dx,ay+dy,t):0)}}
   }
   near(x,y,r,ok){let b=null;this.scan(x,y,r,(e,i,t,d,px,py,z)=>{if((!b||d<b.d)&&ok(e))b={e,i,t,d,x:px,y:py,z,s:e.c[i]+(e.c[i+1]-e.c[i])*t}});return b}
+  // A* route finding across streets, bike lanes and paths, backed by FlatQueue
+  route(x0,y0,x1,y1,kind='car'){
+    const R=this.R,nn=R.nx.length,car=kind==='car',bike=kind==='bike';
+    const ok=car?e=>e.k<=7&&!(e.f&64):e=>e.k>=2&&e.k<=10&&!(e.f&4);
+    const cost=car?e=>e.L/Math.min(24,((e.v||40)+10)/3.6*.8)+.6:bike?e=>e.L/7*((e.bl||e.br)?.82:1)*(e.k===8?1.35:1)*(e.f&48?1.2:1):e=>e.L/3.5*(e.k<=3?1.12:1);
+    const vm=car?24:bike?8.6:3.5;
+    const a=this.near(x0,y0,120,ok)||this.near(x0,y0,500,ok),b=this.near(x1,y1,80,ok)||this.near(x1,y1,500,ok);if(!a||!b)return null;
+    const cut=(e,s0,s1)=>{const o=[],c=e.c,p=e.p,q=this.at(e,s0);o.push([q.x,q.y]);if(s1>s0){for(let i=0;i<c.length;i++)if(c[i]>s0&&c[i]<s1)o.push([p[i*3],p[i*3+1]])}else for(let i=c.length;i--;)if(c[i]<s0&&c[i]>s1)o.push([p[i*3],p[i*3+1]]);const r=this.at(e,s1);o.push([r.x,r.y]);return o};
+    const pack=P=>{const o=[P[0]];for(const p of P)if(hyp(p[0]-o[o.length-1][0],p[1]-o[o.length-1][1])>.4)o.push(p);let L=0;for(let i=1;i<o.length;i++)L+=hyp(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]);return{p:o,L}};
+    if(a.e===b.e&&(!car||!(a.e.f&1)||b.s>=a.s))return pack([[x0,y0],...cut(a.e,a.s,b.s),[x1,y1]]);
+    let T=this._rt;if(!T)T=this._rt={g:new Float32Array(nn),from:new Int32Array(nn),edge:new Int32Array(nn),mark:new Uint32Array(nn),done:new Uint32Array(nn),q:typeof FlatQueue!=='undefined'?new FlatQueue():null,id:0};
+    const id=++T.id,g=T.g,Q=T.q,H=[],push=Q?(n,f)=>Q.push(n,f):(n,f)=>{let i=H.length;H.push([f,n]);while(i){const p=(i-1)>>1;if(H[p][0]<=f)break;H[i]=H[p];i=p}H[i]=[f,n]},pop=Q?()=>Q.pop():()=>{const t=H[0][1],l=H.pop();if(H.length){let i=0;for(;;){let c=i*2+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=l[0])break;H[i]=H[c];i=c}H[i]=l}return t},len=Q?()=>Q.length:()=>H.length;
+    if(Q)Q.clear();const h=n=>hyp(R.nx[n]-x1,R.ny[n]-y1)/vm,u=cost(a.e)/(a.e.L||1);
+    const seed=(n,d)=>{if(T.mark[n]!==id||d<g[n]){T.mark[n]=id;g[n]=d;T.from[n]=-1;T.edge[n]=-1;push(n,d+h(n))}};
+    seed(a.e.b,(a.e.L-a.s)*u);if(!car||!(a.e.f&1))seed(a.e.a,a.s*u);
+    let hit=-1,it=0;while(len()&&it++<90000){const n=pop();if(T.done[n]===id)continue;T.done[n]=id;if(n===b.e.a||(n===b.e.b&&(!car||!(b.e.f&1)))){hit=n;break}
+      for(const e of this.adj[n]){if(!ok(e))continue;const m=e.a===n?e.b:e.a;if(car&&e.f&1&&e.a!==n)continue;const d=g[n]+cost(e);if(T.mark[m]!==id||d<g[m]){T.mark[m]=id;g[m]=d;T.from[m]=n;T.edge[m]=e.i;push(m,d+h(m))}}}
+    if(hit<0)return pack([[x0,y0],[x1,y1]]);
+    const seq=[];let n=hit;while(T.from[n]>=0){const e=R.E[T.edge[n]];seq.push(e.b===n?cut(e,0,e.L):cut(e,e.L,0));n=T.from[n]}seq.reverse();
+    return pack([[x0,y0],...cut(a.e,a.s,n===a.e.b?a.e.L:0),...seq.flat(),...cut(b.e,hit===b.e.a?0:b.e.L,b.s),[x1,y1]])}
+  routeChain(pts,kind='car'){
+    if(!pts||pts.length<2)return null;const P=[];let L=0;
+    for(let i=1;i<pts.length;i++){const r=this.route(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],kind);if(!r)continue;L+=r.L;for(let j=P.length?1:0;j<r.p.length;j++)P.push(r.p[j])}
+    return P.length>1?{p:P,L}:null}
   at(e,s){const c=e.c,p=e.p;let i=1;const n=c.length-1;while(i<n&&c[i]<s)i++;const l=c[i]-c[i-1]||1e-6,t=clamp((s-c[i-1])/l,0,1),a=i*3-3,b=i*3;return{x:p[a]+(p[b]-p[a])*t,y:p[a+1]+(p[b+1]-p[a+1])*t,z:e.up===0?0:rz(p[a+2],p[a],p[a+1],p[b+2],p[b],p[b+1],t),dx:(p[b]-p[a])/l,dy:(p[b+1]-p[a+1])/l}}
   lane(e,d,s,o){const q=this.at(e,d>0?s:e.L-s);if(d<0){q.dx=-q.dx;q.dy=-q.dy}if(q.z>.05){const h=q.z+GND.h(q.x,q.y);q.x+=q.dy*o;q.y-=q.dx*o;q.z=Math.max(.06,h-GND.h(q.x,q.y));return q}q.x+=q.dy*o;q.y-=q.dx*o;return q}
   // free carriageway between kerbs or parked cars, measured to the left of the edge's direction
