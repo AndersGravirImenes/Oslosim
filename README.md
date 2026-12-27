@@ -46,6 +46,16 @@ Players type a name to begin. Each name's best results are saved in the player's
 - The houses can also run on an ordinary Linux server, without Cloudflare: `server/node/serve.js`, with `server/node/oslosim-hus.service` as an example. That is what runs at `hus.oslosim.no`, the address `build.js` uses; `OSLO_HOMES` in the page overrides it.
 - Tests: in `server/`, run `node dev/homes.js` (or `node dev/homes.js --node` for the Linux version), and `node --test test/homes.test.js` in another terminal.
 
+## Photos of buildings
+
+A player who has logged in can take a photo of a building, and it gets that wall colour and kind of front for everyone.
+
+- `photo.js` makes the photo small, suggests the building from the position and compass, and shows the result before the player approves it. One approval is enough; the latest one counts, and each player can take back their own.
+- `server/src/photos.js` keeps the queue and the approved fronts, beside the shared houses. A photo is deleted when it has been read, or after 30 minutes. At most 30 photos a day for each account. Where, in which direction and when a photo was taken is kept with the approved front. Only `/admin` shows it, not the game or the reader.
+- `server/photos/reader.py` runs on a computer with Gemma in Ollama and fetches photos from the queue, so nothing on that computer is open to the network. Gemma sorts out photos that cannot be used and tells the kind of front; the exact colour is measured in the photo.
+- It is off until the server has the secret `WORK_KEY`, which the reader must have too. It is not offered in the iPhone and Android apps yet: the log-in does not work there, and they lack access to the camera.
+- `POST /admin` with `{"do":"fronts"}` lists the approved fronts, and `{"do":"remove-front","at":[x,y]}` removes one.
+
 Players who turn on “Show me in the city” or join a live race share their live position with others through `City` in `server/src/index.js` without storing it.
 
 ## Files
@@ -67,6 +77,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `extra.js`, `data/extra.json` | Buildings drawn by hand, and which mapped buildings they replace. `tools/` does not touch them |
 | `house.js` | Player houses: what a design may contain, its limits, and how it becomes parts. Uses nothing from the page |
 | `build.js` | The house builder: picking a house, estimating the lot, the panel, and touring shared houses |
+| `photo.js` | A photo of a real building gives it its colour and front: the player's side |
 | `common.js`, `earcut.js` | Data decoder, polygon triangulation |
 | `data/ambulance.json` | Hospitals, and call addresses with driving distances, made from OpenStreetMap by `tools/city/ambulance1.py` and `ambulance2.py` |
 | `data/cycle.json` | Bike lanes: side, width and colour for each street, made from OpenStreetMap by `tools/city/cycle.py` |

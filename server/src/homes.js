@@ -5,6 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import House from '../../house.js';
 import { mcp, refuse } from './mcp.js';
 import { picture } from './picture.js';
+import { Photos, photoPath } from './photos.js';
 
 const MIN = 60e3, DAY = 864e5, LIFE = 30 * DAY, REPORTS = 3, HOUSES = 5000, CALLS = 60;
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -59,7 +60,7 @@ const LOGIN = {
     },
   },
 };
-export const homesPath = p => p === '/homes' || /^\/(h|home|login|me|key|mcp|report|admin)(\/|$)/.test(p);
+export const homesPath = p => p === '/homes' || photoPath(p) || /^\/(h|home|login|me|key|mcp|report|admin)(\/|$)/.test(p);
 const reply = (o, origin, status = 200, more = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {}), ...more } });
 
 export class Homes extends DurableObject {
@@ -71,9 +72,10 @@ export class Homes extends DurableObject {
       CREATE TABLE IF NOT EXISTS home(id TEXT PRIMARY KEY, user TEXT UNIQUE, json TEXT, at INTEGER, hidden INTEGER DEFAULT 0, prev TEXT);
       CREATE TABLE IF NOT EXISTS key(user TEXT PRIMARY KEY, key TEXT UNIQUE);
       CREATE TABLE IF NOT EXISTS report(home TEXT, user TEXT, at INTEGER, PRIMARY KEY(home,user));`);
+    this.photos = new Photos(this.sql, No, secret);
   }
   rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
-  sweep(now) { for (const [t, l] of [['flow', 10 * MIN], ['done', 2 * MIN], ['session', LIFE]]) this.sql.exec(`DELETE FROM ${t} WHERE at<?`, now - l); }
+  sweep(now) { for (const [t, l] of [['flow', 10 * MIN], ['done', 2 * MIN], ['session', LIFE]]) this.sql.exec(`DELETE FROM ${t} WHERE at<?`, now - l); this.photos.sweep(now); }
 
   async fetch(req) {
     const url = new URL(req.url), o = req.headers.get('Origin') || '', origin = pages(this.env).includes(o) ? o : '';
@@ -83,12 +85,13 @@ export class Homes extends DurableObject {
       if (url.pathname.startsWith('/h/') && ['GET', 'HEAD'].includes(req.method)) return await this.card(url);
       if (url.pathname.startsWith('/mcp')) return await this.agent(req, url);
       if (url.pathname === '/admin' && req.method === 'POST') return await this.admin(req);
+      if (/^\/work(\/|$)/.test(url.pathname) && req.method === 'POST') { await this.keyed(req, this.env.WORK_KEY); return reply(await this.photos.work(url.pathname, () => this.body(req))); }
       if (!origin) throw new No(403, 'This page may not use the server');
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET,POST,PUT,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400', vary: 'Origin' } });
       return reply(await this.call(req, url.pathname), origin);
     } catch (e) { if (!(e instanceof No)) console.error(e); return reply({ error: e instanceof No ? e.message : 'Something went wrong' }, origin, e.status || 500); }
   }
-  async body(req) { const t = await req.text(); if (t.length > 80000) throw new No(413, 'Too much'); try { const q = JSON.parse(t); if (q && typeof q === 'object') return q; } catch {} throw new No(400, 'Not JSON'); }
+  async body(req, max = 80000) { const t = await req.text(); if (t.length > max) throw new No(413, 'Too much'); try { const q = JSON.parse(t); if (q && typeof q === 'object') return q; } catch {} throw new No(400, 'Not JSON'); }
 
   // ---------- logging in: the page makes a secret, and only the page that knows it can fetch the login
   async login(url) {
@@ -111,12 +114,13 @@ export class Homes extends DurableObject {
 
   async call(req, path) {
     const m = req.method + ' ' + path, now = Date.now();
-    if (m === 'GET /homes') return { homes: this.rows('SELECT id,json FROM home WHERE hidden=0').map(r => { const { map, ...h } = JSON.parse(r.json); return { ...h, id: r.id }; }), login: Object.keys(LOGIN).filter(k => LOGIN[k].on(this.env)) };
+    if (m === 'GET /homes') return { homes: this.rows('SELECT id,json FROM home WHERE hidden=0').map(r => { const { map, ...h } = JSON.parse(r.json); return { ...h, id: r.id }; }), login: Object.keys(LOGIN).filter(k => LOGIN[k].on(this.env)), photos: !!this.env.WORK_KEY, fronts: this.photos.all() };
     if (m === 'POST /login/done') {
       const q = await this.body(req), d = this.rows('DELETE FROM done WHERE code=? RETURNING *', await hash(String(q.code)))[0]; if (!d || await hash(String(q.verifier)) !== d.challenge) throw new No(403, 'That login has run out. Try again');
       const token = secret(); this.sql.exec('INSERT INTO session VALUES(?,?,?)', await hash(token), d.user, now); return { token, home: this.mine(d.user) };
     }
     const s = await this.user(req);
+    if (photoPath(path)) { if (!this.env.WORK_KEY) throw new No(404, 'Photos are not read here yet'); return this.photos.call(req, path, s.user, max => this.body(req, max)); }
     if (m === 'GET /me') return { home: this.mine(s.user) };
     if (m === 'POST /me/out') { this.sql.exec('DELETE FROM session WHERE token=?', s.token); return { ok: true }; }
     if (m === 'POST /home') {
@@ -159,9 +163,11 @@ export class Homes extends DurableObject {
     const now = Date.now(), c = this.calls.get(u); if (!c || now - c.at > MIN) { if (this.calls.size > 2000) this.calls.clear(); this.calls.set(u, { at: now, n: 1 }); } else if (++c.n > CALLS) return refuse(429, 'Too fast. Wait a minute');
     return mcp(req, { get: () => this.mine(u), save: d => this.save(u, d), undo: () => this.undo(u) });
   }
+  async keyed(req, key) { if (!key || await hash(req.headers.get('Authorization') || '') !== await hash('Bearer ' + key)) throw new No(403, 'No'); }
   // hide, show or remove a house by hand: needs the secret ADMIN_KEY
   async admin(req) {
-    const k = req.headers.get('Authorization') || ''; if (!this.env.ADMIN_KEY || await hash(k) !== await hash('Bearer ' + this.env.ADMIN_KEY)) throw new No(403, 'No'); const q = await this.body(req), id = String(q.id);
+    await this.keyed(req, this.env.ADMIN_KEY); const q = await this.body(req), id = String(q.id);
+    if (q.do === 'fronts') return reply({ fronts: this.photos.list() }); if (q.do === 'remove-front') { this.photos.remove(q); return reply({ ok: true }); }
     if (q.do === 'list') return reply({ homes: this.rows('SELECT id,hidden,(SELECT count(*) FROM report WHERE home=id) reports FROM home ORDER BY reports DESC LIMIT 200') });
     if (q.do === 'remove') { this.sql.exec('DELETE FROM key WHERE user=(SELECT user FROM home WHERE id=?)', id); this.sql.exec('DELETE FROM home WHERE id=?', id); } else if (q.do === 'hide' || q.do === 'show') this.sql.exec('UPDATE home SET hidden=? WHERE id=?', q.do === 'hide' ? 1 : 0, id); else throw new No(400, 'What?');
     if (q.do !== 'hide') this.sql.exec('DELETE FROM report WHERE home=?', id); return reply({ ok: true });
