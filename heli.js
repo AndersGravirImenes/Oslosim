@@ -5,15 +5,35 @@ const{O,S,panel,Fl}=X,{st,city,pl,world,cam,inp,say}=O,$=i=>document.getElementB
 const FAST=52,CEIL=900,GOLD=[.81,.39,.014],away=new Map(),G={x:0,y:0,z:0,a:0,v:0,vs:0,w:0,b:0,p:0,rot:0,yaw:0,down:true,end:0,why:'',no:'',noT:0,sayT:0};
 let on=null; // the one that is being flown: {k: where it belongs, x, y, z above the sea, a, home, th: turn of the rotor, r: its speed}
 const all=()=>{const L=[...away.values()];for(const t of O.tiles.values())if(t?.heli)for(const h of t.heli)if(!away.has(h.k))L.push(h);return L};
+// ---------- the ones that are far off: a tap on the picture or on the city map picks one, and a button then goes there and gets in
+let pick=null,want=null,marks=[]; // want: picked on the map, but its part of the city is not here yet
+const open=()=>S.mode==='free'&&st.playing&&!on&&!Homes.on;
+// where they stand in the whole city, also where nothing is loaded. The same sums as in extra.js
+function spots(){
+  const L=[],go=(P,[x,y],a,b,s)=>{const at=(u,v)=>[x+a*u-b*s*v,y+b*u+a*s*v];for(const p of P||[]){if(p.t==='copter'){const[X,Y]=at(p.at[0],p.at[1]-.5);L.push({x:X,y:Y})}else if(p.t==='group'){const c=Math.cos(p.a||0),n=Math.sin(p.a||0);go(p.parts,at(...p.at),a*c-b*s*n,b*c+a*s*n,s)}}};
+  for(const h of Homes.all()){const l=H(...h.u);go(h.parts,h.origin,h.u[0]/l,h.u[1]/l,h.flip?-1:1)}
+  return L.map(p=>{const h=[...away.values()].find(h=>H(h.home.x-p.x,h.home.y-p.y)<3);return h?{x:h.x,y:h.y}:p})}
+function tap(x,y){
+  pick=want=null;if(!open())return;let q=Math.max(36,6*innerHeight/(2*Math.tan(cam.fov/2)*cam.h));
+  for(const h of all()){const p=O.Gfx.project(h.x,h.y,h.z);if(!p)continue;const d=H(p[0]-x,p[1]-y);if(d<q){q=d;pick=h}}}
+// on the map the mark stands above the place, so that it does not hide the house
+const LIFT=22;
+function mapTap(x,y,s){const h=marks.find(h=>H(h.x-x,h.y+LIFT/s-y)*s<17);if(!h)return false;O.act.map(false);O.hooks.free();O.begin();pl.place(h.x,h.y);city.clear();st.free={x:h.x,y:h.y};st.zoom=1;pick=null;want=h;return true}
+function fly(){
+  const h=pick;if(!h||!open())return false;if(pl.ride||pl.wait||pl.busy>0||pl.down||pl.tun){say('Get off first, and then try again');return true}
+  if(pl.car){pl.vx=pl.vy=0;pl.toggle()}return board(h)}
+function follow(){
+  if(want){if(!st.free||!open())want=null;else{const h=all().find(h=>H(h.x-want.x,h.y-want.y)<3);if(h){pick=h;want=null}}}
+  if(pick){const p=O.Gfx.project(pick.x,pick.y,pick.z),h=all().find(h=>h.k===pick.k);if(!open()||!h||!p||p[0]<0||p[1]<0||p[0]>innerWidth||p[1]>innerHeight||inp.up||inp.down||inp.left||inp.right)pick=null}}
 const up=(x,y)=>world.top(x,y)-world.hg(x,y),atHome=()=>H(G.x-on.home.x,G.y-on.home.y)<5;
 // one on a roof can be taken from the street beside the house, one on the ground only from close by, and then it goes first
 function near(){
   if(on||S.mode!=='free'||pl.car||pl.tun||pl.ride||pl.wait||pl.down||Homes.on)return null;let b=null,q=2;
   for(const h of all()){const l=H(h.x-pl.x,h.y-pl.y),d=h.z-world.hg(h.x,h.y)>2.5?1+l/45:l<8?l/8:9;if(d<q){q=d;b=h}}return b}
-function board(){
-  const h=near();if(!h)return false;on={th:.74,r:0,home:h,...h};away.set(on.k,on);Object.assign(G,{x:h.x,y:h.y,z:h.z,a:h.a,yaw:h.a,v:0,vs:0,w:0,b:0,p:0,rot:0,down:true,end:0,why:'',no:'',ch:undefined,zc:undefined});
+function board(h=near()){
+  if(!h)return false;pick=want=null;on={th:.74,r:0,home:h,...h};away.set(on.k,on);Object.assign(G,{x:h.x,y:h.y,z:h.z,a:h.a,yaw:h.a,v:0,vs:0,w:0,b:0,p:0,rot:0,down:true,end:0,why:'',no:'',ch:undefined,zc:undefined});
   panel(null);st.free=null;st.zoom=1;pl.vx=pl.vy=0;pl.on=pl.road=null;pl.roll=pl.pitch=0;sync();
-  say(PHONE?'Hold Up to take off. The stick flies and turns, Down lands':'Hold Space to take off. W and S fly, A and D turn, Shift goes down',5200);return true}
+  say(PHONE?'The stick flies and turns. Down lands':'Hold Space to take off. W and S fly, A and D turn, Shift goes down',5200);return true}
 const sync=()=>{pl.puff=1;pl.x=G.x;pl.y=G.y;pl.a=G.a;pl.z=Math.max(0,G.z-world.hg(G.x,G.y));pl.vx=Math.cos(G.a)*G.v;pl.vy=Math.sin(G.a)*G.v;Object.assign(on,{x:G.x,y:G.y,z:G.z,a:G.a,r:G.rot})};
 // the flight is over and the helicopter is back where it belongs
 function drop(){if(on)away.delete(on.k);on=null;pl.z=0;pl.vx=pl.vy=0;ui()}
@@ -77,10 +97,12 @@ function frame(add,li,see,dt=.016){
     add(20,h.x,h.y,z,h.a+t,GOLD,0,b*c-p*s,b*s+p*c,0,1.5);if(r>.3)add(21,h.x,h.y,z,h.a,GOLD,0,b,p,2+.15*r,1.5);
     if(h===on&&st.L.night>.05&&z<120){const n=st.L.night,f=Math.cos(h.a),g=Math.sin(h.a);li.push(h.x-cam.x+f*(3+z*.4),h.y-cam.y+g*(3+z*.4),12+z*.35,0,1.2*n,1.1*n,.9*n,0)}}}
 function ui(){const b=document.body.classList;if(b.contains('heli')===!!on)return;b.toggle('heli',!!on);$('pB').textContent=on?'Up':'Brake';$('pF').textContent=on?'Down':'Sprint';if(!on){$('rh').style.display='none';$('air').style.display='none'}}
-const hint=()=>!on||G.end?'':G.down?(G.rot<.85?'The rotor is speeding up':'E  Get out'):ahead()?'Go higher! Something is in the way':G.no&&G.z-floor(G.x,G.y)<25?G.no:'';
+const hint=()=>!on||G.end?'':G.down?(inp.brake?'The rotor is speeding up':PHONE?'Hold Up to take off':'Hold Space to take off. E gets out'):ahead()?'Go higher! Something is in the way':G.no&&G.z-floor(G.x,G.y)<25?G.no:'';
 function hud(){
-  ui();if(!on)return;$('pF').textContent='Down';$('puff').style.display='none';$('speed').children[1].textContent='km/h · helicopter';
+  follow();ui();document.body.classList.toggle('hdown',!!on&&G.down&&!G.end);if(!on)return;$('pF').textContent='Down';$('puff').style.display='none';$('speed').children[1].textContent='km/h · helicopter';
   $('rh').style.display='';$('air').style.display='none';$('rhLeg').textContent='Helicopter';$('rhT').textContent=Math.max(0,Math.round(G.z-world.top(G.x,G.y)))+' m up';const d=H(G.x-on.home.x,G.y-on.home.y);$('rhS').textContent=d<60?'':(d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km')+' from its own pad'}
-function dots(c,X,Y,names){const P=(p,f,t)=>{const x=X(p.x),y=Y(p.y);c.fillStyle=f;c.strokeStyle='#16181c';c.lineWidth=2.5;c.beginPath();c.arc(x,y,7,0,7);c.fill();c.stroke();if(!names)return;t=self.OSLO_LANG?.t(t)||t;const w=c.measureText(t).width+16;c.beginPath();c.roundRect(x+12,y-12,w,24,5);c.fill();c.fillStyle='#16181c';c.fillText(t,x+20,y+1.5)};
-  for(const h of away.values())if(h!==on)P(h,'#ffd23c','Helicopter');if(on&&!atHome())P(on.home,'#ff9de0','Helipad')}
-return{G,near,board,use,stop,tick,air,frame,hud,hint,dots,away,all,get on(){return!!on}}}
+function dots(c,X,Y,names){const P=(p,f,t,l=0)=>{const x=X(p.x),y=Y(p.y)-l;c.fillStyle=f;c.strokeStyle='#16181c';c.lineWidth=2.5;c.beginPath();c.arc(x,y,l?10:7,0,7);c.fill();c.stroke();if(!names)return;t=self.OSLO_LANG?.t(t)||t;const w=c.measureText(t).width+16;c.beginPath();c.roundRect(x+12,y-12,w,24,5);c.fill();c.fillStyle='#16181c';c.fillText(t,x+20,y+1.5)};
+  if(!names)for(const h of all())if(h!==on)P(h,'#ffd23c');
+  if(names)for(const h of marks){const x=X(h.x),y=Y(h.y)-LIFT;if(x<-20||y<-20||x>innerWidth+20||y>innerHeight+40)continue;c.strokeStyle='#16181c';c.lineWidth=2.5;c.beginPath();c.moveTo(x,y+LIFT);c.lineTo(x,y);c.stroke();P({x:h.x,y:h.y},'#ffd23c','Helicopter',LIFT);c.textAlign='center';c.font='900 13px Overpass,sans-serif';c.fillText('H',x,y+1);c.textAlign='start';c.font='700 15px Overpass,sans-serif'}
+  if(on&&!atHome())P(on.home,'#ff9de0','Helipad')}
+return{G,tap,mapTap,fly,mark(){marks=spots()},get pick(){return open()?pick:null},near,board,use,stop,tick,air,frame,hud,hint,dots,away,all,get on(){return!!on}}}
