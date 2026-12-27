@@ -261,12 +261,21 @@ class City{
     const ca=Math.cos(c.a),sa=Math.sin(c.a),q=CAR[c.ty];let f=c.vx*ca+c.vy*sa,l=-c.vx*sa+c.vy*ca;const g=1-.55*world.snow,sc=(v,d)=>Math.abs(v)<d?0:v-Math.sign(v)*d;f=sc(f,(q.m<200?4.5:5)*g*dt);l=sc(l,8*g*dt);c.om=sc(c.om*Math.exp(-1.2*dt),2.2*g*dt);c.vx=ca*f-sa*l;c.vy=sa*f+ca*l;c.v=Math.abs(f);
     c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=c.om*dt;this.sway(c,-Math.sign(f)*3*(f?1:0),l*3,dt);if(!c.tun&&c.z<2.4&&q.m>200)world.hitWalls(c)}
   touch(c){if(!(c.dyn>0)){c.dyn=.01;if(c.vx===undefined)c.vx=c.vy=c.om=0}c.dyn=Math.max(c.dyn,.6)}
+  // where one can walk along a street on one side (1 right, -1 left): stretches of pavement as [from, to] in metres.
+  // A pavement stops where it meets another carriageway, and there is none between the two halves of a divided road
+  walk(e,sd){const M=this.wk||(this.wk=new Map()),id=e.i*2+(sd>0?1:0);let W=M.get(id);if(W)return W;M.set(id,W=[]);if(e.f&4||!(e.s>0)&&e.k!==8)return W;
+    const o=e.k===8?0:(e.w/2+e.s*.5)*sd,n=Math.max(2,Math.ceil(e.L/2)),in_=(x,y,z)=>{let r=false;this.scan(x,y,12,(f,i,t,d,px,py,pz)=>{if(!r&&f!==e&&f.k<=6&&!(f.f&4)&&d<f.w/2+.25&&Math.abs(pz-z)<1.6)r=true});return r},
+      // the other half: a carriageway that runs the opposite way close by on this side
+      half=q=>{if(!(e.f&1)||e.k>5)return false;let r=false;const X=q.x+q.dy*o,Y=q.y-q.dx*o;this.scan(X,Y,18,(f,i,t,d)=>{if(r||f===e||!(f.f&1)||f.f&4||f.k>5||d>f.w/2+11)return;const p=f.p,k=i*3,dx=p[k+3]-p[k],dy=p[k+4]-p[k+1],l=hyp(dx,dy)||1,px=p[k]+dx*t,py=p[k+1]+dy*t;if((dx*q.dx+dy*q.dy)/l<-.9&&((px-q.x)*q.dy-(py-q.y)*q.dx)*sd>0)r=true});return r};
+    let a=-1;for(let i=0;i<=n;i++){const s=e.L*i/n,q=this.at(e,s),ok=e.k===8||!in_(q.x+q.dy*o,q.y-q.dx*o,q.z)&&!half(q);if(ok&&a<0)a=s;if(a>=0&&(!ok||i===n)){const b=ok?s:e.L*(i-1)/n;if(b-a>5)W.push([a,b]);a=-1}}return W}
   addPed(cx,cy,r0,r1,tiles){
-    const mk=(pts,o,e,sd)=>{const c=[0];let L=0;for(let i=3;i<pts.length;i+=3){L+=hyp(pts[i]-pts[i-3],pts[i+1]-pts[i-2]);c.push(L)}if(L<8)return;const d=Math.random()<.5?1:-1,s=Math.random()*L,q=this.at({c,p:pts},s),x=q.x+q.dy*o,y=q.y-q.dx*o;if(hyp(x-cx,y-cy)<r0||this.world.mat(x,y)===200||this.world.mat(x,y)===9)return;
-      this.peds.push({p:{c,p:pts,L},e,sd,d,s,o,x,y,z:q.z,a:Math.atan2(q.dy*d,q.dx*d),vx:0,vy:0,g:1.15+Math.random()*.55,ph:Math.random()*6,c:PAINT[Math.random()*PAINT.length|0].map((v,i)=>v*.8+[.05,.04,.05][i]*Math.random()),st:0,t:0,tk:Math.random()*.2,roll:0,nerve:.8+Math.random()*.5})};
-    if(Math.random()<.5){const n=this.spawnEdge(cx,cy,r0,r1,e=>(e.s>0||e.k===8)&&!(e.f&4)&&e.L>12);if(n){const sd=Math.random()<.5?1:-1,e=n.e;mk(e.p,e.k===8?(Math.random()-.5)*e.w*.8:(e.w/2+e.s*.5)*sd,e,sd)}return}
-    const t=tiles[Math.random()*tiles.length|0];if(!t||!t.wp.length)return;const w=t.wp[Math.random()*t.wp.length|0],x=w[0]+t.x-cx,y=w[1]+t.y-cy;if(hyp(x,y)>r1)return;const p=new Float32Array(w);for(let i=0;i<p.length;i+=3){p[i]+=t.x;p[i+1]+=t.y}mk(p,(Math.random()-.5)*1.2);
+    const mk=(pts,o,e,sd,run)=>{const c=[0];let L=0;for(let i=3;i<pts.length;i+=3){L+=hyp(pts[i]-pts[i-3],pts[i+1]-pts[i-2]);c.push(L)}if(L<8)return;const d=Math.random()<.5?1:-1,lo=run?run[0]:0,hi=run?run[1]:L,s=lo+Math.random()*(hi-lo),q=this.at({c,p:pts},s),x=q.x+q.dy*o,y=q.y-q.dx*o;if(hyp(x-cx,y-cy)<r0||this.world.mat(x,y)===200||this.world.mat(x,y)===9)return;
+      this.peds.push({p:{c,p:pts,L},e,sd,d,s,o,lo,hi,x,y,z:q.z,a:Math.atan2(q.dy*d,q.dx*d),vx:0,vy:0,g:1.15+Math.random()*.55,ph:Math.random()*6,c:PAINT[Math.random()*PAINT.length|0].map((v,i)=>v*.8+[.05,.04,.05][i]*Math.random()),st:0,t:0,tk:Math.random()*.2,roll:0,nerve:.8+Math.random()*.5})};
+    if(Math.random()<.5){const n=this.spawnEdge(cx,cy,r0,r1,e=>(e.s>0||e.k===8)&&!(e.f&4)&&e.L>12);if(n){const sd=Math.random()<.5?1:-1,e=n.e,W=this.walk(e,sd),r=W[Math.random()*W.length|0];if(r)mk(e.p,e.k===8?(Math.random()-.5)*e.w*.8:(e.w/2+e.s*.5)*sd,e,sd,r)}return}
+    const t=tiles[Math.random()*tiles.length|0];if(!t||!t.wp.length)return;const w=t.wp[Math.random()*t.wp.length|0],x=w[0]+t.x-cx,y=w[1]+t.y-cy;if(hyp(x,y)>r1)return;const p=new Float32Array(w);for(let i=0;i<p.length;i+=3){p[i]+=t.x;p[i+1]+=t.y}const r=this.path(p);if(r)mk(p,(Math.random()-.5)*1.2,undefined,undefined,r);
   }
+  // a footpath that runs into a fast road stops there, unless there is a crossing
+  path(p){let L=0,a=0,b=[0,0];const cut=s=>{if(s-a>b[1]-b[0])b=[a,s]};for(let i=3;i<p.length;i+=3){const dx=p[i]-p[i-3],dy=p[i+1]-p[i-2],l=hyp(dx,dy),n=Math.max(1,Math.ceil(l/3));for(let k=0;k<n;k++){const u=(k+.5)/n,x=p[i-3]+dx*u,y=p[i-2]+dy*u,z=p[i-1]+(p[i+2]-p[i-1])*u;let r=false;this.scan(x,y,10,(e,j,t,d,px,py,pz)=>{if(!r&&!(e.f&4)&&(e.v>=60&&e.k<=3||e.k<=0)&&d<e.w/2+.5&&Math.abs(pz-z)<1.6&&!e.cr.some(c=>hyp(e.p[c*3]-x,e.p[c*3+1]-y)<10))r=true});if(r){cut(L+l*k/n-1);a=L+l*(k+1)/n+1}}L+=l}cut(L);return b[1]-b[0]>8?b:null}
   step(dt,pl,cam,tiles){
     this.t+=dt;const T=this.traffic,view=cam.r,tun=pl.tun,R0=view*1.05,R1=view+130,world=this.world=pl.world;
     this.agents=[...T,...this.svc.filter(o=>!o.rl)];this.focus=cam;this.gather(pl);
@@ -330,7 +339,7 @@ class City{
       else if(c.st===1){const k=Math.min(1,dt*11);c.vx+=(c.fx*c.fv-c.vx)*k;c.vy+=(c.fy*c.fv-c.vy)*k}
       else{
         if(c.st===2&&c.t<=0)c.st=0;let gx=0,gy=0;
-        if(c.st===0){const q0=this.at(c.p,clamp(c.s,0,c.p.L)),tx=q0.x+q0.dy*c.o,ty=q0.y-q0.dx*c.o;let dx=tx-c.x,dy=ty-c.y,l=hyp(dx,dy);if(l<1.1){c.jam=0;c.s+=c.d*Math.max(.3,1.3-l);if(c.s<0||c.s>c.p.L)this.turn(c)}else if(l>14)c.s=this.reach(c);if(!c.want&&(c.jam=(c.jam||0)+dt)>3.5){c.jam=0;c.d*=-1;c.s=clamp(c.s+c.d*4,0,c.p.L)}gx=dx/(l||1)*c.g;gy=dy/(l||1)*c.g;
+        if(c.st===0){const q0=this.at(c.p,clamp(c.s,0,c.p.L)),tx=q0.x+q0.dy*c.o,ty=q0.y-q0.dx*c.o;let dx=tx-c.x,dy=ty-c.y,l=hyp(dx,dy);if(l<1.1){c.jam=0;c.s+=c.d*Math.max(.3,1.3-l);if(c.s<(c.lo||0)||c.s>(c.hi??c.p.L))this.turn(c)}else if(l>14)c.s=this.reach(c);if(!c.want&&(c.jam=(c.jam||0)+dt)>3.5){c.jam=0;c.d*=-1;c.s=clamp(c.s+c.d*4,c.lo||0,c.hi??c.p.L)}gx=dx/(l||1)*c.g;gy=dy/(l||1)*c.g;
           // before stepping into the road: is anything coming?
           c.want=false;if(!c.on&&l>.05){const ux=dx/l,uy=dy/l;if(this.roadAt(c.x+ux*1.1,c.y+uy*1.1,c.z)){let go=true;
             // at a signalled crossing people wait for the traffic to get red
@@ -345,9 +354,14 @@ class City{
       for(const b of nb){const q=CAR[b.ty],r=q.l/2+.6;if(Math.abs(b.x-c.x)>r||Math.abs(b.y-c.y)>r||hd(b,c)>2)continue;const h=sat(c.x,c.y,0,.26,.26,b.x,b.y,b.a,q.l/2,q.w);if(h){c.x+=h.nx*h.d;c.y+=h.ny*h.d;const sp=hyp(b.vx||0,b.vy||0);if(sp>3&&c.st!==3){if(b.me&&this.hitPed&&Math.abs((c.x-b.x)*Math.cos(b.a)+(c.y-b.y)*Math.sin(b.a))>q.l/2-.5)this.hitPed(sp);c.st=3;c.t=1.9;c.vx=h.nx*5+(b.vx||0)*.3;c.vy=h.ny*5+(b.vy||0)*.3}}}
       const sp=hyp(c.vx,c.vy);if(sp>.15&&c.st!==3)c.a+=wrap(Math.atan2(c.vy,c.vx)-c.a)*Math.min(1,dt*10);if(c.st!==3)c.ph+=sp*dt*(sp>3?2.6:4.2);const q=this.at(c.p,clamp(c.s,0,c.p.L));c.z+=((hyp(q.x-c.x,q.y-c.y)<4?q.z:0)-c.z)*Math.min(1,dt*8)}
     for(let i=0;i<this.peds.length;i++)for(let j=i+1;j<this.peds.length;j++){const a=this.peds[i],b=this.peds[j],dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;if(d<.36&&d>1e-6){const l=Math.sqrt(d),k=(.6-l)/2/l;a.x+=dx*k;a.y+=dy*k;b.x-=dx*k;b.y-=dy*k}}}
-  // at the end of a pavement: carry on along a neighbouring street, or walk back
-  turn(c){if(c.e){const n=c.d>0?c.e.b:c.e.a,L=this.adj[n].filter(f=>f!==c.e&&(f.s>0||f.k===8)&&!(f.f&4)&&f.L>5);if(L.length&&Math.random()<.85){const f=L[Math.random()*L.length|0],d=f.a===n?1:-1;c.sd=(c.d===d?1:-1)*c.sd;c.e=f;c.p={c:f.c,p:f.p,L:f.L};c.d=d;c.s=d>0?0:f.L;c.o=f.k===8?(Math.random()-.5)*f.w*.8:(f.w/2+f.s*.5)*c.sd;return}}c.d*=-1;c.s=clamp(c.s,0,c.p.L)}
-  reach(c){let b=1e9,s=c.s;for(let k=0;k<=c.p.L;k+=2){const q=this.at(c.p,k),d=hyp(q.x-c.x,q.y-c.y);if(d<b){b=d;s=k}}return s}
+  // at the end of a pavement: round the corner, or over the street to a pavement on the other side, or walk back
+  turn(c){const lo=c.lo||0,hi=c.hi??c.p.L;if(c.e){const n=c.d>0?c.e.b:c.e.a,L=[];let W=0;
+      if((c.d>0?c.p.L-hi:lo)<26)for(const f of this.adj[n]){if(f.f&4||!(f.s>0)&&f.k!==8||f.L<=5)continue;for(const sd of f.k===8?[1]:[1,-1]){if(f===c.e&&sd===c.sd)continue;const R=this.walk(f,sd),d=f.a===n?1:-1,r=d>0?R[0]:R[R.length-1];if(!r||(d>0?r[0]:f.L-r[1])>26)continue;
+        const s=d>0?r[0]:r[1],o=f.k===8?(Math.random()-.5)*f.w*.8:(f.w/2+f.s*.5)*sd,q=this.at(f,s),x=q.x+q.dy*o,y=q.y-q.dx*o,l=hyp(x-c.x,y-c.y),m=Math.max(1,Math.ceil(l));if(l>34)continue;let in_=0,no=false;for(let k=1;k<m;k++){const X=c.x+(x-c.x)*k/m,Y=c.y+(y-c.y)*k/m;let h=false;this.scan(X,Y,10,(e,i,t,D,px,py,pz)=>{if(e.k<=6&&!(e.f&4)&&D<e.w/2-.1&&Math.abs(pz-q.z)<1.6){h=true;if(e.v>=60)no=true}});if(h)in_++}
+        const w=no||in_>19?0:in_<2?1:.45*Math.min(1,9/in_);if(w){W+=w;L.push([w,f,sd,d,s,o,r])}}}
+      if(L.length&&Math.random()<.9){let t=Math.random()*W;for(const[w,f,sd,d,s,o,r]of L)if((t-=w)<=0){c.e=f;c.sd=sd;c.p={c:f.c,p:f.p,L:f.L};c.d=d;c.s=s;c.o=o;c.lo=r[0];c.hi=r[1];return}}}
+    c.d*=-1;c.s=clamp(c.s,lo,hi)}
+  reach(c){let b=1e9,s=c.s;for(let k=c.lo||0;k<=(c.hi??c.p.L);k+=2){const q=this.at(c.p,k),d=hyp(q.x-c.x,q.y-c.y);if(d<b){b=d;s=k}}return s}
 }
 // ---------- the player: on foot, on two wheels or at the wheel
 const FOOT={k:8,f:0,w:3,s:0,n:0,v:15,a:-1,b:-2,p:[]};

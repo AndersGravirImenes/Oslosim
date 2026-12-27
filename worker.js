@@ -123,11 +123,12 @@ let HOMES=[],FRONTS=[]; // fronts read from players' photos: [x, y, kind, [r, g,
 // Trees keep off streets, rails and paths. A trunk in the way moves to the kerb, or goes when there is no room for it there.
 // Under a raised road it stays lower than the road, and a crown reaches only a little way out over the lanes.
 let EB=null; // the area each street covers
-function clearTrees(T,ox,oy,PW,BP,decks,open){
-  if(!EB){EB=new Float32Array(R.E.length*4);R.E.forEach((e,i)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;const p=e.p;for(let k=0;k<p.length;k+=3){a=Math.min(a,p[k]);b=Math.min(b,p[k+1]);c=Math.max(c,p[k]);d=Math.max(d,p[k+1])}const h=e.w/2+(e.s||0)+14;EB.set([a-h,b-h,c+h,d+h],i*4)})}
-  const C=25,g=new Map(),put=(ax,ay,az,bx,by,bz,h,need,kind)=>{const m=Math.max(need,h)+13;for(let y=Math.floor((Math.min(ay,by)-m)/C);y<=Math.floor((Math.max(ay,by)+m)/C);y++)for(let x=Math.floor((Math.min(ax,bx)-m)/C);x<=Math.floor((Math.max(ax,bx)+m)/C);x++){if(x<-1||y<-1||x>40||y>40)continue;const k=y*64+x;let a=g.get(k);if(!a)g.set(k,a=[]);a.push([ax,ay,az,bx-ax,by-ay,bz-az,h,need,kind])}};
+const areas=()=>{if(!EB){EB=new Float32Array(R.E.length*4);R.E.forEach((e,i)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;const p=e.p;for(let k=0;k<p.length;k+=3){a=Math.min(a,p[k]);b=Math.min(b,p[k+1]);c=Math.max(c,p[k]);d=Math.max(d,p[k+1])}const h=e.w/2+(e.s||0)+14;EB.set([a-h,b-h,c+h,d+h],i*4)})}};
+function clearTrees(T,ox,oy,PW,BP,decks,open,lamps,mapped,cars){
+  areas();
+  const C=25,g=new Map(),put=(ax,ay,az,bx,by,bz,h,need,kind,side=0)=>{const m=Math.max(need,h)+13;for(let y=Math.floor((Math.min(ay,by)-m)/C);y<=Math.floor((Math.max(ay,by)+m)/C);y++)for(let x=Math.floor((Math.min(ax,bx)-m)/C);x<=Math.floor((Math.max(ax,bx)+m)/C);x++){if(x<-1||y<-1||x>40||y>40)continue;const k=y*64+x;let a=g.get(k);if(!a)g.set(k,a=[]);a.push([ax,ay,az,bx-ax,by-ay,bz-az,h,need,kind,side])}};
   for(let i=0;i<R.E.length;i++){if(EB[i*4]>ox+1000||EB[i*4+1]>oy+1000||EB[i*4+2]<ox||EB[i*4+3]<oy)continue;const e=R.E[i];if(e.f&4)continue;const p=e.p,rail=e.k>10,h=rail?1.4:e.w/2;
-    for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,p[k-1],p[k]-ox,p[k+1]-oy,p[k+2],h,e.k===8?-1:h+(rail?.5:.45),e.k===12?4:rail?1:0)}
+    for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,p[k-1],p[k]-ox,p[k+1]-oy,p[k+2],h,e.k===8?-1:h+(rail?.5:.45),e.k===12?4:rail?e.k===11?1:5:0,rail?.5:(e.s||0)+.4)}
   for(const[p,h]of PW)for(let k=3;k<p.length;k+=3)put(p[k-3],p[k-2],0,p[k],p[k+1],0,h,h+.25,2);
   for(const[,w,p]of BP)for(let k=3;k<p.length;k+=3)put(p[k-3]-ox,p[k-2]-oy,0,p[k]-ox,p[k+1]-oy,0,w/20,w/20+.3,2);
   for(const d of decks){const p=d.p;for(let k=3;k<p.length;k+=3)put(p[k-3],p[k-2],p[k-1],p[k],p[k+1],p[k+2],d.w,-1,3)}
@@ -145,7 +146,21 @@ function clearTrees(T,ox,oy,PW,BP,decks,open){
     for(const q of near(t[0],t[1])){const d=to(q,t[0],t[1]);if(Z>=.8){if(d<q[6]+.6)cap=Math.min(cap,Z-.7)}else if(q[8]===0&&q[7]>0)edge=Math.min(edge,d-q[6])}
     if(t[2]*tall>cap){if(cap<1.5){T.splice(i,1);gone++;continue}t[2]=cap/tall;low++}
     const r=k===1?.68:1,m=k===2?Math.max(.5,edge+.2):Math.max(1.5,(edge+2.2)/r,t[2]*.55);if(t[2]>m){t[2]=m;slim++}}
-  self.TREES={moved,gone,low,slim}}
+  self.TREES={moved,gone,low,slim};
+  // lamps: never in a street or on a track, and never up through a bridge. One that is in the way tries the other side of its street, then the kerb
+  let lm=0,lg=0;const K=q=>q[8]===0||q[8]===1||q[8]>3,bar=(x,y,z)=>{let b=null;for(const q of near(x,y)){if(!K(q)||q[8]===0&&q[7]<0)continue;const d=to(q,x,y);if(Math.abs(Z-z)>1.6)continue;const v=q[6]+(q[8]===0?.35:q[8]===1?.4:.6)-d;if(v>.02&&(!b||v>b[0])){let nx=X/d,ny=Y/d;if(d<.05){const l=Math.hypot(q[3],q[4])||1;nx=-q[4]/l;ny=q[3]/l}b=[v,nx,ny]}}return b},
+    under=(x,y,z)=>near(x,y).some(q=>q[8]!==2&&(to(q,x,y),Z>z+2&&Z<z+8.2&&D<q[6]+q[9]+.5)),
+    // out of the way, step by step, but no further than this
+    way=(x0,y0,z,far)=>{let x=x0,y=y0,b=null;for(let i=0;i<8;i++){const w=bar(x,y,z);if(!w)return open(x,y)?[x,y,b]:null;b=w;x+=w[1]*(w[0]+.05);y+=w[2]*(w[0]+.05);if(Math.hypot(x-x0,y-y0)>far)return null}return null};
+  const LG=new Map(),lk=(x,y)=>Math.floor(x/14)*4096+Math.floor(y/14),mark=(x,y,d)=>{const k=lk(x,y);LG.set(k,[...(LG.get(k)||[]),[x,y]])},lone=(x,y)=>{for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of LG.get(lk(x,y)+a*4096+b)||[])if(Math.hypot(q[0]-x,q[1]-y)<13)return false;return true};
+  const bad=[];for(let i=0;i<lamps.length;i++){const q=lamps[i];if(q[0]>=0&&q[1]>=0&&q[0]<=1000&&q[1]<=1000&&under(q[0],q[1],q[2])){q.off=1;lg++;continue}if(bar(q[0],q[1],q[2]))bad.push(i);else if(i<mapped&&!open(q[0],q[1])&&!near(q[0],q[1]).some(s=>to(s,q[0],q[1])<s[6]+s[9]+1)){q.off=1;lg++}else mark(q[0],q[1])}
+  for(const i of bad){const q=lamps[i];let p=null;if(i>=mapped&&!bar(q[4],q[5],q[2])&&open(q[4],q[5])&&!under(q[4],q[5],q[2])){if(lone(q[4],q[5]))p=[q[4],q[5]],q[3]+=Math.PI;else{q.off=1;lg++;continue}}
+    if(!p){p=way(q[0],q[1],q[2],i<mapped?4:2.5);if(p&&(under(p[0],p[1],q[2])||i>=mapped&&!lone(p[0],p[1])))p=null;if(p&&p[2])q[3]=Math.atan2(-p[2][2],-p[2][1])}
+    if(p){q[0]=p[0];q[1]=p[1];mark(p[0],p[1]);lm++}else{q.off=1;lg++}}
+  for(let i=lamps.length;i--;)if(lamps[i].off)lamps.splice(i,1);else lamps[i].length=4;
+  // parked cars leave room for the trams
+  let pc=0;for(let i=cars.length;i--;){const c=cars[i];if(near(c[0],c[1]).some(q=>q[8]===1&&(to(q,c[0],c[1]),D<TRAMW&&Math.abs(Z-c[2])<1.6))){cars.splice(i,1);pc++}}
+  self.TIDY={lm,lg,pc}}
 const NE=new Map(),CP=new Map(); // streets at each junction, bike paths by tile
 const home=(o,ti,tj,ox,oy)=>{if(!HOMES.some(h=>h.t===ti+'_'+tj))return null;let x=0,y=0;const n=o.length/2;for(let i=0;i<n;i++){x+=o[i*2]/n;y+=o[i*2+1]/n}return HOMES.find(h=>h.t===ti+'_'+tj&&Math.hypot(h.c[0]-ox-x,h.c[1]-oy-y)<.6)||null};
 // other pieces of a building that a recipe takes the place of
@@ -375,7 +390,8 @@ function build(ti,tj,text){
   const ES=(byTile[ti+','+tj]||[]).map(i=>R.E[i]).sort((a,b)=>(b.k>10?-1:b.k)-(a.k>10?-1:a.k));
   const loc=e=>{const q=new Float32Array(e.p);for(let i=0;i<q.length;i+=3){q[i]-=ox;q[i+1]-=oy}return q};
   const stamp=(q,hw,m)=>{for(let i=3;i<q.length;i+=3){const L=Math.hypot(q[i]-q[i-3],q[i+1]-q[i-2]);for(let s=0;s<=L;s+=1.5){const x=q[i-3]+(q[i]-q[i-3])*s/L,y=q[i-2]+(q[i+1]-q[i-2])*s/L;for(let a=-hw;a<=hw;a+=1.5)for(let b=-hw;b<=hw;b+=1.5){const X=(x+a)/2|0,Y=(y+b)/2|0;if(X>=0&&Y>=0&&X<N2&&Y<N2)ras[Y*N2+X]=m}}}};
-  const LQ=[];
+  // every lamp belongs to the square it stands in, also when the middle of its street is in the next one
+  const LQ=[];areas();for(const e of R.E){if(e.k>6||e.f&4||e.L<=18||EB[e.i*4]>ox+1000||EB[e.i*4+1]>oy+1000||EB[e.i*4+2]<ox||EB[e.i*4+3]<oy)continue;const q=loc(e),gap=e.k<2?42:34;for(let s=gap/2,sd=e.i&1?1:-1;s<e.L-4;s+=gap,sd=e.w>9?-sd:sd)LQ.push([e,q,s,sd*(e.w/2+(e.s?.5:.9))])}
   // the red lane runs on through a junction where the street has the right of way
   const through=(e,n)=>R.nf[n]&1||!(R.nr[n]>0)?0:(NE.get(n)||[]).every(f=>f===e||f.n&&f.n===e.n||f.k>e.k)?1:0;
   // paths for bikes only, and red ones: laid under the streets
@@ -411,8 +427,7 @@ function build(ti,tj,text){
         let d=l&&!(e.f&1)?-1:1;if(e.cy>>(l?10:11)&1)d=e.f&1?-1:-d;const car=e.w-(e.bl||0)-(e.br||0),o=wd?(hw-wd/2)*(l?1:-1):((e.br||0)-(e.bl||0))/2+(e.f&1?0:car/4*(l?1:-1));
         const a=Math.max(ra,0)+3,b=e.L-Math.max(rb,0)-3,n=b-a<9?0:b-a<34?1:Math.ceil((b-a)/(sh?70:48))+1;
         for(let i=0;i<n;i++){const s=n===1?(a+b)/2:a+2+(b-a-4)*i/(n-1);if(n===1&&rnd(e.i*5+l)<.4||e.cr.some(z=>Math.abs(e.c[z]-s)<5))continue;sign(q,e,s,o,d)}}}
-      // street lamps along ordinary streets, and parked cars where kerb space allows
-      if(e.k<7&&e.L>18){const gap=e.k<2?42:34;for(let s=gap/2,sd=e.i&1?1:-1;s<e.L-4;s+=gap,sd=e.w>9?-sd:sd)LQ.push([e,q0,s,sd*(hw+(e.s?.5:.9))])}
+      // parked cars where kerb space allows
       {const pk=up?0:parkSides(e);
         for(const sd of[1,-1]){if(!(pk&(sd>0?1:2)))continue;
           for(let s=Math.max(ra,0)+6;s<e.L-Math.max(rb,0)-6;s+=5.9){if(rnd(e.i*31+s*13|0)<.36||e.cr.some(z=>Math.abs(e.c[z]-s)<7))continue;const p=at(e,q0,s);cars.push([p[0]-p[4]*sd*(hw-1.05),p[1]+p[3]*sd*(hw-1.05),p[2],Math.atan2(p[4],p[3])+(rand()<.3?Math.PI:0)+(rand()-.5)*.03,rand()<.1?2:rand()<.4?1:0,rand()])}}
@@ -425,7 +440,7 @@ function build(ti,tj,text){
   for(const i of HO.dark)I[3].push(i);
   function at(e,q,s){let j=1;const c=e.c;while(j<c.length-1&&c[j]<s)j++;const t=(s-c[j-1])/((c[j]-c[j-1])||1),a=j*3-3,b=j*3,l=c[j]-c[j-1]||1;return[q[a]+(q[b]-q[a])*t,q[a+1]+(q[b+1]-q[a+1])*t,q[a+2]+(q[b+2]-q[a+2])*t,(q[b]-q[a])/l,(q[b+1]-q[a+1])/l]}
   {const g=new Set();for(let i=0;i<mapped;i++)g.add((lamps[i][0]/30|0)+','+(lamps[i][1]/30|0));
-  for(const[e,q,s,o]of LQ){const p=at(e,q,s),x=p[0]-p[4]*o,y=p[1]+p[3]*o;if(g.has((x/30|0)+','+(y/30|0)))continue;const X=x/2|0,Y=y/2|0;if(X>=0&&Y>=0&&X<N2&&Y<N2&&ras[Y*N2+X]===200)continue;lamps.push([x,y,p[2],Math.atan2(-p[3]*o,p[4]*o)])}}
+  for(const[e,q,s,o]of LQ){const p=at(e,q,s),x=p[0]-p[4]*o,y=p[1]+p[3]*o;if(x<0||y<0||x>=1000||y>=1000||g.has((x/30|0)+','+(y/30|0)))continue;const X=x/2|0,Y=y/2|0;if(X>=0&&Y>=0&&X<N2&&Y<N2&&ras[Y*N2+X]===200)continue;lamps.push([x,y,p[2],Math.atan2(-p[3]*o,p[4]*o),p[0]+p[4]*o,p[1]-p[3]*o])}}
   // ---- parking lots
   for(const o of parks){
     const ar=Math.abs(area(o));if(ar<90)continue;let lx=1,ly=0,lb=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -450,7 +465,7 @@ function build(ti,tj,text){
   }
   // sort instances into 4x4 chunks for culling
   const chunk=(L,k)=>{const b=Array.from({length:16},()=>[]);for(const t of L)b[Math.min(3,Math.max(0,t[1]/250|0))*4+Math.min(3,Math.max(0,t[0]/250|0))].push(t);const f=new Float32Array(L.length*k),o=[0];let i=0;for(const c of b){for(const t of c){f.set(t,i);i+=k}o.push(i/k)}return[f,o]};
-  clearTrees(trees,ox,oy,PW,CP.get(ti+','+tj)||[],decks,(x,y)=>{const X=x/2|0,Y=y/2|0;if(x<0||y<0||X>=N2||Y>=N2)return true;const i=Y*N2+X;return !rf[i]&&ras[i]!==9&&ras[i]!==200});
+  clearTrees(trees,ox,oy,PW,CP.get(ti+','+tj)||[],decks,(x,y)=>{const X=x/2|0,Y=y/2|0;if(x<0||y<0||X>=N2||Y>=N2)return true;const i=Y*N2+X;return !rf[i]&&ras[i]!==9&&ras[i]!==200},lamps,mapped,cars);
   for(const t of trees)t[3]+=rand()*.98;
   for(const h of EXTRA){const q=lotOf(h,ox,oy);for(let i=trees.length;i--;)if(inRing(q,trees[i][0],trees[i][1]))trees.splice(i,1)}
   if(HO.length)for(const[L,r]of[[trees,1.2],[lamps,.6],[cars,1]])for(let i=L.length;i--;)if(inMouth(HO,L[i][0],L[i][1],r))L.splice(i,1);
