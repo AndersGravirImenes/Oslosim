@@ -28,7 +28,7 @@ jobs:
           node --test test/homes.test.js
   # oslosim.no is published from main when the checks have passed. The address itself is in the repository's Pages settings
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'AndersGravirImenes/Oslosim'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'akselfridstrom-dotcom/Oslosim'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
