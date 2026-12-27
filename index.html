@@ -99,7 +99,9 @@ body.carded :is(#jobs,#jstrip){display:none!important}
 .tag.lift{display:block;background:rgba(255,140,20,.92);color:#16181c;font-weight:900;font-size:15px;border-radius:999px;padding:5px 11px 2px}
 #air{display:none;gap:14px;justify-content:center;font-weight:900;font-size:19px;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:3px}#air b{white-space:nowrap}
 .fh{font-size:16px;margin:14px 0 4px;font-weight:900}.fl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:9px;padding:9px 14px 7px;margin-top:7px;font-weight:700;line-height:1.25}.fl:hover{background:rgba(255,210,60,.2);border-color:var(--hot)}.fl small{display:block;font-weight:500;font-size:14px;color:#dbe1e8}.fl em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-body.air :is(#pE,#pR,#bView){display:none!important}body.amb :is(#pE,#pR,#pF){display:none!important}body.heli :is(#pR,#bView,#bBuild){display:none!important}body.heli #pads :is(#pB,#pF){height:64px;font-weight:900}
+body.air :is(#pE,#pR,#bView){display:none!important}body.amb :is(#pE,#pR,#pF){display:none!important}body.heli :is(#pR,#bView,#bBuild){display:none!important}body.heli #pads :is(#pB,#pF){height:64px;font-weight:900}body.hdown #pads #pB{background:var(--hot);border-color:#fff;color:#16181c}#pads #pE.pale{opacity:.5}
+#look{position:fixed;z-index:3;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}#look button{min-height:48px;padding:4px 16px 2px;border-radius:9px;border:2px solid #fff;background:var(--panel);font-weight:900}#look #bHeli{background:var(--hot);color:#16181c}body.look #hint{opacity:0!important;pointer-events:none!important}body:is(.building,.carded) #look{display:none}
+@media(max-width:700px){#look{bottom:calc(284px + env(safe-area-inset-bottom))}}@media(pointer:coarse) and (max-height:500px){#look{bottom:calc(34px + env(safe-area-inset-bottom))}}
 @media(pointer:coarse) and (max-height:500px){body.amb :is(#bTime,#bSnow,#bView){display:none}#card .btns{position:sticky;bottom:-20px;background:rgba(12,16,22,.96);padding:8px 0 12px;margin-bottom:-12px}}
 /* in a car on a phone the brake is one wide pad in the corner, always in the same place */
 body.car #pads #pB{order:-1;width:152px;height:68px;font-size:18px;font-weight:900;background:rgba(150,28,22,.72);border-color:rgba(255,255,255,.7)}#pads button:active{background:rgba(255,210,60,.75);color:#16181c}body.car #pads #pB:active{background:#ff4a3a;color:#fff}
@@ -186,6 +188,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 <svg id="lot" aria-hidden="true"></svg>
 <div id="build" role="region" aria-label="House builder"></div>
 <div id="invite"><span></span><button id="bJoin">Join</button><button id="bSkip">No thanks</button></div>
+<div id="look"><button id="bHeli" type="button" style="display:none">Fly the helicopter</button><button id="bBackMe" type="button" style="display:none">Back to me</button></div>
 <div class="hud" id="toast" role="status"></div>
 <div class="hud" id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://www.kartverket.no">©Kartverket</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted</div>
 <div class="touch" id="touch"><div id="stick"><i></i></div><div id="pads"><button id="pR" style="display:none">Ride</button><button id="pE">In/out</button><button id="pF">Sprint</button><button id="pV" style="display:none">Reverse</button><button id="pB">Brake</button></div></div>
