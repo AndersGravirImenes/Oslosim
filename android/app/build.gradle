@@ -26,9 +26,18 @@ def game = tasks.register('copyGame', CopyGame) {
 }
 androidComponents { onVariants(selector().all()) { it.sources.assets.addGeneratedSourceDirectory(game) { t -> t.into } } }
 
+// The key for the app people download is not in the project: ~/.oslosim/android.properties with storeFile, storePassword and keyAlias.
+// Every new version must have the same key, or phones refuse it. Without the file assembleRelease makes an unsigned app
+def key = new Properties(), keyFile = new File(System.getProperty('user.home'), '.oslosim/android.properties')
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
 android {
     namespace 'no.oslosim.app'
     compileSdk 36; buildToolsVersion '36.0.0'
     defaultConfig { applicationId 'no.oslosim.app'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0' }
+    if (keyFile.exists()) {
+        signingConfigs { release { storeFile file(key.storeFile); storeType 'PKCS12'; storePassword key.storePassword; keyAlias key.keyAlias; keyPassword key.storePassword } }
+        buildTypes { release { signingConfig signingConfigs.release } }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
