@@ -82,15 +82,19 @@ function useName(){if(!setName(who.value)){$('nameMsg').textContent=who.value.tr
 const named=()=>!asking&&!!mem.me||useName();
 $('nameForm').onsubmit=e=>{e.preventDefault();useName()};who.oninput=()=>{$('nameMsg').textContent='';$('nameForm').classList.remove('bad')};
 $('nameEdit').onclick=()=>{asking=true;who.value='';paintName();who.focus()};$('nameNo').onclick=()=>{asking=false;$('nameMsg').textContent='';$('nameForm').classList.remove('bad');paintName()};
-for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bRace,#bCour,#bFly,#bResume,#bLive,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
+for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bResume,#bLive,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
 paintName();
-function toMenu(){Co.stop();Fl.stop();S.mode='menu';pl.only=false;S.live=null;st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
+// the start menu has two pages: the three main choices, and the games
+function page(games){const s=$('start');s.classList.toggle('gp',!!games);s.scrollTop=0}
+$('bGames').onclick=()=>{page(true);$('bRace').focus({preventScroll:true})};$('bBack').onclick=()=>{page(false);$('bGames').focus({preventScroll:true})};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!st.playing&&S.mode==='menu'&&$('start').classList.contains('gp')&&e.target?.tagName!=='INPUT')$('bBack').click()});
+function toMenu(){page(S.mode==='menu'?$('start').classList.contains('gp'):S.mode!=='free');Co.stop();Fl.stop();S.mode='menu';pl.only=false;S.live=null;st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
 const enter=()=>{O.begin();pl.only=S.mode[0]==='c'&&S.mode!=='count'};
 $('bRace').onclick=()=>{$('bRace').blur();S.full=true;S.live=null;S.times=[];S.via=[];mem.run=null;keep();brief(0)};
 $('bResume').onclick=()=>{const r=mem.run;S.full=true;S.live=null;S.times=r.times.slice();S.via=r.via.slice();brief(r.i)};
 $('go').onclick=()=>{if(!st.ready)return;$('go').blur();S.mode='free';enter();document.body.classList.remove('race');st.hold=false;S.wp=[];S.wi=0;pl.place(O.MARK[0][1]-120,O.MARK[0][2]+120);say('Explore: E takes a bike, scooter or car, R rides from a stop',4200)};
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
-hooks.ready=()=>{for(const b of['bFly','bCour','bRace','bResume','bLive'])$(b).disabled=false;menu()};
+hooks.ready=()=>{for(const b of['bGames','bFly','bCour','bRace','bResume','bLive'])$(b).disabled=false;menu()};
 hooks.free=()=>{S.mode='free';S.wp=[];S.wi=0;st.hold=false;card(null);document.body.classList.remove('race')};
 $('bLive').onclick=()=>{const id=Math.random().toString(36).slice(2,10);Net.seen.add(id);Net.room.presence({nm:mem.me,go:{id,t:Date.now()}}).catch(()=>{});setTimeout(()=>Net.room?.presence({go:null}).catch(()=>{}),66000);joinLive(id,LOBBY)};
 function joinLive(id,left){S.full=true;S.times=[];S.via=[];S.live=id;$('invite').style.display='none';brief(0,left)}
