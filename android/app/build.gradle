@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+
+// every build copies the game into the app, the whole city included. Nothing here is a second copy to keep up to date
+abstract class CopyGame extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getFrom()
+    @Internal abstract DirectoryProperty getBase()
+    @OutputDirectory abstract DirectoryProperty getInto()
+    @Inject abstract FileSystemOperations getFs()
+    @TaskAction void run() {
+        def b = base.get().asFile
+        fs.sync {
+            into getInto().dir('game')
+            from(b) { include '*.js', 'index.html', 'privacy.html', 'manifest.webmanifest', 'THIRD_PARTY.md', 'data/**', 'fonts/**', 'icons/**'; exclude 'sw.js', '**/.*' }
+        }
+    }
+}
+def root = rootDir.parentFile
+def game = tasks.register('copyGame', CopyGame) {
+    base.set(root)
+    from.from(fileTree(root) { include '*.js', 'index.html', 'privacy.html', 'manifest.webmanifest', 'THIRD_PARTY.md', 'data/**', 'fonts/**', 'icons/**' })
+}
+androidComponents { onVariants(selector().all()) { it.sources.assets.addGeneratedSourceDirectory(game) { t -> t.into } } }
+
+android {
+    namespace 'no.oslosim.app'
+    compileSdk 36; buildToolsVersion '36.0.0'
+    defaultConfig { applicationId 'no.oslosim.app'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

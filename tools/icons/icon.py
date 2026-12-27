@@ -1,4 +1,4 @@
-# Draws the app icons in icons/: python3 tools/icons/icon.py (needs Pillow)
+# Draws the app icons in icons/ and for the apps in ios/ and android/: python3 tools/icons/icon.py (needs Pillow)
 # The fjord, the land and streets seen from above, with the arrow that shows the player on the map in the game
 import os
 from PIL import Image, ImageDraw
@@ -17,3 +17,5 @@ def icon(k):  # k: how large the arrow is. Phones may cut a maskable icon to a c
     return im
 os.makedirs(OUT, exist_ok=True); a = icon(.86); b = icon(.66)
 for n, i, s in (('192', a, 192), ('512', a, 512), ('apple', a, 180), ('mask', b, 512)): i.resize((s, s), Image.LANCZOS).save(OUT + n + '.png', optimize=True)
+a.resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, '../ios/OsloSim/Assets.xcassets/AppIcon.appiconset/icon.png'), optimize=True)
+b.resize((432, 432), Image.LANCZOS).save(os.path.join(OUT, '../android/app/src/main/res/drawable-nodpi/icon_map.png'), optimize=True)

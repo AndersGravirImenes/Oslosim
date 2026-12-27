@@ -194,7 +194,7 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
   <h2 class="gt pg">Play games</h2>
   <h1 class="pm">Oslo<br>Simulator</h1>
   <p class="pm">The real Oslo, with its streets, hills and buildings. Walk, cycle, drive or take the tram wherever you like.</p>
-  <form id="nameForm" autocomplete="off"><label for="who">Your name</label><div><input id="who" maxlength="20" placeholder="Type your name to begin" list="names" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><datalist id="names"></datalist><button class="sec" type="submit">OK</button><button class="sec" type="button" id="nameNo">Cancel</button></div><p id="nameMsg" role="alert"></p><p class="note">Shown beside your best results. A new name starts its own results.</p></form>
+  <form id="nameForm" autocomplete="off" onsubmit="return false"><label for="who">Your name</label><div><input id="who" maxlength="20" placeholder="Type your name to begin" list="names" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><datalist id="names"></datalist><button class="sec" type="submit">OK</button><button class="sec" type="button" id="nameNo">Cancel</button></div><p id="nameMsg" role="alert"></p><p class="note">Shown beside your best results. A new name starts its own results.</p></form>
   <p id="nameIs" style="display:none">Playing as <b id="nameNow"></b><button type="button" id="nameEdit">Change player</button></p>
   <div class="cta pm" id="account"><button class="sec" id="bLogin" type="button">Log in with Google</button><button class="sec" id="bLogout" type="button" style="display:none">Log out</button><span class="note" id="loginMsg" role="status"></span></div>
   <div class="root pm">
