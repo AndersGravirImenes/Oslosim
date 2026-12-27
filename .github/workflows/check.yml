@@ -43,7 +43,9 @@ jobs:
     concurrency: { group: pages, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 0 }
+      # the apps read this to fetch what is new. It needs the whole history
+      - run: python3 tools/files.py files.txt
       - uses: actions/upload-pages-artifact@v5
         with: { path: . }
       - id: pages

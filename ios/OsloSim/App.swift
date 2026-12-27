@@ -8,17 +8,22 @@ import WebKit
     }
 }
 
-// oslo://app/… is the folder "game" in the app
+// oslo://app/… is the folder "game" in the app, and what has been fetched from oslosim.no since
 final class Files: NSObject, WKURLSchemeHandler {
     static let start = URL(string: "oslo://app/")!
     private let root = Bundle.main.bundleURL.appendingPathComponent("game", isDirectory: true).standardizedFileURL
+    private let update: Update? = {
+        guard let list = try? String(contentsOf: Bundle.main.bundleURL.appendingPathComponent("game/files.txt"), encoding: .utf8), let at = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
+        return Update(dir: at.appendingPathComponent("game", isDirectory: true), own: list)
+    }()
+    override init() { super.init(); if let u = update { Task.detached(priority: .utility) { do { print("new version ready:", try await u.fetch(URL(string: "https://oslosim.no/")!)) } catch { print("no new version:", error) } } } }
     private let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "json": "application/json", "webmanifest": "application/manifest+json", "webp": "image/webp", "png": "image/png", "jpg": "image/jpeg", "woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "css": "text/css; charset=utf-8"]
     // everything is answered at once, so there is nothing to stop later
     func webView(_ v: WKWebView, start task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }
-        let path = url.path.isEmpty || url.path == "/" ? "/index.html" : url.path, file = root.appendingPathComponent(path).standardizedFileURL
-        let data = file.path.hasPrefix(root.path + "/") ? try? Data(contentsOf: file, options: .mappedIfSafe) : nil
-        let head = ["Content-Type": data == nil ? "text/plain" : types[file.pathExtension.lowercased()] ?? "application/octet-stream", "Content-Length": String(data?.count ?? 0), "Cache-Control": "no-store"]
+        let path = url.path.isEmpty || url.path == "/" ? "/index.html" : url.path, name = String(path.dropFirst()), file = update?.file(name) ?? root.appendingPathComponent(path).standardizedFileURL
+        let data = update?.has(name) ?? file.path.hasPrefix(root.path + "/") ? try? Data(contentsOf: file, options: .mappedIfSafe) : nil
+        let head = ["Content-Type": data == nil ? "text/plain" : types[(name as NSString).pathExtension.lowercased()] ?? "application/octet-stream", "Content-Length": String(data?.count ?? 0), "Cache-Control": "no-store"]
         task.didReceive(HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: head)!)
         task.didReceive(data ?? Data()); task.didFinish()
     }

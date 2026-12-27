@@ -187,7 +187,16 @@ const ffB=()=>{const b=el('button','sec ff',st.ff?'Skipping ahead':'Skip ahead')
 hooks.ride=e=>{if(e==='on'){S.used.add(4);panel('ride');drawPanel()}else{st.ff=false;panel(null);say(pl.busy>0?pl.why:'You got off',1800)}};
 // the nearest car, bike or scooter and how far it is. A helicopter at the house goes first, unless one of them is right beside the player
 function vehicle(){let b=4.2,n='';for(const c of city.idle){if(pl.only&&c.ty<8)continue;const d=Math.hypot(c.x-pl.x,c.y-pl.y)-(c.ty<8?1:0);if(d<b){b=d;n=c.ty===8?'Take a bike':c.ty===9?'Take the e-scooter':'Take the car'}}if(!pl.only)world.parked(pl.x,pl.y,5,(t,i,c)=>{const d=Math.hypot(c.x-pl.x,c.y-pl.y)-1;if(d<b){b=d;n='Take the car'}});return[b,n]}
-hooks.use=()=>{if(He.on){He.use();return true}if(!pl.car&&vehicle()[0]>1.6&&He.board())return true;if(Am.active()){if(S.mode==='amb')say('You stay at the wheel. Stop at the door, and the patient gets in');return true}if(pl.ride){pl.ride.off=bus.next(pl.ride);drawPanel();return true}return!!(pl.wait||pl.busy>0||st.hold||pl.down)};
+// the view has been dragged away from the player: everything else here is about the place where the player stands
+const astray=()=>!!st.free&&st.playing&&!st.hold&&!st.map&&!Homes.still&&Math.hypot(st.free.x-pl.x,st.free.y-pl.y)>Math.max(20,cam.hx*.6);
+const back=()=>{st.free=null;pl.jump=true;say('You are here',1600)};$('bHeli').onclick=()=>He.fly();$('bBackMe').onclick=back;
+hooks.tap=(x,y)=>He.tap(x,y);hooks.mapTap=(x,y,s)=>He.mapTap(x,y,s);
+// what the button does right now. Pale when there is nothing here to get into
+const WORD={'Take a bike':'Cycle','Take the e-scooter':'Scoot','Take the car':'Drive'};
+function useWord(){
+  if(He.on)return He.G.down?'Get out':'';if(He.pick)return'Fly';if(astray())return'';if(pl.ride)return'Get off';if(pl.car)return pl.car.ty<8?'Get out':'Get off';
+  const[b,n]=vehicle();return b>1.6&&He.near()?'Fly':WORD[n]||''}
+hooks.use=()=>{if(He.pick)return He.fly();if(!He.on&&astray()){back();return true}if(He.on){He.use();return true}if(!pl.car&&vehicle()[0]>1.6&&He.board())return true;if(Am.active()){if(S.mode==='amb')say('You stay at the wheel. Stop at the door, and the patient gets in');return true}if(pl.ride){pl.ride.off=bus.next(pl.ride);drawPanel();return true}return!!(pl.wait||pl.busy>0||st.hold||pl.down)};
 hooks.key=e=>{const k=e.code;if(st.map)return false;if(cardKeys&&st.playing)return cardKeys(k)||!/^Key[MTNCV]$/.test(k);
   if(!st.playing)return true;if(Co.key(k)||Am.key(k))return true;if(k==='KeyR'){openStops();return true}
   const m=/^(Digit|Numpad)([0-9])$/.exec(k);if(m&&pan){const q=(+m[2]+9)%10;if(pl.ride){if(offs[q]!==undefined){pl.ride.off=offs[q];drawPanel()}}else if(!pl.wait&&deps[q]){pl.wait=deps[q];drawPanel()}return true}
@@ -277,6 +286,7 @@ hooks.hud=()=>{
     const L=[{n:mem.me||'You',c:'#fff',d:away(),me:1},...S.riv.map(r=>S.clock>=r.t?{n:r.n,c:r.c,d:-1e6+r.t,t:r.t}:{n:r.n,c:r.c,d:r.x===undefined?1e9:Math.hypot(g.e[0]-r.x,g.e[1]-r.y)})];
     if(S.live)for(const p of Net.peers)if(p.presence?.r===S.live)L.push({n:Net.peer(p),c:'#fff',live:1,d:(+p.presence.n||0)>S.times.length?-2e6:p.presence.l===S.leg+1&&Number.isFinite(p.presence.x)?Math.hypot(g.e[0]-p.presence.x,g.e[1]-p.presence.y):1e8,tx:'total '+fmt(+p.presence.tot||0,0)});
     L.sort((a,b)=>a.d-b.d);const R=$('rank');while(R.children.length>L.length)R.lastChild.remove();L.forEach((v,i)=>{let e=R.children[i];if(!e){e=el('div','who');e.append(el('b'),el('span','dot'),el('em'));R.append(e)}e.className=v.me?'who me':'who';e.children[0].textContent=i+1;e.children[1].textContent=v.n;e.children[1].style.setProperty('--c',v.c);e.children[2].textContent=v.tx||(v.t?fmt(v.t,0):'')})}
+  {const w=useWord(),E=$('pE'),t=w||'In/out',f=!!He.pick,a=astray();if(E._t!==t){E._t=t;E.textContent=t}E.classList.toggle('pale',!w);$('bHeli').style.display=f?'':'none';$('bBackMe').style.display=a?'':'none';document.body.classList.toggle('look',f||a)}
   // what can be done right here
   let h='';if(He.on){h=He.hint();$('pR').style.display='none'}else if(Am.active()){h=Am.hint();$('pR').style.display='none'}else if(st.playing&&!st.hold&&!pl.wait&&!pl.ride&&!pan){const s=bus.here(pl.x,pl.y),slow=Math.hypot(pl.vx,pl.vy)<9;if(s.length&&slow&&!pl.only)h='R  '+[...new Set(s.map(q=>q[0].M.n))].join(' and ')+' at '+s[0][0].st[s[0][1]].n;else if(!pl.car){const[b,n]=vehicle();if(b>1.6&&He.near())h='E  Fly the helicopter';else if(n)h='E  '+n}else if(pl.free)h='Car-free area: slow going by car';$('pR').style.display=s.length&&!pl.only?'':'none'}else $('pR').style.display='none';
   if(h!==hooks._h){hooks._h=h;const H=$('hint'),act=/^[ER]  /.test(h)?h[0]:'';H.textContent='';if(act)H.append(el('kbd','',act),document.createTextNode(h.slice(3)));else H.textContent=h;H.style.opacity=h?1:0;H.style.pointerEvents=act?'auto':'none';H.style.cursor=act?'pointer':'';H.onclick=act==='R'?openStops:act==='E'?()=>O.act.use():null}};
@@ -288,7 +298,7 @@ hooks.mini=(c,X,Y)=>{
   for(const s of Fl.active()||Am.active()?[]:bus.signs(cam.x,cam.y,280)){c.fillStyle=MODE[s.m].c;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),Y(s.y),UNDER(s.m)?8:5,0,7);c.fill();c.stroke()}
   if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y)};
 function pin(c,x,y,n,r,old){c.save();c.fillStyle=old?'#8b8f98':'#ff2f92';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='900 '+Math.round(r*1.25)+'px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(n,0,1);c.restore()}
-hooks.mapOpen=(h,M)=>{
+hooks.mapOpen=(h,M)=>{He.mark();
   const R=hooks.racing(),U=$('bUndo'),C=$('bClear'),G=$('bGps');gpsArm=false;
   S.tool=()=>{const free=!hooks.racing();U.style.display=!free&&S.wp.length?'':'none';C.style.display=(!free&&S.wp.length||free&&S.gps)?'':'none';if(G){G.style.display=free?'':'none';G.setAttribute('aria-pressed',gpsArm)}if(free)h.textContent=gpsArm?'Click anywhere on the map to show the route there.':'Click anywhere to go there. Drag and scroll to look around.'};
   S.tool();$('bClose').textContent=S.replan?'Start leg':R?'Done':'Close';

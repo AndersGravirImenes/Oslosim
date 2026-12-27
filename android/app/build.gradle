@@ -6,17 +6,22 @@ abstract class CopyGame extends DefaultTask {
     @Internal abstract DirectoryProperty getBase()
     @OutputDirectory abstract DirectoryProperty getInto()
     @Inject abstract FileSystemOperations getFs()
+    @Inject abstract ExecOperations getRun()
+    @Input abstract Property<String> getCommit()
     @TaskAction void run() {
         def b = base.get().asFile
         fs.sync {
             into getInto().dir('game')
             from(b) { include '*.js', 'index.html', 'privacy.html', 'manifest.webmanifest', 'THIRD_PARTY.md', 'data/**', 'fonts/**', 'icons/**'; exclude 'sw.js', '**/.*' }
         }
+        // what is in the app, for Update.java
+        run.exec { commandLine 'python3', new File(b, 'tools/files.py').path, getInto().file('game/files.txt').get().asFile.path }
     }
 }
 def root = rootDir.parentFile
 def game = tasks.register('copyGame', CopyGame) {
     base.set(root)
+    commit.set(providers.exec { commandLine 'git', '-C', root.path, 'rev-parse', 'HEAD' }.standardOutput.asText)
     from.from(fileTree(root) { include '*.js', 'index.html', 'privacy.html', 'manifest.webmanifest', 'THIRD_PARTY.md', 'data/**', 'fonts/**', 'icons/**' })
 }
 androidComponents { onVariants(selector().all()) { it.sources.assets.addGeneratedSourceDirectory(game) { t -> t.into } } }
