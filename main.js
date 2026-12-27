@@ -146,10 +146,12 @@ function read(){
   // cars on a phone: up drives, and how far sets the speed. The sides steer, down brakes and then backs up, letting go slows down
   if(pl)pl.calm=PHONE;
   if(PHONE&&pl.car&&!light(pl.car)){
-    const x=touch.x,y=touch.y,l=Math.hypot(x,y),v=pl.vx*Math.cos(pl.a)+pl.vy*Math.sin(pl.a),back=touch.r||l>.35&&Math.abs(Math.atan2(x,y))>2.05,s=Math.sign(x)*clamp((Math.abs(x)-.12)/.83,0,1)**1.5;
-    if(touch.b){inp.brake=d('Space');inp.stop=1}if(l>.12){inp.left=Math.max(0,-s);inp.right=Math.max(0,s)}
-    if(back){if(v>.4){st.halt=st.t;inp.stop=1}else if(st.t-(st.halt||-9)>.35)inp.down=1;else inp.stop=1}
-    else if(l>.2)inp.up=clamp((l-.2)/.7,0,1)*(1-.4*s*s);
+    const x=touch.x,y=touch.y,l=Math.hypot(x,y),v=pl.vx*Math.cos(pl.a)+pl.vy*Math.sin(pl.a),pull=clamp((-y-.18)/.6,0,1),down=pull>0,s=Math.sign(x)*clamp((Math.abs(x)-.12)/.83,0,1)**1.5;
+    // a pull that begins while rolling only brakes, and holds the car still. Backing up takes a new pull, or the Reverse button
+    if(!down)st.pull=0;else if(!st.pull)st.pull=v<.5?2:1;const rev=touch.r||st.pull===2;
+    if(touch.b){inp.brake=d('Space');inp.stop=1}else if(down&&!rev)inp.stop=Math.max(.02,pull);if(l>.12){inp.left=Math.max(0,-s);inp.right=Math.max(0,s)}
+    if(rev&&!touch.b){if(v>.4){st.halt=st.t;inp.stop=1}else if(st.t-(st.halt||-9)>.25)inp.down=touch.r?1:Math.max(.35,pull);else inp.stop=1}
+    else if(l>.2&&y>-.18)inp.up=clamp((l-.2)/.7,0,1)*(1-.4*s*s);
     if(!inp.up&&!inp.down)inp.coast=1}
   else if(touch.x||touch.y){
     // bikes and walking go where the stick points on the screen, also while the picture is still turning back
@@ -231,7 +233,7 @@ function frame(dt=.016){
 const mc=$('mini').firstChild,mx=mc.getContext('2d');let hudT=0,lastName='';
 const RC=['#ffc65c','#ffc65c','#fff6e0','#fff6e0','#f4efe4','#e6e1d8','#e6e1d8','#c9c4ba','#e8dcc6','#e6e1d8','#b5a888','#2f7fc4','#3a3a40','#e0702c'];
 function hud(){
-  const sp=Math.round(Math.hypot(pl.vx,pl.vy)*3.6);$('speed').firstChild.textContent=sp;$('speed').children[1].textContent='km/h · '+(pl.ride?pl.ride.l.M.n.toLowerCase()+' '+pl.ride.l.r:pl.car?pl.car.amb?'ambulance':CAR[pl.car.ty].n.toLowerCase():'on foot');{const k=pl.car&&!light(pl.car);if(st.rvb!==k){st.rvb=k;$('pV').style.display=k?'':'none';$('pF').style.display=k?'none':'';if(!k)touch.r=0}}$('puff').style.display=!pl.ride&&(!pl.car||pl.car.ty===8)?'block':'none';$('puff').firstChild.style.width=pl.puff*100+'%';hooks.hud?.();
+  const sp=Math.round(Math.hypot(pl.vx,pl.vy)*3.6);$('speed').firstChild.textContent=sp;$('speed').children[1].textContent='km/h · '+(pl.ride?pl.ride.l.M.n.toLowerCase()+' '+pl.ride.l.r:pl.car?pl.car.amb?'ambulance':CAR[pl.car.ty].n.toLowerCase():'on foot');{const k=pl.car&&!light(pl.car);if(st.rvb!==k){st.rvb=k;document.body.classList.toggle('car',!!k);$('pV').style.display=k?'':'none';$('pF').style.display=k?'none':'';if(!k)touch.r=0}}$('puff').style.display=!pl.ride&&(!pl.car||pl.car.ty===8)?'block':'none';$('puff').firstChild.style.width=pl.puff*100+'%';hooks.hud?.();
   const px=st.free?st.free.x:pl.x,py=st.free?st.free.y:pl.y,n=(!st.free&&pl.on&&pl.on.e.n?{e:pl.on.e}:city.near(px,py,45,e=>e.n>0&&e.k<=8&&!!(e.f&4)===pl.tun)),nm=n?meta.names[n.e.n]:'';
   let a=null,bd=1e9;for(const p of meta.places){const d=Math.hypot(p[1]-px,p[2]-py)/(p[3]===3?1.35:p[3]===2?1.1:1);if(d<bd){bd=d;a=p[0]}}
   let lm=null,ld=170;for(const m of MARK){const d=Math.hypot(m[1]-px,m[2]-py);if(d<ld){ld=d;lm=m[0]}}

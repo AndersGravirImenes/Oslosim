@@ -99,6 +99,8 @@ body.carded :is(#jobs,#jstrip){display:none!important}
 .fh{font-size:16px;margin:14px 0 4px;font-weight:900}.fl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:9px;padding:9px 14px 7px;margin-top:7px;font-weight:700;line-height:1.25}.fl:hover{background:rgba(255,210,60,.2);border-color:var(--hot)}.fl small{display:block;font-weight:500;font-size:14px;color:#dbe1e8}.fl em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.air :is(#pE,#pR,#bView){display:none!important}body.amb :is(#pE,#pR,#pF){display:none!important}
 @media(pointer:coarse) and (max-height:500px){body.amb :is(#bTime,#bSnow,#bView){display:none}#card .btns{position:sticky;bottom:-20px;background:rgba(12,16,22,.96);padding:8px 0 12px;margin-bottom:-12px}}
+/* in a car on a phone the brake is one wide pad in the corner, always in the same place */
+body.car #pads #pB{order:-1;width:152px;height:68px;font-size:18px;font-weight:900;background:rgba(150,28,22,.72);border-color:rgba(255,255,255,.7)}#pads button:active{background:rgba(255,210,60,.75);color:#16181c}body.car #pads #pB:active{background:#ff4a3a;color:#fff}
 .tag.hosp{display:block;background:#1f5fd0;color:#fff;font-weight:900;font-size:16px;border:1.5px solid #fff;padding:6px 11px 3px}#card .one{columns:1}
 @media(max-width:700px){body.air #rh{left:14px;transform:none;width:min(246px,calc(100vw - 140px))}}
 /* the player's name */
