@@ -146,9 +146,6 @@ class City{
     // where the street is too narrow to be passed, cars ahead drive on to a wider place and the others only slow down
     if(c.T){const[lo,hi]=this.free_(c.e);if(hi-lo<(c.e.f&1?4.7:6.3)||c.T.seg.some(g=>g.s>c.s&&g.s<c.s+14&&g.e.k>4&&g.e.w<5)){c.slow_=same?-1:4;return}}else if(same)return;if(same&&(c.sh||0)<r-.15){c.slow_=u<12+Z.v*.9?5.5:3.5;return}c.stop=Math.min(c.stop,Math.max(.4,c.v*c.v/(same?3.6:5)))}
 
-  addTram(cx,cy,r0,r1){
-    const n=this.spawnEdge(cx,cy,r0,r1,e=>e.k===12&&!(e.f&68)&&e.L>5);if(!n)return;const e=n.e,d=e.f&1?1:Math.random()<.5?1:-1;for(const o of this.trams)if(hyp(o.x-n.x,o.y-n.y)<260)return;
-    this.trams.push({e,d,s:clamp(d>0?n.s:e.L-n.s,.5,e.L),k:12,ty:6,n:4,g:17.9,v:15,trail:[],x:n.x,y:n.y,z:n.z,a:0,c:[0,1,2,3].map(()=>[.02,.12,.09])})}
   // every solid thing on wheels near the camera
   bodies(){return this.B||(this.B=[])}
   gather(pl){const B=this.B=[];for(const c of this.traffic){B.push(c);c.own=c}const f=this.focus;for(const c of this.idle){c.own=c;const r=f?f.r+(c.ty<8?300:70):1e9;if(c.dyn>0||!f||Math.abs(c.x-f.x)<r&&Math.abs(c.y-f.y)<r)B.push(c)}for(const o of this.svc)if(o.ty!==17)for(const m of o.mods){m.own=o;m.ty=o.ty;B.push(m)}for(const o of this.trams)if(o.mods)for(const m of o.mods){m.own=o;m.ty=6;m.vx=Math.cos(m.a)*o.v;m.vy=Math.sin(m.a)*o.v;B.push(m)}if(pl.car&&!pl.ride)B.push(pl.body());return B}
@@ -180,7 +177,7 @@ class City{
     const seen=(b,L,W,x,y,a,vx,vy,own)=>{const F=L+W,bus=(c.ty===4||own.ty===4)&&Math.cos(a-m[2])<-.85;if(x+F<c.b0||x-F>c.b1||y+F<c.b2||y-F>c.b3)return;const tn=b.tun?1:0,mt=c.ty===6; // first point of my path that this body covers
       const ca=Math.cos(a),sa=Math.sin(a),R=Q.w+.28;for(let i=Math.max(0,Math.ceil((hf-.9)/DS));i<n;i++){if(c.tf[i]!==tn&&!mt)continue;const dx=m[i*3]-x,dy=m[i*3+1]-y,u=Math.max(0,Math.abs(dx*ca+dy*sa)-L),v=Math.max(0,Math.abs(-dx*sa+dy*ca)-W);if(u*u+v*v<R*R){if(c.ty===5&&own.ty===5&&own.l&&Math.cos(a-m[i*3+2])<-.9&&v>R-.62)continue;if(c.T&&(own.l&&own.ty!==6||own.me||own.ty===7||c.ty===7)&&Math.cos(a-m[i*3+2])<-.85){const w=this.spare(c);if(w>.05){c.side=w;if(u*u+v*v>(R-w+(c.sh||0)-.02)**2)continue}}if(bus){if(c.ty===4)c.side=.6;if(own.ty===4)own.side=.6;if(u*u+v*v>(R-.62)**2)continue}
         const g=Math.max(0,i*DS-hf-.55),h=m[i*3+2],tail=dx*ca+dy*sa<1.6-L&&Math.cos(h-a)>.96,vl=tail||L<1?Math.max(0,vx*Math.cos(h)+vy*Math.sin(h)):0;if(g+vl*1.6<c.gap+c.gv*1.6){c.gap=g;c.gv=vl;c.lead=own;c.tail=tail}return}}};
-    for(const b of B){if(b.own===c||hd(b,c)>2.4||(c.ty===6&&b.ty!==6))continue;const q=CAR[b.ty],r=D+q.l/2+3;if(Math.abs(b.x-c.x)>r||Math.abs(b.y-c.y)>r||(b.ty>=8&&!b.me))continue;
+    for(const b of B){if(b.own===c||hd(b,c)>2.4||(c.ty===6&&(b.ty!==6||b.own.rl)))continue;const q=CAR[b.ty],r=D+q.l/2+3;if(Math.abs(b.x-c.x)>r||Math.abs(b.y-c.y)>r||(b.ty>=8&&!b.me))continue;
       seen(b,q.l/2,q.w,b.x,b.y,b.a,b.vx||0,b.vy||0,b.own);if(b.me&&hyp(b.vx,b.vy)>2)for(const t of this.sz&&Math.cos(b.a-c.a)<.6?[.5,1,1.6,2.3]:[.5,1])seen(b,q.l/2,q.w,b.x+b.vx*t,b.y+b.vy*t,b.a+b.om*t,b.vx,b.vy,b.own)}
     if(!pl.car&&!pl.ride&&!pl.wait&&!(pl.busy>0)&&hd(pl,c)<2.2&&pl.tun===!!c.tun&&hyp(pl.x-c.x,pl.y-c.y)<D+4)for(const t of[0,.6])seen(pl,.35,.35,pl.x+pl.vx*t,pl.y+pl.vy*t,0,0,0,pl);
     const nudge=c.wait>4||c.v<1.6&&this.t<(c.slow||0);if(c.wait>4)c.slow=this.t+3;if(!c.tun)for(const p of this.peds){if(p.tun||Math.abs(p.x-c.x)>D+3||Math.abs(p.y-c.y)>D+3||hd(p,c)>2)continue;if(nudge&&(p.want||p.st===2)&&!p.on)continue; // waiting at the kerb: creep past
@@ -270,13 +267,12 @@ class City{
   }
   step(dt,pl,cam,tiles){
     this.t+=dt;const T=this.traffic,view=cam.r,tun=pl.tun,R0=view*1.05,R1=view+130,world=this.world=pl.world;
-    this.agents=[...T,...this.svc];this.focus=cam;this.gather(pl);
+    this.agents=[...T,...this.svc.filter(o=>!o.rl)];this.focus=cam;this.gather(pl);
     const want=cam.h>520?0:Math.min(40,9+view*.15);if(T.length<want)for(let i=0;i<(this.warm?2:70);i++){this.addCar(cam.x,cam.y,this.warm?R0:0,R1,tun);if(T.length!==this.agents.length)this.gather(pl)}
-    if(this.trams.length<3&&Math.random()<(this.warm?.05:1))for(let i=0;i<(this.warm?1:8);i++)this.addTram(cam.x,cam.y,this.warm?R0:0,R1+200);
     const wp=cam.h>240||tun?0:50;if(this.peds.length<wp)for(let i=0;i<(this.warm?3:170);i++)this.addPed(cam.x,cam.y,this.warm?Math.min(R0,120):0,Math.min(R1,240),tiles);
     if(tiles.length)this.warm=true;
     // think ten times a second, act every step
-    if((this.pt-=dt)<=0){this.pt=.1;this.alarm(pl);this.priority();this.agents=[...T,...this.svc];for(const c of this.agents)if(!(c.dyn>0))this.sample(c);else c.n=0;for(const c of this.agents)if(!(c.dyn>0))this.plan(c,pl);this.watch(pl)}
+    if((this.pt-=dt)<=0){this.pt=.1;this.alarm(pl);this.priority();this.agents=[...T,...this.svc.filter(o=>!o.rl)];for(const c of this.agents)if(!(c.dyn>0))this.sample(c);else c.n=0;for(const c of this.agents)if(!(c.dyn>0))this.plan(c,pl);this.watch(pl)}
     if((this.ut=(this.ut||0)-dt)<=0){this.ut=1;this.unlock(pl,cam)}
     for(let i=T.length;i--;){const c=T[i],far=hyp(c.x-cam.x,c.y-cam.y);if(c.quit&&far<=view+12)c.out=(c.out===undefined?1:c.out)-dt/1.4;if(c.out<=0||far>view+230||(far>view+12&&(c.wait>25||c.quit||c.dyn>0&&c.v<.1))){T.splice(i,1);continue}
       if(c.dyn>0){this.slide(c,dt,world);if(this.lost(c))T.splice(i,1);else if(hyp(c.vx,c.vy)<.12&&Math.abs(c.om)<.05&&(c.dyn-=dt)<=0)this.rejoin(c,i)}else{this.drive(c,dt);if(c.last&&c.v<.1&&c.T.end-c.s<CAR[c.ty].l){T.splice(i,1);c.dyn=0;c.T=null;this.idle.push(c)}}}
@@ -311,6 +307,7 @@ class City{
   // where every moving vehicle will be during the next seconds
   watch(pl){const V=this.threats=[],T=[.35,.7,1.1,1.6,2.2,3],add=(o,v,w,l,fut,me)=>V.push({x:o.x,y:o.y,z:o.z,a:o.a,v,w,l,fut,me,tun:!!o.tun});
     for(const c of this.agents){if(c.v<.8)continue;const q=CAR[c.ty];if(c.dyn>0)add(c,hyp(c.vx,c.vy),q.w,q.l/2,T.map(t=>[c.x+c.vx*t*.7,c.y+c.vy*t*.7,t]));else add(c,c.v,q.w,q.l/2,T.map(t=>{const i=Math.min(c.n-1,Math.round((c.v*t+(c.l?0:q.l/2))/DS));return i<0?[c.x,c.y,t]:[c.sm[i*3],c.sm[i*3+1],t]}))}
+    for(const c of this.svc)if(c.rl&&c.v>.8&&!c.tun)add(c,c.v,1.6,1,T.map(t=>{const p=c.way(c.s+c.v*t);return[p.x,p.y,t]}));
     if(pl.car&&!pl.ride){const b=pl,q=CAR[pl.car.ty],v=hyp(b.vx,b.vy);if(v>1.2)add({x:b.x,y:b.y,z:b.z,a:b.a,tun:b.tun},v,q.w,q.l/2,T.map(t=>{const h=Math.atan2(b.vy,b.vx)+clamp(b.om||0,-1.2,1.2)*t*.5;return[b.x+Math.cos(h)*v*t,b.y+Math.sin(h)*v*t,t]}),true)}}
   roadAt(x,y,z){let r=false;this.scan(x,y,9,(e,i,t,d,px,py,pz)=>{if(!r&&e.k<=7&&e.k!==8&&!(e.f&4)&&d<e.w/2-.15&&Math.abs(pz-z)<1.5)r=true;if(!r&&e.k===11&&d<1.7&&!(e.f&4))r=true});return r}
   people(dt,pl,cam,view){
