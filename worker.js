@@ -1,5 +1,5 @@
 // Builds the geometry of one 1 km map tile away from the main thread.
-importScripts('common.js','earcut.js','extra.js');
+importScripts('common.js','earcut.js','extra.js','portals.js');
 const cut=typeof earcut==='function'?earcut:earcut.default;
 let R,PAL,G,byTile={};
 // ---------- terrain: Kartverket heights, 512 steps per 1 km tile. Tiles arrive one by one; a rough grid covers the rest
@@ -62,7 +62,7 @@ class Mesh{
   grow(){const s=this.t?this.t.length*2:1<<19;this.t=new Int32Array(s).fill(-1);this.m=s-1;const f=this.f,u=this.u,q=1024;for(let k=0;k<this.n;k++){const i=k*9;let h=(Math.imul(f[i]*q|0,73856093)^Math.imul(f[i+1]*q|0,19349663)^Math.imul(u[i+8],83492791)^Math.imul(f[i+2]*q|0,2654435761)^(f[i+4]*256|0))&this.m;while(this.t[h]>=0)h=h+1&this.m;this.t[h]=k}}
 }
 const quad=(I,a,b,c,d)=>I.push(a,b,c,a,c,d);
-// a flat band along a polyline. P = [x,y,z,...]; uv = across, distance from start, distance to end, half width
+// a flat band along a polyline. cap: rounded ends, 2 = not at the start, 3 = not at the end. P = [x,y,z,...]; uv = across, distance from start, distance to end, half width
 function band(M,I,P,hw,col,ra=0,rb=0,dz=0,cap=true,off=0){
   const n=P.length/3;let L=0;const S=[0];
   for(let i=1;i<n;i++){L+=Math.hypot(P[i*3]-P[i*3-3],P[i*3+1]-P[i*3-2]);S.push(L)}
@@ -78,7 +78,7 @@ function band(M,I,P,hw,col,ra=0,rb=0,dz=0,cap=true,off=0){
     const s=S[i]-ra,r=L-S[i]-rb,h=hw*k,o=off*k;
     const q0=M.v(X+mx*(h+o),Y+my*(h+o),Z,hw,s,r,hw,UP,col),q1=M.v(X-mx*(h-o),Y-my*(h-o),Z,-hw,s,r,hw,UP,col);
     if(i)quad(I,p1,q1,q0,p0);p0=q0;p1=q1;
-    if(cap&&(i===0||i===n-1)){
+    if(cap&&(i===0?cap!==2:i===n-1&&cap!==3)){
       const sg=i?1:-1,a0=Math.atan2(sg*ay,sg*ax)-Math.PI/2,c=M.v(X,Y,Z,0,-99,-99,hw,UP,col);let pv=-1;
       for(let q=0;q<=6;q++){const a=a0+q*Math.PI/6,w=M.v(X+Math.cos(a)*hw,Y+Math.sin(a)*hw,Z,hw*(q<3?-1:1)*(Math.abs(q-3)/3),-99,-99,hw,UP,col);if(q)I.push(c,pv,w);pv=w}
     }
@@ -389,15 +389,18 @@ function build(ti,tj,text){
   const part=(q,c,a,b)=>{const o=[],L=c[c.length-1],n=c.length,P=s=>{let j=1;while(j<n-1&&c[j]<s)j++;const t=(s-c[j-1])/((c[j]-c[j-1])||1);for(let k=0;k<3;k++)o.push(q[j*3-3+k]+(q[j*3+k]-q[j*3-3+k])*t)};P(a);for(let i=1;i<n-1;i++)if(c[i]>a+.1&&c[i]<b-.1)o.push(q[i*3],q[i*3+1],q[i*3+2]);P(b);return o};
   for(const e of ES){if(!(e.bl||e.br)||e.f&4||e.L<1)continue;let q=loc(e);const up=e.up&&q.some((v,i)=>i%3===2&&v>.3),hw=e.w/2,A=through(e,e.a)||R.nr[e.a]<0?0:R.nr[e.a],B=through(e,e.b)||R.nr[e.b]<0?0:R.nr[e.b];if(e.L-A-B<1.5)continue;if(up)q=lift(q)[0];q=part(q,e.c,A,e.L-B);
     for(const l of[1,0]){const w=l?e.bl:e.br;if(!w)continue;const lo=hw-w-.1,hi=hw-(e.s?.16:.05);band(M,up?J[2]:I[3],q,(hi-lo)/2,rgbm(l|(e.cy>>(l?6:7)&1)<<1|(e.cy>>(l?8:9)&1?0:4),0,0,37),0,0,up?.12:0,false,(lo+hi)/2*(l?1:-1))}}
+  // openings of car tunnels. A street ends square there, not round
+  const OPEN=new Set(mouths().map(m=>m.x+','+m.y)),ends=e=>{const a=OPEN.has(R.nx[e.a]+','+R.ny[e.a]),b=OPEN.has(R.nx[e.b]+','+R.ny[e.b]);return a&&b?false:a?2:b?3:true};
+  const HO=portals(ti,tj,{ox,oy,M,I,J,B,K,HG,seg,shut:(x,y)=>{const X=x/2|0,Y=y/2|0;if(x<0||y<0||X>=N2||Y>=N2)return false;const i=Y*N2+X;return rf[i]||ras[i]===200||ras[i]===206||ras[i]===9},roof:(x,y)=>{const X=x/2|0,Y=y/2|0;return x>=0&&y>=0&&X<N2&&Y<N2&&!!rf[Y*N2+X]},green:(x,y)=>{const X=x/2|0,Y=y/2|0,m=x>=0&&y>=0&&X<N2&&Y<N2?ras[Y*N2+X]:0;return m===1||m===2||m===14||m===17}});self.HOODS=HO.length;
   for(const e of ES){
-    if(e.f&4||e.L<.1)continue;
+    if(e.f&4||e.L<.1)continue;const cp=e.k<8?ends(e):true;
     let q=loc(e);const hw=e.w/2,ra=e.k<7?R.nr[e.a]:0,rb=e.k<7?R.nr[e.b]:0;let up=false;if(e.up)for(let i=2;i<q.length;i+=3)if(q[i]>.3)up=true;
     const W=up?J[0]:I[1],A=up?J[1]:I[2],D=up?J[2]:I[3],d1=up?.06:0,d2=up?.10:(10-Math.min(10,e.k))*.0025+(e.i%12)*.0002,d3=up?.14:0,q0=q;let hb=null;if(up){const v=lift(q);q=v[0];hb=v[1]}
     if(e.k<=10){
       const m=e.f&32||e.k===10?6:e.f&16&&!e.bl&&!e.br?5:e.k===8?3:4,y=e.cy||0,c=rgbm(e.k|(y&7)<<4,Math.min(15,e.l)|(e.f&1)<<4|(y>>3&7)<<5,e.s?1:0,m);
-      if(e.s)band(M,W,q,hw+e.s,rgbm(0,0,0,3),ra,rb,d1,!up);
+      if(e.s)band(M,W,q,hw+e.s,rgbm(0,0,0,3),ra,rb,d1,!up&&cp);
       if(up){sides(M,J[0],q,hw+e.s+.3,!(e.f&2),e.f&2,rgbm(0,0,0,22),hb,edgeOf(e.i));if(!e.s)band(M,W,q,hw+.35,rgbm(0,0,0,22),0,0,d1,false)}
-      band(M,A,q,hw,c,ra,rb,d2);
+      band(M,A,q,hw,c,ra,rb,d2,cp);
       if(!up)stamp(q,hw+e.s,e.s?204:201);
       if(e.k<7)for(const z of e.cr){
         const i=z*3,a=Math.max(0,i-3),b=Math.min(q.length-3,i+3);let dx=q[b]-q[a],dy=q[b+1]-q[a+1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
@@ -449,6 +452,7 @@ function build(ti,tj,text){
   clearTrees(trees,ox,oy,PW,CP.get(ti+','+tj)||[],decks,(x,y)=>{const X=x/2|0,Y=y/2|0;if(x<0||y<0||X>=N2||Y>=N2)return true;const i=Y*N2+X;return !rf[i]&&ras[i]!==9&&ras[i]!==200});
   for(const t of trees)t[3]+=rand()*.98;
   for(const h of EXTRA){const q=lotOf(h,ox,oy);for(let i=trees.length;i--;)if(inRing(q,trees[i][0],trees[i][1]))trees.splice(i,1)}
+  if(HO.length)for(const[L,r]of[[trees,1.2],[lamps,.6],[cars,1]])for(let i=L.length;i--;)if(inMouth(HO,L[i][0],L[i][1],r))L.splice(i,1);
   cars.push(...own);trees.push(...wood);
   // trees in 16 x 16 cells, twice: first those that are always drawn, then those left out of a dense wood seen from far above
   const TC=[[],[]].map(()=>Array.from({length:256},()=>[]));{const c=Array.from({length:256},()=>[]);for(const t of trees)c[Math.min(15,Math.max(0,t[1]/62.5|0))*16+Math.min(15,Math.max(0,t[0]/62.5|0))].push(t);c.forEach((L,q)=>{const d=L.length>22;for(const t of L){if(!d)TC[0][q].push(t);else if(rand()<.42){t[3]+=4;TC[0][q].push(t)}else TC[1][q].push(t)}})}

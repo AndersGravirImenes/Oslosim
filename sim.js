@@ -413,7 +413,9 @@ class Player{
     const{b,o,H}=this.support(),share=(p,q)=>p&&q&&(p.a===q.a||p.a===q.b||p.b===q.a||p.b===q.b);
     if(this.car||this.tun||this.swim)this.vz=0;
     const tr=!this.car&&!this.tun&&!this.swim&&!this.noSwim&&typeof Homes!=='undefined'&&Homes.trampoline?.(this.x,this.y);
-    if(tr||this.vz){if(tr&&this.z<.95&&this.vz<=0){this.z=.82;this.vz=this.boost>0?9.4:7.4;if(typeof Sound!=='undefined')Sound.boing?.()}else{this.vz-=16*dt;this.z+=this.vz*dt;const f=b?b.z:0;if(this.z<=f){this.z=f;this.vz=0}}if(b){this.road=b.e;this.on=b}}
+    // a car is in the tunnel from the opening on, and out of it from there too
+    if(b&&H&&H.d<b.d-.3&&this.car&&!light(this.car)&&(b.e===this.road||share(b.e,this.road))&&[b.e.a,b.e.b].some(q=>(H.e.a===q||H.e.b===q)&&hyp(b.x-this.city.R.nx[q],b.y-this.city.R.ny[q])<.6)){this.tun=!this.tun;this.road=H.e;this.on=null;this.z=this.tun?0:H.z}
+    else if(tr||this.vz){if(tr&&this.z<.95&&this.vz<=0){this.z=.82;this.vz=this.boost>0?9.4:7.4;if(typeof Sound!=='undefined')Sound.boing?.()}else{this.vz-=16*dt;this.z+=this.vz*dt;const f=b?b.z:0;if(this.z<=f){this.z=f;this.vz=0}}if(b){this.road=b.e;this.on=b}}
     else if(b){this.road=b.e;this.z+=(b.z-this.z)*Math.min(1,dt*14);this.on=b;this.swim=false}
     else if(this.car&&!light(this.car)&&H&&share(H.e,this.road)){this.tun=!this.tun;this.road=H.e;this.on=null;this.z=this.tun?0:H.z}
     else if(o&&(this.tun||this.z>(this.car&&!light(this.car)?1.4:2.8))){const l=o.d||1,k=(o.d-o.h)/l,nx=(this.x-o.x)/l,ny=(this.y-o.y)/l;this.x-=(this.x-o.x)*k;this.y-=(this.y-o.y)*k;const v=this.vx*nx+this.vy*ny;if(v>0)this.knock(-nx,-ny,v,this.tun?'the tunnel wall':'the railing')}

@@ -79,7 +79,7 @@ let prog=0;const bar=(n,t)=>{prog=Math.max(prog,n);go.lastChild.style.width=prog
     Gfx.textures(tx);Gfx.backdrop(mp);const pal=m.pal.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
     Homes.setBase(await get('extra.json').then(JSON.parse).catch(e=>(console.warn('extra',e.message),[])));const extra=Homes.all();glows=lightOf(extra);
     // one self-contained worker script, so it runs the same wherever the page is hosted
-    const src=await Promise.all(['common.js','earcut.js','extra.js','worker.js'].map(u=>fetch(vUrl(u)).then(r=>r.text()))),code=URL.createObjectURL(new Blob([src[0]+'\n'+src[1]+'\n;'+src[2]+'\n;'+src[3].replace(/^importScripts.*$/m,'')],{type:'text/javascript'}));
+    const src=await Promise.all(['common.js','earcut.js','extra.js','portals.js','worker.js'].map(u=>fetch(vUrl(u)).then(r=>r.text()))),code=URL.createObjectURL(new Blob([src[0]+'\n'+src[1]+'\n;'+src[2]+'\n;'+src[3]+'\n;'+src[4].replace(/^importScripts.*$/m,'')],{type:'text/javascript'}));
     const TU=await get('tunnels.json').then(JSON.parse).catch(e=>(console.warn('tunnels',e.message),null));const CY_=await get('cycle.json').then(JSON.parse).catch(e=>(console.warn('cycle',e.message),null));
     const HM_=await get('homes.json').then(JSON.parse).catch(e=>(console.warn('homes',e.message),null));
     for(let i=0;i<2;i++){const w=new Worker(code);w.busy=0;w.onerror=e=>console.error('worker',e.message);w.onmessage=({data})=>got(w,data);w.postMessage({rough:RG});w.postMessage({extra});if(HM_)w.postMessage({homes:HM_});w.postMessage({roads,cyc:CY_,pal,grid:m.grid});workers.push(w)}

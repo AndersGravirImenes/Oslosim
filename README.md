@@ -76,6 +76,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
 | `extra.js`, `data/extra.json` | Buildings and landmarks drawn by hand (including Monolitten, Holmenkollbakken, Sørenga sjøbad and Tjuvholmen sjøbad), and which mapped buildings they replace. `tools/` does not touch them |
+| `portals.js` | Openings of car tunnels: frame, roof, side walls and the dark mouth. Runs in the tile workers |
 | `house.js` | Player houses: what a design may contain, its limits, and how it becomes parts. Uses nothing from the page |
 | `build.js` | The house builder: picking a house, estimating the lot, the panel (kid-friendly 3-tab mode by default in the Android app, adult mode by default on the web), and touring shared houses |
 | `photo.js` | A photo of a real building gives it its colour and front: the player's side |

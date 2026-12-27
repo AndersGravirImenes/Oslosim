@@ -79,6 +79,7 @@ void main(){
     else{d=max(abs(p.x)-.075,abs(p.y-1.95)-.55);d=min(d,max(abs(p.x)*.86+(p.y-3.)*.5,2.4-p.y));}
     float f=fwidth(p.x)+fwidth(p.y)*.5+.001;al=clamp(.5-d/f,0.,1.)*(.72+.28*smoothstep(.3,.6,z.b));if(al<.02)discard;
     al*=1.-.6*uSnow;o=vec4(mist(lit(lin(vec3(.82)),n,vP,ao),vP),al);return;}
+  if(m==41){al=clamp(vU.y*vU.y*.97,0.,.985);if(al<.01)discard;float d=smoothstep(.55,1.,vU.y);o=vec4(mist(vec3(.0035)+vec3(1.,.50,.13)*uNight*.62*d*d*(1.-.55*pow(abs(vU.x)/max(vU.w,.1),2.))*(.8+.4*z.b),vP),al*(1.-.3*uNight));return;} // the dark in a tunnel opening, and the light from inside at night
   int mt=m==38?5:m==39?3:m>35?4:m;vec4 T=MT[mt];vec3 t=tx(w/MS[mt],int(T.a)).rgb;vec3 c=lin(T.rgb)*pow(t*2.,vec3(1.5));
   float sn=uSnow;
   if(m<3||m==10||m==14||m==17||m==13){float q=smoothstep(.25,.75,big*.5+mid*.5);c*=mix(vec3(.80,.86,.78),vec3(1.22,1.13,1.05),q);
