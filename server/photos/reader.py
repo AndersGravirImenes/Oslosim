@@ -31,8 +31,14 @@ def ask(text,picture,shape):
     return json.loads(r['message']['content'])
 
 KIND={'one_building':None,'many_buildings':'There are too many buildings in the photo. Take one of the front alone','no_building':'There is no building in this photo','indoors':'This photo is taken indoors','night':'It is too dark in the photo to see the colour'}
-def read(jpeg):
-    # {'style','wall'} or {'no': why}
+# more small questions with fixed answers. Only photos that are public or our own get them all; for the photos of players, read() says what is asked
+HEX=dict(type='string',pattern='^#[0-9a-f]{6}$');ONE=lambda *a:dict(type='string',enum=list(a));NUM=lambda a,b:dict(type='integer',minimum=a,maximum=b);YES=dict(type='boolean')
+SHAPE=('You see one photo of a building in Oslo. Answer only about the building in the middle.\nfloors: count the rows of windows one above the other on the main front, from the street up to the eaves. The ground floor with shops or a door counts as one. Do not count windows in the roof.\nattic: are there windows or dormers in the roof above the eaves?\ncolumns: how many windows are side by side in one row, on the front that is seen best.\nwhole_front: can the whole width of that front be seen?\nwindows: single = separate windows with wall between them. bands = long rows of glass. curtain = the wall is all glass.\nbalconies: none, few, or many.',
+    dict(floors=NUM(1,40),attic=YES,columns=NUM(1,60),whole_front=YES,windows=ONE('single','bands','curtain'),balconies=ONE('none','few','many')))
+COLOURS=('You see one photo of a building in Oslo. Answer only about the building in the middle. Colours as they would look in even daylight.\nmaterial: of the main wall.\nground: does the ground floor have another colour than the wall above? ground_hex: its colour.\ntrim: do the frames, bands or cornices have another colour than the wall? trim_hex: their colour.\nroof: is the roof surface seen? pitched, flat, or not_seen. roof_hex: its colour, or #000000 if it is not seen.',
+    dict(material=ONE('render','brick','wood','stone','concrete','glass','metal'),ground=YES,ground_hex=HEX,trim=YES,trim_hex=HEX,roof=ONE('pitched','flat','not_seen'),roof_hex=HEX))
+def read(jpeg,every=False):
+    # {'style','wall'} or {'no': why}. With every, the answers to all the questions as well
     im=Image.open(io.BytesIO(jpeg));im.load();im=im.convert('RGB');im.thumbnail((960,960));px=list(im.resize((120,120)).tobytes());px=[tuple(px[i:i+3]) for i in range(0,len(px),3)]
     if sorted(map(sum,px))[len(px)//2]<150:return{'no':KIND['night']}
     o=io.BytesIO();im.save(o,'JPEG',quality=88);pic=base64.b64encode(o.getvalue()).decode()
@@ -44,7 +50,10 @@ def read(jpeg):
     # Gemma names the colour, the photo says exactly which: the lighter ones of the points that are close to it, near the middle of the photo
     up=sky(px);mid=[q for i,q in enumerate(px) if i not in up and 12<=i%120<108 and 12<=i//120<100];near=sorted((q for q in mid if far(lab(q),L)<18),key=sum)
     if len(near)>len(mid)*.04:near=near[len(near)//3:];c=tuple(sorted(q[i] for q in near)[len(near)//2] for i in range(3))
-    return{'style':a['front'],'wall':'#%02x%02x%02x'%c}
+    # a painted timber house is often called plaster, but the question about the material tells them apart
+    m=ask(COLOURS[0],pic,COLOURS[1]) if every or a['front']=='plaster' else {}
+    r={'style':'wood' if a['front']=='plaster' and m['material']=='wood' else a['front'],'wall':'#%02x%02x%02x'%c}
+    return{**r,**ask(SHAPE[0],pic,SHAPE[1]),**m} if every else r
 
 def free():
     # another job may need the graphics card: a Bonsai model there means hands off

@@ -411,7 +411,7 @@ function build(ti,tj,text){
   for(const e of ES){if(!(e.bl||e.br)||e.f&4||e.L<1)continue;let q=loc(e);const up=e.up&&q.some((v,i)=>i%3===2&&v>.3),hw=e.w/2,A=through(e,e.a)||R.nr[e.a]<0?0:R.nr[e.a],B=through(e,e.b)||R.nr[e.b]<0?0:R.nr[e.b];if(e.L-A-B<1.5)continue;if(up)q=lift(q)[0];q=part(q,e.c,A,e.L-B);
     for(const l of[1,0]){const w=l?e.bl:e.br;if(!w)continue;const lo=hw-w-.1,hi=hw-(e.s?.16:.05);band(M,up?J[2]:I[3],q,(hi-lo)/2,rgbm(l|(e.cy>>(l?6:7)&1)<<1|(e.cy>>(l?8:9)&1?0:4),0,0,37),0,0,up?.12:0,false,(lo+hi)/2*(l?1:-1))}}
   // openings of tunnels. A street or a track ends square there, not round
-  const OPEN=new Set(mouths().map(m=>m.x+','+m.y)),ends=e=>{const a=OPEN.has(R.nx[e.a]+','+R.ny[e.a]),b=OPEN.has(R.nx[e.b]+','+R.ny[e.b]);return a&&b?false:a?2:b?3:true};
+  const OPEN=new Set(mouths().ends),ends=e=>{const a=OPEN.has(R.nx[e.a]+','+R.ny[e.a]),b=OPEN.has(R.nx[e.b]+','+R.ny[e.b]);return a&&b?false:a?2:b?3:true};
   const HO=portals(ti,tj,{ox,oy,M,I,J,B,K,HG,seg,shut:(x,y)=>{const X=x/2|0,Y=y/2|0;if(x<0||y<0||X>=N2||Y>=N2)return false;const i=Y*N2+X;return rf[i]||ras[i]===200||ras[i]===206||ras[i]===9},roof:(x,y)=>{const X=x/2|0,Y=y/2|0;return x>=0&&y>=0&&X<N2&&Y<N2&&!!rf[Y*N2+X]},green:(x,y)=>{const X=x/2|0,Y=y/2|0,m=x>=0&&y>=0&&X<N2&&Y<N2?ras[Y*N2+X]:0;return m===1||m===2||m===14||m===17}});self.HOODS=HO.length;
   for(const e of ES){
     if(e.f&4||e.L<.1)continue;const cp=e.k<8||e.k>10?ends(e):true;
