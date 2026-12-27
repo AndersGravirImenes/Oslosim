@@ -28,7 +28,7 @@ Players type a name to begin. Each name's best results are saved in the player's
 - `online.js` holds the server's address. Without contact the game works as usual and sends the results later.
 - There is no login. Each browser makes a random key, and others only see a hash of it.
 - Every leg time is sent with the route that was travelled, and the server refuses times that do not fit (`server/src/check.js`).
-- Flights are checked the same way, except landing points and courier pay, which only have a ceiling.
+- Flights are checked the same way, except landing points, which have a ceiling. Courier shifts come with a timestamped pickup and delivery log.
 - To hide a name from the lists, add it to `server/src/hidden-names.json`.
 - Tests: in `server/`, run `npm install`, then `npm run dev -- --var "PAGES:http://localhost:8126"`, and `npm test` in another terminal.
 
@@ -45,7 +45,7 @@ Players type a name to begin. Each name's best results are saved in the player's
 - The houses can also run on an ordinary Linux server, without Cloudflare: `server/node/serve.js`, with `server/node/oslosim-hus.service` as an example. That is what runs at `hus.oslosim.no`, the address `build.js` uses; `OSLO_HOMES` in the page overrides it.
 - Tests: in `server/`, run `node dev/homes.js` (or `node dev/homes.js --node` for the Linux version), and `node --test test/homes.test.js` in another terminal.
 
-Live races still only work in the Claude version (`Net` in `race.js`).
+Players who turn on “Show me in the city” or join a live race share their live position with others through `City` in `server/src/index.js` without storing it.
 
 ## Files
 
@@ -53,16 +53,17 @@ Live races still only work in the Claude version (`Net` in `race.js`).
 |---|---|
 | `main.js` | Loading, controls, on-screen display and map |
 | `sim.js` | Player, vehicles, traffic and pedestrians |
-| `transit.js` | Metro, tram and bus lines and timetable |
+| `transit.js` | Metro, tram, bus and harbour ferry lines and timetable (`tools/city/ferries.js` builds the ferries) |
 | `race.js`, `courier.js`, `flight.js` | The rules of each game, and the menu |
-| `online.js`, `server/` | Shared records: the game's side, and the server |
+| `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
+| `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
 | `extra.js`, `data/extra.json` | Buildings drawn by hand, and which mapped buildings they replace. `tools/` does not touch them |
 | `house.js` | Player houses: what a design may contain, its limits, and how it becomes parts. Uses nothing from the page |
-| `build.js` | The house builder: picking a house, estimating the lot, the panel |
+| `build.js` | The house builder: picking a house, estimating the lot, the panel, and touring shared houses |
 | `common.js`, `earcut.js` | Data decoder, polygon triangulation |
 | `data/cycle.json` | Bike lanes: side, width and colour for each street, made from OpenStreetMap by `tools/city/cycle.py` |
-| `data/homes.json` | Houses measured in photos, as lists of simple parts. Made with `tools/city/homegen.py` (a private house), `unigen.py` (Universitetsplassen), `ntgen.py` (National Theatre), `stgen.py` (Stortinget), `dkgen.py` (Deichman Bjørvika) and `opgen.py` (the Opera House), run in that order. `stground.py` shapes the terrace in front of Stortinget in `data/h2_2.webp`, and `opground.py` the walkable roof of the Opera House in `data/h2_2.webp` and `data/s2_2.webp`. No photos are stored |
+| `data/homes.json` | Buildings measured in photos or plans, as lists of simple parts. Made with `tools/city/homegen.py` (a private house), `unigen.py` (Universitetsplassen), `ntgen.py` (National Theatre), `stgen.py` (Stortinget), `dkgen.py` (Deichman Bjørvika), `opgen.py` (the Opera House) and `landmarks.py` (City Hall, the Royal Palace and MUNCH), run in that order. `stground.py` shapes the terrace in front of Stortinget in `data/h2_2.webp`, and `opground.py` the walkable roof of the Opera House in `data/h2_2.webp` and `data/s2_2.webp`. No photos are stored |
 | `fonts/` | The Overpass typeface |
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |

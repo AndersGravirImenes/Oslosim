@@ -1,5 +1,5 @@
-// Real tram, metro and bus lines. Every departure follows from the clock alone, so all racers meet the same timetable.
-const MODE={T:{n:'Metro',ty:6,cars:3,gap:17.9,off:-8.9,c:'#ec700c',paint:[.66,.67,.68]},t:{n:'Tram',ty:5,cars:4,gap:7.85,off:-3.9,c:'#0b91ef',paint:[.05,.16,.33]},b:{n:'Bus',ty:4,cars:1,gap:12,off:-6,c:'#e60000',paint:[.42,.012,.02]}};
+// Real tram, metro, bus and harbour ferry lines. Every departure follows from the clock alone, so all racers meet the same timetable.
+const MODE={T:{n:'Metro',ty:6,cars:3,gap:17.9,off:-8.9,c:'#ec700c',paint:[.66,.67,.68]},t:{n:'Tram',ty:5,cars:4,gap:7.85,off:-3.9,c:'#0b91ef',paint:[.05,.16,.33]},b:{n:'Bus',ty:4,cars:1,gap:12,off:-6,c:'#e60000',paint:[.42,.012,.02]},f:{n:'Ferry',ty:17,cars:1,gap:21,off:-10.5,c:'#7c3aed',paint:[.84,.87,.90]}};
 class Transit{
   constructor(d,city){
     this.city=city;this.t=0;this.D=new Map();this.N=new Map();this.bikes=d.bikes;this.ent=d.ent;
@@ -8,7 +8,7 @@ class Transit{
       for(let k=0;k<n;k++){X+=q.p[k*2];Y+=q.p[k*2+1];x[k]=X/10;y[k]=Y/10;if(k)c[k]=c[k-1]+Math.hypot(x[k]-x[k-1],y[k]-y[k-1])}
       if(q.m==='b')({x,y,c,q}=this.kerb({x,y,c,q}));
       const[v,a,dw,H]=d.pv[q.m],A=[0];let t=0;for(let k=1;k<q.st.length;k++){const D=Math.max(0,q.st[k][0]-q.st[k-1][0]);t+=dw+(D>v*v/a?D/v+v/a:2*Math.sqrt(D/a));A.push(t)}
-      const l={i,m:q.m,r:q.r,to:q.to,x,y,c,z:q.z,u:q.u,v,a,dw,H,ph:q.ph,A,st:q.st.map(([s,n])=>({s,n})),M:MODE[q.m]};
+      const l={i,m:q.m,r:q.r,to:q.to,x,y,c,z:q.z,u:q.u,v,a,dw,H,ph:q.ph,A,st:q.st.map(([s,n,qx,qy])=>({s,n,q:qx!==undefined?[qx,qy]:null})),M:MODE[q.m]};
       l.at=s=>this.pt(l,s);for(const s of l.st){const p=this.pt(l,s.s);s.x=p.x;s.y=p.y;s.dx=Math.cos(p.a);s.dy=Math.sin(p.a)}
       return l});
     // metro stations are reached through their street entrances
@@ -48,7 +48,7 @@ class Transit{
         // two lines due at the same place: the later one arrives a little behind
         for(let q=0;q<60;q++){const M=this.sweep(l,w);if(![...S,...N.values()].some(b=>Math.abs(b.x-p.x)<240&&Math.abs(b.y-p.y)<240&&this.sweep(b.l,b.w).some(m=>M.some(a=>a.u===m.u&&hd(a,m)<2.5&&(a.x-m.x)**2+(a.y-m.y)**2<7.5))))break;late+=3;w=this.where(l,k,this.t-late);if(!w)break;p=this.pt(l,w.s)}if(!w){this.D.set(id,late);continue}o.v=w.v;N.set(id,o);
         // cars it would appear on top of, far out of view, make way
-        const M=this.sweep(l,w);this.city.traffic=this.city.traffic.filter(c=>Math.abs(c.x-p.x)>70||Math.abs(c.y-p.y)>70||!M.some(a=>(a.x-c.x)**2+(a.y-c.y)**2<20))}
+        if(l.m!=='f'){const M=this.sweep(l,w);this.city.traffic=this.city.traffic.filter(c=>Math.abs(c.x-p.x)>70||Math.abs(c.y-p.y)>70||!M.some(a=>(a.x-c.x)**2+(a.y-c.y)**2<20))}}
       else{
         const free=v=>Math.sqrt(2*1.5*Math.max(0,v-1.1)),lim=Math.min(o.gap<1e8?free(o.gap)+o.gv*.9:99,o.stop<1e8?free(o.stop):99),want=Math.min(w.v*(late>1?1.14:1),lim);
         o.v=Math.max(0,o.v+clamp(want-o.v,-3.4*dt,1.35*dt));if(lim<.35&&o.v<.4)o.v=0;const rate=w.stop?(late>4?1.7:1):w.v>.04?Math.min(1.3,o.v/w.v):lim<.5?0:1;
@@ -61,15 +61,15 @@ class Transit{
     for(const id of N.keys())if(!live.has(id))N.delete(id);this.city.svc=S;
   }
   // the stops one can board at from here: [line, stop index]
-  here(x,y){const o=[];for(const l of this.L)for(let i=0;i<l.st.length-1;i++){const s=l.st[i];if(Math.abs(s.x-x)>250||Math.abs(s.y-y)>250)continue;if(l.m==='T'?s.e.some(e=>Math.hypot(e[0]-x,e[1]-y)<20)||(s.e.length===1&&Math.hypot(s.x-x,s.y-y)<55):Math.hypot(s.x-x,s.y-y)<20)o.push([l,i])}return o}
+  here(x,y){const o=[];for(const l of this.L)for(let i=0;i<l.st.length-1;i++){const s=l.st[i];if(Math.abs(s.x-x)>250||Math.abs(s.y-y)>250)continue;if(l.m==='T'?s.e.some(e=>Math.hypot(e[0]-x,e[1]-y)<20)||(s.e.length===1&&Math.hypot(s.x-x,s.y-y)<55):l.m==='f'?Math.hypot((s.q?s.q[0]:s.x)-x,(s.q?s.q[1]:s.y)-y)<38:Math.hypot(s.x-x,s.y-y)<20)o.push([l,i])}return o}
   departures(stops,n=10){
     const o=[],seen=new Set();for(const[l,i]of stops){const lead=l.m==='T'?9:0,key=l.i+':'+i;if(seen.has(key))continue;seen.add(key);
       let k=Math.ceil((this.t+lead-l.ph-l.A[i]-l.dw)/l.H)-1;for(;;k++){const at=l.ph+k*l.H+l.A[i]+this.late(l,k);if(at+l.dw-1>=this.t+lead){o.push({l,i,k,at});break}}}
     return o.sort((a,b)=>a.at-b.at).slice(0,n)}
   // the later stop on this line that lies closest to a goal
-  best(l,i,g){let b=null;for(let j=i+1;j<l.st.length;j++){const s=l.st[j],d=Math.min(...(s.e||[[s.x,s.y]]).map(e=>Math.hypot(e[0]-g[0],e[1]-g[1])));if(!b||d<b.d-30)b={j,d,n:s.n}}return b}
+  best(l,i,g){let b=null;for(let j=i+1;j<l.st.length;j++){const s=l.st[j],d=Math.min(...(s.e||(s.q?[s.q]:[[s.x,s.y]])).map(e=>Math.hypot(e[0]-g[0],e[1]-g[1])));if(!b||d<b.d-30)b={j,d,n:s.n}}return b}
   // stops near a place, one entry per name and kind, for signs and the map
-  signs(x,y,r){const m=new Map();for(const l of this.L)for(const s of l.st)for(const p of l.m==='T'?s.e:[[s.x,s.y]]){const d=Math.hypot(p[0]-x,p[1]-y);if(d>r)continue;const k=l.m+s.n+(l.m==='T'?p[0]:'');const q=m.get(k);if(q){q.r.add(l.r)}else m.set(k,{m:l.m,n:s.n,x:p[0],y:p[1],d,r:new Set([l.r])})}return[...m.values()].sort((a,b)=>a.d-b.d)}
+  signs(x,y,r){const m=new Map();for(const l of this.L)for(const s of l.st)for(const p of l.m==='T'?s.e:s.q?[s.q]:[[s.x,s.y]]){const d=Math.hypot(p[0]-x,p[1]-y);if(d>r)continue;const k=l.m+s.n+(l.m==='T'?p[0]:'');const q=m.get(k);if(q){q.r.add(l.r)}else m.set(k,{m:l.m,n:s.n,x:p[0],y:p[1],d,r:new Set([l.r])})}return[...m.values()].sort((a,b)=>a.d-b.d)}
   update(pl,goal){ // boarding, riding, getting off
     if(pl.wait){const d=pl.wait;d.at=d.l.ph+d.k*d.l.H+d.l.A[d.i]+this.late(d.l,d.k);if(this.t>=d.at+.4){pl.ride={l:d.l,k:d.k,from:d.i,off:null};pl.wait=null;return'on'}return null}
     if(!pl.ride)return null;const r=pl.ride,l=r.l,w=this.now(l,r.k);if(!w){r.off=l.st.length-1}
@@ -77,6 +77,7 @@ class Transit{
     if(at.stop&&at.i>r.from&&(at.i===r.off||at.i===l.st.length-1||!w)){
       const s=l.st[at.i];pl.ride=null;pl.a=Math.atan2(s.dy,s.dx);pl.roll=pl.pitch=0;
       if(l.m==='T'){let e=s.e[0],b=1e18;for(const q of s.e){const g=goal||[s.x,s.y],d=Math.hypot(q[0]-g[0],q[1]-g[1]);if(d<b){b=d;e=q}}pl.x=e[0];pl.y=e[1];pl.busy=9;pl.why='Up the stairs at '+s.n}
+      else if(l.m==='f'&&s.q){pl.x=s.q[0];pl.y=s.q[1]}
       else{pl.x=s.x+s.dy*3.4;pl.y=s.y-s.dx*3.4}
       pl.z=this.pt(l,s.s).z*(l.m==='T'?0:1);pl.vx=pl.vy=0;pl.car=null;pl.on=null;pl.tun=false;return'off'}
     const me=this.N.get(this.key(l,r.k)),p=this.pt(l,Math.max(0,at.s-(me&&me.off||0)-l.M.gap*l.M.cars*.5));pl.x=p.x;pl.y=p.y;pl.z=p.z;pl.a=p.a;pl.vx=Math.cos(p.a)*at.v;pl.vy=Math.sin(p.a)*at.v;pl.under=p.u;return null}

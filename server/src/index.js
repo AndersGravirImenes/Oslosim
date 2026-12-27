@@ -6,8 +6,15 @@ import { homesPath } from './homes.js';
 export { Homes } from './homes.js';
 import HIDDEN from './hidden-names.json' with { type: 'json' };
 
-const TOP = 10, KEEP = 5, NAMES = 12, MAX = 600000, PER_MINUTE = 90;
+const TOP = 10, KEEP = 5, NAMES = 12, MAX = 600000, PER_MINUTE = 90, LIVE_PER_MINUTE = 450;
 const hidden = new Set(HIDDEN.map(n => keyOf(cleanName(n))));
+const fin = (v, m = 1e5) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= m ? Math.round(v * 100) / 100 : 0;
+function cleanAt(p) {
+  if (!p || typeof p !== 'object') return null;
+  const n = cleanName(p.nm), o = { nm: okName(n) ? n : '', x: fin(p.x, 3e4), y: fin(p.y, 3e4), z: fin(p.z, 9e3), a: fin(p.a, 7), m: p.m | 0, ty: p.ty | 0, l: p.l | 0, c: fin(p.c, 9e4), n: p.n | 0, tot: fin(p.tot, 4e5), r: typeof p.r === 'string' && /^[0-9a-z]{2,16}$/.test(p.r) ? p.r : null };
+  if (p.go && typeof p.go.id === 'string' && /^[0-9a-z]{2,16}$/.test(p.go.id)) o.go = { id: p.go.id, t: fin(p.go.t, 9e15) || Date.now() };
+  return o;
+}
 
 export default {
   async fetch(req, env) {
@@ -36,24 +43,33 @@ export class City extends DurableObject {
 
   async fetch() {
     const { 0: mine, 1: theirs } = new WebSocketPair();
-    this.ctx.acceptWebSocket(theirs); theirs.serializeAttachment({ id: '', w: 0, c: 0 });
+    const pid = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('');
+    this.ctx.acceptWebSocket(theirs); theirs.serializeAttachment({ id: '', pid, w: 0, c: 0, pw: 0, pc: 0, p: null });
     return new Response(null, { status: 101, webSocket: mine });
   }
 
   async webSocketMessage(ws, raw) {
-    const a = ws.deserializeAttachment(), now = Date.now();
-    if (now - a.w > 60000) { a.w = now; a.c = 0; }
-    a.c++; ws.serializeAttachment(a);
-    if (a.c > PER_MINUTE || typeof raw !== 'string' || raw.length > MAX) return ws.close(1008, 'too much');
+    if (typeof raw !== 'string' || raw.length > MAX) return ws.close(1008, 'too much');
+    const a = ws.deserializeAttachment(), now = Date.now(), live = raw.length < 500 && raw.startsWith('{"at":');
+    if (live) { if (now - (a.pw || 0) > 60000) { a.pw = now; a.pc = 0; } a.pc = (a.pc || 0) + 1; ws.serializeAttachment(a); if (a.pc > LIVE_PER_MINUTE) return ws.close(1008, 'too much'); }
+    else { if (now - a.w > 60000) { a.w = now; a.c = 0; } a.c++; ws.serializeAttachment(a); if (a.c > PER_MINUTE) return ws.close(1008, 'too much'); }
     let q; try { q = JSON.parse(raw); } catch { return ws.close(1007, 'not JSON'); }
     if (!q || typeof q !== 'object') return;
     if (typeof q.hi === 'string') {
       if (!/^[0-9a-f]{32}$/.test(q.hi)) return ws.close(1008, 'bad key');
       const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(q.hi)));
-      a.id = [...h.slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join(''); ws.serializeAttachment(a);
-      return this.tell(ws, { id: a.id, board: this.board(a.id) });
+      a.id = [...h.slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('');
+      if (!a.pid) a.pid = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('');
+      ws.serializeAttachment(a);
+      return this.tell(ws, { id: a.id, peer: a.pid, board: this.board(a.id), peers: this.peers(a.pid) });
     }
     if (!a.id) return;
+    if ('at' in q) {
+      if (q.at === null) { if (a.p) { a.p = null; ws.serializeAttachment(a); this.relay(ws, { left: a.pid }); } return; }
+      const p = cleanAt(q.at); if (!p) return;
+      const joined = !a.p; a.p = p; ws.serializeAttachment(a);
+      return this.relay(ws, { peer: { peer: a.pid, by: a.id, presence: p }, joined });
+    }
     if (q.ghost) {
       const r = this.rows('SELECT t,p FROM leg WHERE id=? AND i=? AND p IS NOT NULL ORDER BY t LIMIT 1', String(q.ghost.id), q.ghost.i | 0)[0];
       return this.tell(ws, { ghost: q.ghost.q, t: r?.t ?? 0, p: r ? JSON.parse(r.p) : null });
@@ -64,9 +80,16 @@ export class City extends DurableObject {
       if (changed) this.everyone();
     }
   }
-  webSocketClose(ws) { try { ws.close(); } catch {} }
-  webSocketError() {}
+  leave(ws) { const a = ws.deserializeAttachment?.(); if (a?.p && a?.pid) { a.p = null; try { ws.serializeAttachment(a); } catch {} this.relay(ws, { left: a.pid }); } }
+  webSocketClose(ws) { this.leave(ws); try { ws.close(); } catch {} }
+  webSocketError(ws) { this.leave(ws); }
   tell(ws, m) { try { ws.send(JSON.stringify(m)); } catch {} }
+  relay(from, m) { for (const ws of this.ctx.getWebSockets()) if (ws !== from && ws.deserializeAttachment?.()?.id) this.tell(ws, m); }
+  peers(skip) {
+    const out = [];
+    for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment?.(); if (a?.id && a?.p && a.pid !== skip) out.push({ peer: a.pid, by: a.id, presence: a.p }); }
+    return out;
+  }
   everyone() {
     const top = this.top();
     for (const ws of this.ctx.getWebSockets()) { const id = ws.deserializeAttachment()?.id; if (id) this.tell(ws, { board: this.board(id, top) }); }
@@ -91,7 +114,7 @@ export class City extends DurableObject {
         const q = this.rows('SELECT count(*) c, sum(t) s FROM leg WHERE id=? AND k=? AND i<?', id, k, N)[0];
         if (q.c === N && s.tot >= q.s - 0.6) { tot = Math.round(s.tot * 10) / 10; ch = true; } else no.push('total');
       }
-      if (s.kr > kr) { if (okPay(s.kr)) { kr = s.kr; ch = true; } else no.push('shift'); }
+      if (s.kr > kr) { if (okPay(s.kr, s.clog)) { kr = s.kr; ch = true; } else no.push('shift'); }
       if (ch) this.sql.exec('INSERT INTO player VALUES(?,?,?,?,?,?) ON CONFLICT(id,k) DO UPDATE SET tot=excluded.tot,kr=excluded.kr,at=excluded.at', id, k, n, tot, kr, now);
       return ch;
     });
