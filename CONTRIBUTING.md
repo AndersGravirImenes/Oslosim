@@ -40,7 +40,7 @@ In `data/transit.json`, `pv` has top speed (m/s), acceleration, seconds at a sto
 |---|---|
 | `m`, `r`, `to` | Kind, number and last stop |
 | `p` | The route: a start, then steps east and north, in tenths of a metre |
-| `z` | Height over the ground at each point, in tenths of a metre |
+| `z` | Height over the ground at each point, in tenths of a metre. Below 0 where a track goes under a street and the ground in the model rises over it |
 | `u` | `1` for each point in a tunnel, `0` in the open, or just 0 if there are none |
 | `st` | Stops: metres from the start, and name |
 | `ph` | When the first departure leaves, in seconds |

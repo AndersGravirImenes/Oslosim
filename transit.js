@@ -9,7 +9,7 @@ class Transit{
       if(q.m==='b')({x,y,c,q}=this.kerb({x,y,c,q}));
       const[v,a,dw,H]=q.m==='r'?[q.v[0],.8,q.d[0],q.H]:d.pv[q.m],A=[0],hd=q.d||q.st.map(()=>dw);let t=0;if(q.m==='r')for(let k=1;k<q.st.length;k++){const D=q.st[k][0]-q.st[k-1][0],w=q.v[k-1],n=(q.st[k-1][1]?1:0)+(q.st[k][1]?1:0);t+=hd[k-1]+D/w+n*w/(2*a);A.push(t)}else for(let k=1;k<q.st.length;k++){const D=Math.max(0,q.st[k][0]-q.st[k-1][0]);t+=dw+(D>v*v/a?D/v+v/a:2*Math.sqrt(D/a));A.push(t)}
       const l={i,m:q.m,r:q.r,to:q.to,x,y,c,z:q.z,u:q.u,v,a,dw,H,ph:q.ph,A,st:q.st.map(([s,n,qx,qy])=>({s,n,q:qx!==undefined?[qx,qy]:null})),M:q.m==='r'?{...MODE.r,cars:q.n,paint:q.c}:MODE[q.m],hd,sv:q.v,end:q.st.length-1-(q.st[q.st.length-1][1]?0:1)};
-      l.at=s=>this.pt(l,s);for(const s of l.st){const p=this.pt(l,s.s);s.x=p.x;s.y=p.y;s.dx=Math.cos(p.a);s.dy=Math.sin(p.a)}
+      l.deep=this.deep(l);l.at=s=>this.pt(l,s);for(const s of l.st){const p=this.pt(l,s.s);s.x=p.x;s.y=p.y;s.dx=Math.cos(p.a);s.dy=Math.sin(p.a)}
       return l});
     // metro stations are reached through their street entrances
     for(const l of this.L)if(l.m==='T')for(const s of l.st){s.e=this.ent.filter(e=>Math.hypot(e[0]-s.x,e[1]-s.y)<230);if(!s.e.length)s.e=[[s.x,s.y]]}
@@ -24,7 +24,10 @@ class Transit{
       let o=NaN;if(b){const w=b.e.w;o=b.r+(b.e.f&1?b.e.l>1?w/2-w/b.e.l/2:0:Math.max(w/4,Math.min(1.5,w/2-1.35)));o=clamp(o,-4,4)}P.push([px,py,dx,dy,u,z]);of.push(o)}
     const nx=new Float32Array(N+1),ny=new Float32Array(N+1),nc=new Float32Array(N+1);for(let i=0;i<=N;i++){let a=0,w=0;for(let k=-4;k<=4;k++){const v=of[i+k];if(v===v&&v!==undefined){const g=5-Math.abs(k);a+=v*g;w+=g}}a=w?a/w:0;const p=P[i];nx[i]=p[0]+p[3]*a;ny[i]=p[1]-p[2]*a;if(i)nc[i]=nc[i-1]+Math.hypot(nx[i]-nx[i-1],ny[i]-ny[i-1])}
     return{x:nx,y:ny,c:nc,q:{...q,z:q.z?P.map(p=>p[5]):0,u:q.u?P.map(p=>p[4]).join(''):0,st:q.st.map(([s,m])=>{const f=clamp(s/L,0,1)*N,i=Math.min(N-1,f|0);return[nc[i]+(nc[i+1]-nc[i])*(f-i),m]})}}}
-  pt(l,s){const c=l.c,n=c.length;let a=0,b=n-1;while(b-a>1){const m=(a+b)>>1;c[m]<=s?a=m:b=m}const D=c[b]-c[a]||1,t=(s-c[a])/D,dx=(l.x[b]-l.x[a])/D,dy=(l.y[b]-l.y[a])/D;return{x:l.x[a]+dx*D*t,y:l.y[a]+dy*D*t,z:l.z&&(l.z[a]||l.z[b])?rz(l.z[a]/10,l.x[a],l.y[a],l.z[b]/10,l.x[b],l.y[b],clamp(t,0,1)):0,a:Math.atan2(dy,dx),u:l.u?l.u[t<.5?a:b]==='1':false}}
+  // the long tunnels, where whoever is on board sees the tunnel and not the city. A short passage under a street does not count
+  deep(l){const o=[];if(l.u)for(let i=0;i<l.c.length;i++)if(l.u[i]==='1'){const e=o[o.length-1];if(e&&l.c[i]-e[1]<45)e[1]=l.c[i];else o.push([l.c[i],l.c[i]])}return o.filter(e=>e[1]-e[0]>200)}
+  // a height below 0 is a track that goes under a street, where the ground in the model rises over it
+  pt(l,s){const c=l.c,n=c.length;let a=0,b=n-1;while(b-a>1){const m=(a+b)>>1;c[m]<=s?a=m:b=m}const D=c[b]-c[a]||1,t=(s-c[a])/D,dx=(l.x[b]-l.x[a])/D,dy=(l.y[b]-l.y[a])/D;return{x:l.x[a]+dx*D*t,y:l.y[a]+dy*D*t,z:l.z&&(l.z[a]<0||l.z[b]<0)?(l.z[a]*(1-t)+l.z[b]*t)/10:l.z&&(l.z[a]||l.z[b])?rz(l.z[a]/10,l.x[a],l.y[a],l.z[b]/10,l.x[b],l.y[b],clamp(t,0,1)):0,a:Math.atan2(dy,dx),u:l.u?l.u[t<.5?a:b]==='1':false}}
   // where a departure is along its line at time t, or null when it is not running
   where(l,k,t=this.t){
     const q=t-l.ph-k*l.H,A=l.A,n=A.length;if(q<0||q>A[n-1]+l.hd[n-1])return null;let i=0,j=n-1;while(j-i>1){const m=(i+j)>>1;A[m]<=q?i=m:j=m}if(q>=A[j])i=j;
@@ -34,7 +37,7 @@ class Transit{
     if(D>l.v*l.v/l.a){const ta=l.v/l.a;if(u<ta){s=.5*l.a*u*u;v=l.a*u}else if(r<ta){s=D-.5*l.a*r*r;v=l.a*r}else{s=.5*l.a*ta*ta+l.v*(u-ta);v=l.v}}
     else if(u<T/2){s=.5*l.a*u*u;v=l.a*u}else{s=D-.5*l.a*r*r;v=l.a*r}
     return{i,s:s0+s,v,stop:false}}
-  mods(l,w,e=0){const M=l.M,o=[];for(let m=0;m<M.cars;m++){const s=w.s-m*M.gap+M.off,h=CAR[M.ty].b/2,p=this.pt(l,s+h),q=this.pt(l,s-h);o.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,a:Math.atan2(p.y-q.y,p.x-q.x),tun:p.u&&q.u,ty:M.ty});if(e){const g=o[m];g.x+=Math.sin(g.a)*e;g.y-=Math.cos(g.a)*e}}return o}
+  mods(l,w,e=0){const M=l.M,o=[];for(let m=0;m<M.cars;m++){const s=w.s-m*M.gap+M.off,h=CAR[M.ty].b/2,p=this.pt(l,s+h),q=this.pt(l,s-h);o.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,dip:p.z<0||q.z<0?Math.atan((p.z-q.z)/h/2):0,a:Math.atan2(p.y-q.y,p.x-q.x),tun:UNDER(l.m)?p.u||q.u:p.u&&q.u,ty:M.ty});if(e){const g=o[m];g.x+=Math.sin(g.a)*e;g.y-=Math.cos(g.a)*e}}return o}
   // the strip of road a vehicle fills now and needs in order to stop
   sweep(l,w){const o=[],L=l.M.gap*l.M.cars+1;for(let s=w.s-L;s<=w.s+3+w.v*w.v/4;s+=1.3)o.push(this.pt(l,Math.max(0,s)));return o}
   key(l,k){return l.i*100000+k+50000}
@@ -81,11 +84,11 @@ class Transit{
     if(!pl.ride)return null;const r=pl.ride,l=r.l,w=this.now(l,r.k);if(!w){r.off=l.end}
     const at=w||{i:l.st.length-1,s:l.st[l.st.length-1].s,stop:true,v:0};r.w=at;
     if(at.stop&&at.i>r.from&&(at.i===r.off||at.i>=l.end||!w)){
-      const s=l.st[at.i];pl.ride=null;pl.a=Math.atan2(s.dy,s.dx);pl.roll=pl.pitch=0;
+      const s=l.st[at.i];pl.ride=null;pl.sub='';pl.a=Math.atan2(s.dy,s.dx);pl.roll=pl.pitch=0;
       if(UNDER(l.m)){let e=s.e[0],b=1e18;for(const q of s.e){const g=goal||[s.x,s.y],d=Math.hypot(q[0]-g[0],q[1]-g[1]);if(d<b){b=d;e=q}}pl.x=e[0];pl.y=e[1];const up=l.m==='T'||this.pt(l,s.s).u;pl.busy=up?9:5;pl.why=(up?'Up the stairs at ':'Out of the station at ')+s.n}
       else if(l.m==='f'&&s.q){pl.x=s.q[0];pl.y=s.q[1]}
       else{pl.x=s.x+s.dy*3.4;pl.y=s.y-s.dx*3.4}
       pl.z=this.pt(l,s.s).z*(UNDER(l.m)?0:1);pl.vx=pl.vy=0;pl.car=null;pl.on=null;pl.tun=false;return'off'}
-    const me=this.N.get(this.key(l,r.k)),p=this.pt(l,Math.max(0,at.s-(me&&me.off||0)-l.M.gap*l.M.cars*.5));pl.x=p.x;pl.y=p.y;pl.z=p.z;pl.a=p.a;pl.vx=Math.cos(p.a)*at.v;pl.vy=Math.sin(p.a)*at.v;pl.under=p.u;return null}
+    const me=this.N.get(this.key(l,r.k)),p=this.pt(l,Math.max(0,at.s-(me&&me.off||0)-l.M.gap*l.M.cars*.5));{const q=Math.max(0,at.s-(me&&me.off||0)-l.M.gap*l.M.cars*.5);pl.sub=l.deep.some(e=>q>=e[0]&&q<=e[1])?l.m:''}pl.x=p.x;pl.y=p.y;pl.z=p.z;pl.a=p.a;pl.vx=Math.cos(p.a)*at.v;pl.vy=Math.sin(p.a)*at.v;pl.under=p.u;return null}
   next(r){const w=r.w||{i:r.from,stop:true};return Math.min(r.l.end,Math.max(r.from+1,w.i+1))}
 }

@@ -40,7 +40,7 @@ function tick(dt,O){
   const v=Math.hypot(pl.vx,pl.vy),air=!!st.air,ride=pl.ride;
   // wind and rushing air
   const wg=air?Math.min(.16,.02+v*.0045):Math.min(.10,Math.max(0,v-3)*.0032);
-  wind.gain.setTargetAtTime(pl.tun?wg*.45:wg,t,.08);windF.frequency.setTargetAtTime(air?340+v*18:280+v*24,t,.1);
+  wind.gain.setTargetAtTime(pl.tun||pl.sub?wg*.45:wg,t,.08);windF.frequency.setTargetAtTime(air?340+v*18:280+v*24,t,.1);
   // engine, electric motor or hull hum
   let hg=0,hf=55,lp=180,ht='sawtooth';
   if(ride){const m=ride.l.m;hg=m==='f'?.045:.035+Math.min(.04,v*.002);hf=m==='f'?44+v*2.2:m==='T'?65+v*5:58+v*4;lp=m==='f'?140:260;ht=m==='f'?'sawtooth':'triangle'}
