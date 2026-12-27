@@ -62,7 +62,7 @@ Live races still only work in the Claude version (`Net` in `race.js`).
 | `build.js` | The house builder: picking a house, estimating the lot, the panel |
 | `common.js`, `earcut.js` | Data decoder, polygon triangulation |
 | `data/cycle.json` | Bike lanes: side, width and colour for each street, made from OpenStreetMap by `tools/city/cycle.py` |
-| `data/homes.json` | Houses measured in photos, as lists of simple parts. Made with `tools/city/homegen.py` (a private house), `unigen.py` (Universitetsplassen), `ntgen.py` (National Theatre) and `stgen.py` (Stortinget), run in that order. `stground.py` shapes the terrace in front of Stortinget in `data/h2_2.webp`. No photos are stored |
+| `data/homes.json` | Houses measured in photos, as lists of simple parts. Made with `tools/city/homegen.py` (a private house), `unigen.py` (Universitetsplassen), `ntgen.py` (National Theatre), `stgen.py` (Stortinget), `dkgen.py` (Deichman Bjørvika) and `opgen.py` (the Opera House), run in that order. `stground.py` shapes the terrace in front of Stortinget in `data/h2_2.webp`, and `opground.py` the walkable roof of the Opera House in `data/h2_2.webp` and `data/s2_2.webp`. No photos are stored |
 | `fonts/` | The Overpass typeface |
 | `data/` | The city, in tiles of 1 x 1 km, plus streets, transit and addresses |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
