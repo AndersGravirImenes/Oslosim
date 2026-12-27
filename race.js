@@ -9,15 +9,15 @@ let mem={best:[],tot:0,run:null,wp:{}};try{mem={...mem,...JSON.parse(localStorag
 // players by the name they type: each name has its own best times on this device. The one playing now sits directly in mem
 const nameOf=v=>typeof v==='string'?[...v.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,' ').replace(/\s+/g,' ').trim()].slice(0,20).join('').trim():'',okName=n=>/[\p{L}\p{N}]/u.test(n),keyOf=n=>'p_'+n.toLowerCase();
 if(!mem.P||typeof mem.P!=='object')mem.P={};mem.me=nameOf(mem.me);if(!okName(mem.me))mem.me='';
-const mine=()=>({n:mem.me,best:mem.best,tot:mem.tot,run:mem.run,courier:mem.courier,fly:mem.fly,amb:mem.amb,fire:mem.fire,taxi:mem.taxi,hunt:mem.hunt});
+const mine=()=>({n:mem.me,best:mem.best,tot:mem.tot,run:mem.run,courier:mem.courier,fly:mem.fly,amb:mem.amb,fire:mem.fire,taxi:mem.taxi,hunt:mem.hunt,huntR:mem.huntR,boat:mem.boat});
 const keep=()=>{if(mem.me)mem.P[keyOf(mem.me)]=mine();try{localStorage.setItem('oslo-race-3',JSON.stringify(mem))}catch(e){}};
 const ghostKey=(i,k=keyOf(mem.me))=>'oslo-ghost3-'+i+(k===mem.first?'':'-'+k);
 function setName(v){
   const n=nameOf(v);if(!okName(n))return false;const k=keyOf(n);
-  if(mem.me){keep();const o=keyOf(mem.me),q=mem.P[o];if(o!==k&&!q.best.some(Boolean)&&!q.tot&&!q.run&&!q.courier?.best&&!q.amb?.best&&!q.fire?.best&&!q.taxi?.best&&!q.hunt?.length&&!q.fly?.some(Boolean)&&o!==mem.first)delete mem.P[o]}
+  if(mem.me){keep();const o=keyOf(mem.me),q=mem.P[o];if(o!==k&&!q.best.some(Boolean)&&!q.tot&&!q.run&&!q.courier?.best&&!q.amb?.best&&!q.fire?.best&&!q.taxi?.best&&!q.boat?.best&&!q.hunt?.length&&!q.fly?.some(Boolean)&&o!==mem.first)delete mem.P[o]}
   // times from before there were names go to the first name typed here
   else if(!mem.first){mem.first=k;if(!mem.P[k])mem.P[k]=mine()}
-  const q=mem.P[k]||{};mem.me=okName(nameOf(q.n))?nameOf(q.n):n;mem.best=Array.isArray(q.best)?q.best:[];mem.tot=q.tot||0;mem.run=q.run||null;mem.courier=q.courier;mem.amb=q.amb;mem.fire=q.fire;mem.taxi=q.taxi;mem.hunt=Array.isArray(q.hunt)?q.hunt:[];mem.fly=Array.isArray(q.fly)?q.fly:undefined;keep();Net.pull();menu();return true}
+  const q=mem.P[k]||{};mem.me=okName(nameOf(q.n))?nameOf(q.n):n;mem.best=Array.isArray(q.best)?q.best:[];mem.tot=q.tot||0;mem.run=q.run||null;mem.courier=q.courier;mem.amb=q.amb;mem.fire=q.fire;mem.taxi=q.taxi;mem.boat=q.boat;mem.hunt=Array.isArray(q.hunt)?q.hunt:[];mem.huntR=q.huntR||{};mem.fly=Array.isArray(q.fly)?q.fly:undefined;keep();Net.pull();menu();return true}
 const mode=()=>pl.ride?4:pl.tun?5:!pl.car?0:pl.car.ty===8?1:pl.car.ty===9?2:3;
 const away=()=>{const g=LEG[S.leg].e;return Math.hypot(g[0]-pl.x,g[1]-pl.y)};
 hooks.racing=()=>/^(run|count|brief|done|hurt|cbrief|ccount|courier|cdone|fmenu|fbrief|fcount|fly|fdown|fsink|fdone|abrief|acount|amb|adone|kbrief|kcount|fire|kdone|tbrief|tcount|taxi|tdone)$/.test(S.mode);
@@ -88,7 +88,7 @@ function useName(){if(!setName(who.value)){$('nameMsg').textContent=who.value.tr
 const named=()=>!asking&&!!mem.me||useName();
 $('nameForm').onsubmit=e=>{e.preventDefault();useName()};who.oninput=()=>{$('nameMsg').textContent='';$('nameForm').classList.remove('bad')};
 $('nameEdit').onclick=()=>{asking=true;who.value='';paintName();who.focus()};$('nameNo').onclick=()=>{asking=false;$('nameMsg').textContent='';$('nameForm').classList.remove('bad');paintName()};
-for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bAmb,#bFire,#bTaxi,#bHunt,#bResume,#bLive,#bPresence,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
+for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bAmb,#bFire,#bTaxi,#bHunt,#bBoatRace,#bResume,#bLive,#bPresence,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
 paintName();
 // the start menu has three pages: the main choices, the games, and co-create
 function page(p){const s=$('start');s.classList.toggle('gp',p==='gp');s.classList.toggle('cp',p==='cp');s.scrollTop=0}
@@ -105,7 +105,7 @@ $('bHome').onclick=()=>{$('go').click();if(st.playing)Homes.open()};
 if($('bHome2'))$('bHome2').onclick=$('bHome').onclick;
 if($('bTour2'))$('bTour2').onclick=()=>Homes.tour();
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
-hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;menu()};
+hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;menu()};
 hooks.free=()=>{S.mode='free';S.live=null;self.OSLO_NET?.raceOver?.();S.wp=[];S.wi=0;S.gps=null;gpsRt=null;gpsArm=false;st.hold=false;card(null);document.body.classList.remove('race')};
 $('bLive').onclick=()=>{const id=Math.random().toString(36).slice(2,10);Net.seen.add(id);Net.room.presence({nm:mem.me,go:{id,t:Date.now()}}).catch(()=>{});Net.online();setTimeout(()=>Net.room?.presence({go:null}).catch(()=>{}),66000);joinLive(id,LOBBY)};
 function joinLive(id,left){self.OSLO_NET?.setLive?.(true,true);Net.online();S.full=true;S.times=[];S.via=[];S.live=id;$('invite').style.display='none';brief(0,left)}
@@ -240,7 +240,7 @@ function updateGps(real){
 S.t=0;
 hooks.tick=(dt,real)=>{
   S.t+=real;pl.noSwim=hooks.racing();if(auto>0){auto-=real;const f=autoFn;f?.(auto)}
-  Co.tick(dt,real);Fl.tick(real);Am.tick(dt,real);Fi.tick(dt,real);Hu.tick(dt,real);Tx.tick(dt,real);He.tick(real);Homes.playTick?.(dt,pl);updateGps(real);
+  Co.tick(dt,real);Fl.tick(real);Am.tick(dt,real);Fi.tick(dt,real);Hu.tick(dt,real);Tx.tick(dt,real);Fn.raceTick(dt,S,mem,keep,card,toMenu);He.tick(real);Homes.playTick?.(dt,pl);updateGps(real);
   if(S.mode==='count'){S.cd-=real;const n=Math.ceil(S.cd-.2);$('count').textContent=n>0?n:'Go';$('count').style.opacity=1;if(S.cd<=.2){S.mode='run';st.hold=false;setTimeout(()=>$('count').style.opacity=0,500)}}
   if(S.mode==='run'){
     S.clock+=dt;const m=mode();S.used.add(m===5?3:m);
@@ -290,7 +290,7 @@ function chase(){const v=S.riv.find(r=>r.rec)||S.riv.find(r=>r.n==='Your best'),
 // ---------- text on screen
 hooks.hud=()=>{
   const run=S.mode==='run'||S.mode==='count';$('rh').style.display=run?'':'none';$('rank').style.display=run?'':'none';
-  Co.hud();Fl.hud();Am.hud();Fi.hud();Hu.hud();Tx.hud();He.hud();document.body.classList.toggle('ride',st.playing&&!!(pl.ride||pl.wait));
+  Co.hud();Fl.hud();Am.hud();Fi.hud();Hu.hud();Tx.hud();Fn.raceHud();He.hud();document.body.classList.toggle('ride',st.playing&&!!(pl.ride||pl.wait));
   if(run){const g=LEG[S.leg],b=mem.best[S.leg]?.t;$('rhLeg').textContent=(S.full?'Leg '+(S.leg+1)+' of 10':'Leg '+(S.leg+1))+' to '+g.b;$('rhT').textContent=fmt(S.clock+S.pen)==='–'?'0:00.0':fmt(S.clock+S.pen);$('rhS').textContent=[S.full?'total '+fmt(sum(S.times)+S.lost+S.clock+S.pen):'',b?'best '+fmt(b):'',S.pen?'fines +'+S.pen+' s':'',S.tries?'try '+(S.tries+1):'',chase()].filter(Boolean).join(' · ');
     const L=[{n:mem.me||'You',c:'#fff',d:away(),me:1},...S.riv.map(r=>S.clock>=r.t?{n:r.n,c:r.c,d:-1e6+r.t,t:r.t}:{n:r.n,c:r.c,d:r.x===undefined?1e9:Math.hypot(g.e[0]-r.x,g.e[1]-r.y)})];
     if(S.live)for(const p of Net.peers)if(p.presence?.r===S.live)L.push({n:Net.peer(p),c:'#fff',live:1,d:(+p.presence.n||0)>S.times.length?-2e6:p.presence.l===S.leg+1&&Number.isFinite(p.presence.x)?Math.hypot(g.e[0]-p.presence.x,g.e[1]-p.presence.y):1e8,tx:'total '+fmt(+p.presence.tot||0,0)});
@@ -305,7 +305,7 @@ hooks.mini=(c,X,Y)=>{
   if(on&&S.wp[S.wi]){c.strokeStyle='#ff2f92';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(X(pl.x),Y(pl.y));for(let i=S.wi;i<S.wp.length;i++)c.lineTo(X(S.wp[i][0]),Y(S.wp[i][1]));c.stroke();c.setLineDash([])}
   const dot=(L,f,r)=>{c.fillStyle=f;for(const b of L)if(Math.abs(b[0]-cam.x)<280&&Math.abs(b[1]-cam.y)<280){c.beginPath();c.arc(X(b[0]),Y(b[1]),r,0,7);c.fill()}};if(!Fl.active()&&!Am.active()&&!Fi.active()){dot(bus.kicks,'#12a35a',3.5);dot(bus.bikes,'#1c62b5',6)}
   for(const s of Fl.active()||Am.active()||Fi.active()?[]:bus.signs(cam.x,cam.y,280)){c.fillStyle=MODE[s.m].c;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),Y(s.y),UNDER(s.m)?8:5,0,7);c.fill();c.stroke()}
-  if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y);if(Fi.active())Fi.mini(c,X,Y);if(Hu.active())Hu.mini(c,X,Y);if(Tx.active())Tx.mini(c,X,Y)};
+  if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y);if(Fi.active())Fi.mini(c,X,Y);if(Hu.active())Hu.mini(c,X,Y);if(Tx.active())Tx.mini(c,X,Y);Fn.raceMini(c,X,Y)};
 function pin(c,x,y,n,r,old){c.save();c.fillStyle=old?'#8b8f98':'#ff2f92';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='900 '+Math.round(r*1.25)+'px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(n,0,1);c.restore()}
 hooks.mapOpen=(h,M)=>{He.mark();
   const R=hooks.racing(),U=$('bUndo'),C=$('bClear'),G=$('bGps');gpsArm=false;
@@ -326,7 +326,7 @@ hooks.map=(c,X,Y,s,used)=>{
   const dots=(L,f,r)=>{c.fillStyle=f;c.strokeStyle='#fff';c.lineWidth=1.2;for(const b of L){const x=X(b[0]),y=Y(b[1]);if(x<0||y<0||x>innerWidth||y>innerHeight)continue;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(r>3)c.stroke()}};
   if(!Fl.active()&&!Am.active()&&!Fi.active()&&s>.3)dots(bus.kicks,'#12a35a',Math.min(5,1.5+s*3));if(!Fl.active()&&!Am.active()&&!Fi.active()&&s>.14)dots(bus.bikes,'#1c62b5',Math.min(7,3+s*5));
   if(s>.11&&!own){const seen=new Set();for(const l of bus.L)if(UNDER(l.m)||l.m==='f'||s>.32&&l.m==='t'||s>.6)for(const q of l.st){const k=l.m+q.n;if(!q.n||seen.has(k))continue;seen.add(k);const p=q.q||[q.x,q.y],x=X(p[0]),y=Y(p[1]);c.fillStyle='#fff';c.strokeStyle=l.M.c;c.lineWidth=2.5;c.beginPath();c.arc(x,y,UNDER(l.m)||l.m==='f'?5:3.5,0,7);c.fill();c.stroke();if(s>.16)lab(q.n,x,y,l.M.c,'#fff')}}
-  if(S.mode==='free')He.dots(c,X,Y,true);if(Hu.active())Hu.map(c,X,Y);const tr=s=>self.OSLO_LANG?.t(s)||s,hp=!own&&!hooks.racing()?Homes.pins?.()||[]:[];
+  if(S.mode==='free')He.dots(c,X,Y,true);if(Hu.active())Hu.map(c,X,Y);Fn.raceMap(c,X,Y);const tr=s=>self.OSLO_LANG?.t(s)||s,hp=!own&&!hooks.racing()?Homes.pins?.()||[]:[];
   for(const p of hp){const x=X(p.x),y=Y(p.y);if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30)continue;c.fillStyle=p.own?'#ffd23c':'#ff7a59';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x+7.5,y-1.5);c.lineTo(x+5.5,y-1.5);c.lineTo(x+5.5,y+6.5);c.lineTo(x-5.5,y+6.5);c.lineTo(x-5.5,y-1.5);c.lineTo(x-7.5,y-1.5);c.closePath();c.fill();c.stroke();if(s>.2||p.own)lab(tr(p.n),x,y,p.own?'#ffd23c':'#a83b20',p.own?'#16181c':'#fff')}
   if(hooks.racing()){const g=LEG[S.leg];
     if(S.wp.length){c.strokeStyle='#ff2f92';c.lineWidth=3.5;c.setLineDash([12,8]);c.beginPath();S.wp.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();c.setLineDash([])}
@@ -338,5 +338,6 @@ hooks.map=(c,X,Y,s,used)=>{
 const Co=Courier({O,S,el,card,fmt,km,cap,Net,mem,keep,tag,panel,enter,toMenu,pin});
 Fl=Flight({O,S,el,card,fmt,km,Net,mem,keep,keyOf,tag,panel,enter,toMenu,pin,pos});
 const Am=Ambulance({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Fi=Fire({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Hu=Hunt({O,S,el,card,km,mem,keep,tag,panel,enter,toMenu}),Tx=Taxi({O,S,el,card,fmt,km,mem,keep,tag,panel,enter,toMenu}),Fn=Fun(O),He=Heli({O,S,panel,Fl});hooks.air=dt=>He.air(dt)||Fl.air(dt);hooks.flying=()=>He.on||Fl.flying();
+if($('bBoatRace'))$('bBoatRace').onclick=e=>{e.currentTarget.blur();Fn.startRace(S,mem,keep,enter,panel)};
 menu();Net.init();Net.online();self.OSLO_RACE={Fl,Co,Am,Fi,Hu,Tx,Fn,He,S,Net,mem,setName,brief,count,finish,restart,toMenu,openStops,pos,LEG};
 }

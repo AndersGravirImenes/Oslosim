@@ -118,7 +118,78 @@ function frame(add,see,t){
   if(world.snow>=.35&&see(RINK.x,RINK.y)){
     for(let i=0;i<16;i++){
       const a=i/16*Math.PI*2,px=RINK.x+Math.cos(a)*RINK.rx*Math.cos(RINK.a)-Math.sin(a)*RINK.ry*Math.sin(RINK.a),py=RINK.y+Math.cos(a)*RINK.rx*Math.sin(RINK.a)+Math.sin(a)*RINK.ry*Math.cos(RINK.a);
-      add(12,px,py,.12,0,[.62,.86,.99],0,0,0,0,0)}}}
+      add(12,px,py,.12,0,[.62,.86,.99],0,0,0,0,0)}}
+  // Fjordløp glowing buoy gates
+  if(race.on)for(let i=race.i;i<BUOYS.length;i++){
+    const b=BUOYS[i],cur=i===race.i;if(!see(b.x,b.y))continue;
+    add(12,b.x,b.y,Math.sin(t*3+i)*.25+.9,t*1.8,cur?[.1,.92,.95]:[.95,.72,.15],0,0,0,0,0);
+    if(cur)add(11,b.x,b.y,0,0,[.1,.92,.95],0)}}
 
-function stop(){boat=null;sled=null}
-return{BOATS,SLEDS,RINK,inRink,on,word,hint,use,step,frame,stop,get boat(){return boat},get sled(){return sled}}}
+// ---------- Fjordløp: 6-buoy checkpoint race in Oslofjorden
+const BUOYS=[
+  {n:'Aker Brygge',x:-1195,y:-5,r:36},
+  {n:'Tjuvholmen',x:-1635,y:-490,r:44},
+  {n:'Bygdøynes',x:-2690,y:-760,r:54},
+  {n:'Hovedøya',x:-1040,y:-1470,r:60},
+  {n:'Sørenga',x:180,y:-810,r:50},
+  {n:'Operaen',x:90,y:-390,r:46}];
+const race={on:false,i:0,t:0};
+const fmtR=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+function startRace(S,mem,keep,enter,panel){
+  if(!st.ready)return;
+  const b=BOATS[0];boat=b;b.x=-1212;b.y=24;b.a=-1.55;b.vx=b.vy=b.om=0;
+  pl.reset();pl.x=b.x;pl.y=b.y;pl.a=b.a;pl.z=.18;pl.jump=true;
+  race.on=true;race.i=0;race.t=0;
+  if(S){S.mode='boat';S.wp=[];S.wi=0}
+  enter?.();document.body.classList.remove('race');panel?.(null);st.hold=false;
+  self.Sound?.horn?.();say(tr('Fjord race! Hit all 6 buoys as fast as you can'),3600)}
+function raceTick(dt,S,mem,keep,card,toMenu){
+  if(!race.on)return;
+  race.t+=dt;const b=BUOYS[race.i];if(!b)return;
+  if(Math.hypot(b.x-pl.x,b.y-pl.y)<b.r){
+    race.i++;
+    if(race.i>=BUOYS.length){
+      race.on=false;const T=Math.round(race.t*10)/10,old=mem?.boat?.best||0,best=!old||T<old;
+      if(mem&&best){mem.boat={best:T};keep?.()}
+      self.Sound?.cheer?.();
+      if(card){st.hold=true;card(c=>{
+        const el=(t,cl,x)=>{const e=document.createElement(t);if(cl)e.className=cl;if(x!==undefined)e.textContent=x;return e};
+        c.append(el('p','over',tr('Fjord race')),el('h2','',fmtR(T)));
+        c.append(el('p','',best?(old?tr('New personal best!')+' ('+fmtR(old-T)+' '+tr('faster')+')':tr('First fjord race finished!')):tr('Best time')+': '+fmtR(old)));
+        const B=el('div','btns'),a=el('button','pri',tr('Race again')),m=el('button','sec',tr('Menu'));
+        a.onclick=()=>{card(null);startRace(S,mem,keep)};m.onclick=()=>{card(null);toMenu?.()};
+        B.append(a,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){a.click();return true}}})}
+      else say(tr('Fjord race finished!')+' '+fmtR(T),4200);
+      return}
+    self.Sound?.magic?.();say('✓ '+b.n+' · '+tr('Next')+': '+BUOYS[race.i].n,2600)}}
+function raceHud(){
+  if(!race.on)return false;const $=i=>document.getElementById(i),b=BUOYS[race.i];
+  $('rh').style.display='';$('rhLeg').textContent=tr('Fjord race')+' · '+(race.i+1)+' / '+BUOYS.length;
+  $('rhT').textContent=fmtR(race.t);
+  $('rhS').textContent=b?tr('Next')+': '+b.n+' · '+Math.round(Math.hypot(b.x-pl.x,b.y-pl.y))+' m':'';
+  return true}
+function raceMini(c,X,Y){
+  if(!race.on)return;
+  c.save();c.strokeStyle='#19d8e6';c.lineWidth=3;c.setLineDash([8,6]);c.beginPath();
+  c.moveTo(X(pl.x),Y(pl.y));for(let i=race.i;i<BUOYS.length;i++)c.lineTo(X(BUOYS[i].x),Y(BUOYS[i].y));
+  c.stroke();c.setLineDash([]);c.restore();
+  for(let i=race.i;i<BUOYS.length;i++){
+    const b=BUOYS[i],x=X(b.x),y=Y(b.y);if(x<-20||y<-20||x>400||y>400)continue;
+    c.save();c.fillStyle=i===race.i?'#19d8e6':'#ffd23c';c.strokeStyle='#16181c';c.lineWidth=2;
+    c.beginPath();c.arc(x,y,i===race.i?11:8,0,7);c.fill();c.stroke();
+    c.fillStyle='#16181c';c.font='900 12px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(i+1,0,1);c.restore()}}
+function raceMap(c,X,Y){
+  if(!race.on)return;
+  c.save();c.strokeStyle='#19d8e6';c.lineWidth=3.5;c.setLineDash([10,7]);c.beginPath();
+  for(let i=race.i;i<BUOYS.length;i++){const b=BUOYS[i];i===race.i?c.moveTo(X(b.x),Y(b.y)):c.lineTo(X(b.x),Y(b.y))}
+  c.stroke();c.setLineDash([]);c.restore();
+  for(let i=race.i;i<BUOYS.length;i++){
+    const b=BUOYS[i],x=X(b.x),y=Y(b.y),t=(i+1)+'  '+b.n;
+    c.fillStyle=i===race.i?'#19d8e6':'#ffd23c';c.strokeStyle='#16181c';c.lineWidth=2;
+    c.beginPath();c.arc(x,y,10,0,7);c.fill();c.stroke();
+    const w=c.measureText(t).width+16;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+14,y-12,w,24,5);c.fill();
+    c.fillStyle='#fff';c.fillText(t,x+22,y+1.5)}}
+
+function stop(){boat=null;sled=null;race.on=false}
+return{BOATS,SLEDS,BUOYS,RINK,inRink,on,word,hint,use,step,frame,stop,race,startRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}
