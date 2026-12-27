@@ -2,17 +2,17 @@
 
 *Norsk lenger ned.*
 
-This copy runs [oslosim.no](https://oslosim.no). The original is [akselfridstrom-dotcom/Oslosim](https://github.com/akselfridstrom-dotcom/Oslosim).
+The game is at [oslosim.no](https://oslosim.no). It is published from `main` in [akselfridstrom-dotcom/Oslosim](https://github.com/akselfridstrom-dotcom/Oslosim), so send pull requests there.
 
 ## Found something wrong?
 
-[Tell us in a form](https://github.com/AndersGravirImenes/Oslosim/issues/new/choose). You need a free GitHub account, but no code. For trams, metro and buses, say which line and which stop.
+[Tell us in a form](https://github.com/akselfridstrom-dotcom/Oslosim/issues/new/choose). You need a free GitHub account, but no code. For trams, metro and buses, say which line and which stop.
 
 Is the real map wrong, such as a missing stop or a street that has moved? Fix it in [OpenStreetMap](https://www.openstreetmap.org). The game's lines come from there, and are brought in again now and then.
 
 ## Want to change it yourself?
 
-New here? Pick one of the [good first issues](https://github.com/AndersGravirImenes/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+New here? Pick one of the [good first issues](https://github.com/akselfridstrom-dotcom/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 1. Fork this repository, and make a branch.
 2. Run it: `python3 -m http.server 8000`, and open http://localhost:8000. There is no build step.
@@ -49,6 +49,6 @@ Everyone in a race meets the same timetable, so changes to speed or departures a
 
 ## Norsk
 
-**Har du funnet en feil?** [Meld fra i skjemaet](https://github.com/AndersGravirImenes/Oslosim/issues/new/choose). Du trenger en gratis GitHub-konto, men ingen kode. Er det kartet som er feil, for eksempel en holdeplass som mangler, kan du rette det i [OpenStreetMap](https://www.openstreetmap.org).
+**Har du funnet en feil?** [Meld fra i skjemaet](https://github.com/akselfridstrom-dotcom/Oslosim/issues/new/choose). Du trenger en gratis GitHub-konto, men ingen kode. Er det kartet som er feil, for eksempel en holdeplass som mangler, kan du rette det i [OpenStreetMap](https://www.openstreetmap.org).
 
-**Vil du endre noe selv?** Se gjerne etter en [liten startoppgave](https://github.com/AndersGravirImenes/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Lag en fork, gjør én endring om gangen, kjør `node tools/tests/transit.js`, prøv i spillet og send en pull request. Du kan skrive på norsk. Alt blir sjekket automatisk og sett på av et menneske før det går ut, og oslosim.no oppdateres av seg selv etterpå. Bruk gjerne en AI, men prøv resultatet selv.
+**Vil du endre noe selv?** Se gjerne etter en [liten startoppgave](https://github.com/akselfridstrom-dotcom/Oslosim/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Lag en fork, gjør én endring om gangen, kjør `node tools/tests/transit.js`, prøv i spillet og send en pull request. Du kan skrive på norsk. Alt blir sjekket automatisk og sett på av et menneske før det går ut, og oslosim.no oppdateres av seg selv etterpå. Bruk gjerne en AI, men prøv resultatet selv.
