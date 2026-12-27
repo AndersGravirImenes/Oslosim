@@ -73,6 +73,9 @@ kbd{font:700 13px Overpass,sans-serif;border:1px solid rgba(255,255,255,.5);bord
 .res{columns:2;margin:12px -10px 4px}.res .who{break-inside:avoid}.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 #ptp{position:fixed;z-index:3;right:max(18px,env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom));width:min(330px,calc(100vw - 28px));background:rgba(12,16,22,.92);border-radius:12px;padding:14px 12px 12px;display:none}
 #ptp{max-height:calc(100vh - 330px);overflow-y:auto}#ptp h3{margin:0 6px 8px;font-size:18px;display:flex;align-items:center;gap:8px}#ptp p{margin:4px 6px 8px}#ptp .dim{font-size:14px;color:#c3ccd6}#ptp .sec{margin:4px 6px 0 6px;min-height:44px}
+#ptp h3 .fold{margin:-6px -4px -6px auto;padding:0 14px;font-size:15px}
+#ptp.slim{align-items:center;gap:8px;padding:7px 8px;max-height:none;background:rgba(12,16,22,.8)}#ptp.slim[style*=block]{display:flex!important}#ptp.slim .sec{flex:none;margin:0;padding:0 11px;min-height:44px;font-size:15px}#ptp .ff.on{background:var(--hot);color:#16181c}
+.pn{flex:1;min-width:0;display:flex;flex-wrap:wrap;column-gap:7px;line-height:1.2}.pn small{flex:0 0 100%;font-size:13px;color:#c3ccd6}.pn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .dep{display:flex;align-items:center;gap:8px;width:100%;padding:6px 6px 4px;border-radius:6px;min-height:40px;text-align:left}.dep:hover,.dep.on{background:rgba(255,210,60,.22)}.dep kbd{margin:0}.dep span{flex:1;line-height:1.2}.dep small{display:block;color:var(--hot);font-size:13px}.dep em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .ln{color:#fff;border-radius:5px;padding:3px 8px 1px;min-width:34px;text-align:center;font-weight:900}
 #tags{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
@@ -158,6 +161,10 @@ body.building :is(#mini,#speed,#place,#tools,#hint,#touch,#tags,#ptp){opacity:0!
 .touch{display:none}
 @media(pointer:coarse){.touch.on{display:block}#mini{width:112px;height:112px;bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 84px)}#speed{left:auto;right:20px;bottom:calc(176px + env(safe-area-inset-bottom));text-align:right}#puff{margin-left:auto}#speed span{font-size:13px}.btns kbd,.dep kbd{display:none}#tools button{font-size:14px;line-height:1.1;text-align:left}body.carded #touch{display:none}#speed b{font-size:34px}.keys{display:none}#tools{width:112px}#tools kbd{display:none}#street{font-size:17px}
 }
+@media(pointer:coarse){
+/* on board there is nothing to steer: the stick and the buttons make room for the view */
+body.ride :is(#stick,#pads){display:none}body.ride #ptp{left:14px;right:14px;width:auto;max-width:440px;margin:0 auto;bottom:calc(36px + env(safe-area-inset-bottom));max-height:calc(100vh - 110px)}body.ride #speed{bottom:calc(104px + env(safe-area-inset-bottom))}}
+@media(pointer:coarse) and (max-height:500px){#ptp{z-index:4;right:calc(max(18px,env(safe-area-inset-right)) + 126px);max-height:calc(100vh - 62px)}body.ride #ptp{max-height:calc(100vh - 54px)}body.ride #speed{right:auto;left:max(20px,env(safe-area-inset-left));bottom:calc(40px + env(safe-area-inset-bottom));text-align:left}}
 #stick{position:fixed;left:26px;bottom:calc(34px + env(safe-area-inset-bottom));width:136px;height:136px;border-radius:50%;background:rgba(14,18,24,.4);border:2px solid rgba(255,255,255,.4);z-index:3;touch-action:none}
 #stick i{position:absolute;left:43px;top:43px;width:46px;height:46px;border-radius:50%;background:#fff;opacity:.85}
 #pads{width:182px;display:flex;flex-wrap:wrap-reverse;flex-direction:row-reverse;gap:8px;position:fixed;right:16px;bottom:calc(34px + env(safe-area-inset-bottom));z-index:3}

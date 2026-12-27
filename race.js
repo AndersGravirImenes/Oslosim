@@ -174,17 +174,24 @@ function openStops(){
   panel('dep');drawPanel()}
 const badge=(m,r)=>{const b=el('b','ln',r);b.style.background=MODE[m].c;return b};
 let deps=[],offs=[];
+// on board the box is a strip with the next stop, and the list of stops is only up while the player chooses. On a computer it starts open, until it has been folded once
+const PHONE=matchMedia('(pointer:coarse)').matches;let open=false,wide=true,press=false;$('ptp').addEventListener('pointerdown',()=>press=true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>press=false,80));
+const unfold=v=>{open=v;if(!PHONE)wide=v;drawPanel()},bit=(t,c,f,l)=>{const b=el('button','sec '+c,t);b.type='button';if(l)b.setAttribute('aria-label',l);b.onclick=f;return b};
+const skip=()=>{const b=bit('Skip','ff'+(st.ff?' on':''),()=>{st.ff=!st.ff;drawPanel()},st.ff?'Skipping ahead':'Skip ahead');b.setAttribute('aria-pressed',!!st.ff);return b};
 function drawPanel(){
-  const P=$('ptp');P.textContent='';
+  const P=$('ptp'),y=P.scrollTop;P.textContent='';P.classList.toggle('slim',!!(pl.ride&&!open||pl.wait&&PHONE));
+  if(pl.wait&&PHONE){const d=pl.wait,t=el('span','pn');t.append(el('small','','To '+d.l.to),el('b','',d.at>bus.t?'Leaves in '+fmt(d.at-bus.t,0):'Boarding now'));P.append(badge(d.l.m,d.l.r),t,skip(),bit('Cancel','',()=>{pl.wait=null;panel(null)}));return}
   if(pl.wait){const d=pl.wait,h=el('h3','');h.append(badge(d.l.m,d.l.r),el('span','','To '+d.l.to));P.append(h,el('p','',(d.at>bus.t?'Leaves '+d.l.st[d.i].n+' in '+fmt(d.at-bus.t,0):'Boarding now')),el('p','dim','Hold Space to skip ahead. The race clock runs on.'));const b=el('button','sec','Cancel');b.onclick=()=>{pl.wait=null;panel(null)};P.append(ffB(),b);return}
-  if(pl.ride){const r=pl.ride,l=r.l,n=bus.next(r),g=S.wp[S.wi],gn=S.wi+1;P.append((()=>{const h=el('h3','');h.append(badge(l.m,l.r),el('span','','To '+l.to));return h})(),el('p','dim','Pick where to get off, or press E for the next stop.'));
+  if(pl.ride){const r=pl.ride,l=r.l,n=bus.next(r),g=S.wp[S.wi],gn=S.wi+1;const at=i=>fmt(Math.max(1,l.ph+r.k*l.H+l.A[i]+bus.late(l,r.k)-bus.t),0);
     const bs=g?bus.best(l,n-1,g):null,bi=bs&&bs.d<Math.hypot(g[0]-pl.x,g[1]-pl.y)-100?bs.j:-1;
     offs=[];for(let i=n;i<=l.end&&offs.length<7;i++)if(l.st[i].n)offs.push(i);if(bi>=0&&!offs.includes(bi))offs[offs.length-1]=bi;
-    offs.forEach((i,q)=>{const b=el('button','dep'+(r.off===i?' on':''));b.append(el('kbd','',q+1),el('span','',l.st[i].n+(i===bi?' (closest to your waypoint '+gn+')':'')),el('em','',fmt(Math.max(1,l.ph+r.k*l.H+l.A[i]+bus.late(l,r.k)-bus.t),0)));b.onclick=()=>{r.off=i;drawPanel()};P.append(b)});P.append(ffB());return}
+    if(!open){const i=r.off??n,t=el('span','pn');t.append(el('small','',r.off===null||r.off===undefined?'Next stop':'You get off at'),el('b','',l.st[i].n||l.to),el('em','',at(i)));P.append(badge(l.m,l.r),t,bit('Stops','fold',()=>unfold(true),'Choose where to get off'),skip());return}
+    {const h=el('h3','');h.append(badge(l.m,l.r),el('span','','To '+l.to),bit('Hide','fold',()=>unfold(false)));P.append(h,el('p','dim',PHONE?'Tap the stop where you want to get off':'Pick where to get off, or press E for the next stop.'))}
+    offs.forEach((i,q)=>{const b=el('button','dep'+(r.off===i?' on':''));b.append(el('kbd','',q+1),el('span','',l.st[i].n+(i===bi?' (closest to your waypoint '+gn+')':'')),el('em','',at(i)));b.onclick=()=>{r.off=i;if(PHONE)open=false;drawPanel()};P.append(b)});P.append(ffB());P.scrollTop=y;return}
   if(pan==='dep'){deps=bus.departures(near,14);P.append(el('h3','',near[0][0].st[near[0][1]].n));const g=S.wp[S.wi],gn=S.wi+1,me=g?Math.hypot(g[0]-pl.x,g[1]-pl.y):0;for(const d of deps)d.w=g?bus.best(d.l,d.i,g):null;const lo=Math.min(...deps.map(d=>d.w?d.w.d:1e9));for(const d of deps)d.good=!!(d.w&&d.w.d<me-150&&d.w.d<lo+250);deps=deps.sort((a,b)=>b.good-a.good||a.at-b.at).slice(0,9);deps.forEach((d,q)=>{const b=el('button','dep'),t=el('span','',d.l.to),w=d.w;if(d.good){t.append(el('small','',w.n+(w.d<30?' is right by your waypoint '+gn:' is '+km(w.d)+' from your waypoint '+gn)))}b.append(el('kbd','',(q+1)%10),badge(d.l.m,d.l.r),t,el('em','',d.at-bus.t<2?'now':fmt(d.at-bus.t,0)));b.onclick=()=>{pl.wait=d;drawPanel()};P.append(b)});P.append(el('p','dim','Choose a departure. R closes this.'))}
 }
 const ffB=()=>{const b=el('button','sec ff',st.ff?'Skipping ahead':'Skip ahead');b.onclick=()=>{st.ff=!st.ff;drawPanel()};return b};
-hooks.ride=e=>{if(e==='on'){S.used.add(4);panel('ride');drawPanel()}else{st.ff=false;panel(null);say(pl.busy>0?pl.why:'You got off',1800)}};
+hooks.ride=e=>{if(e==='on'){S.used.add(4);open=!PHONE&&wide;panel('ride');drawPanel()}else{st.ff=false;panel(null);say(pl.busy>0?pl.why:'You got off',1800)}};
 // the nearest car, bike or scooter and how far it is. A helicopter at the house goes first, unless one of them is right beside the player
 function vehicle(){let b=4.2,n='';for(const c of city.idle){if(pl.only&&c.ty<8)continue;const d=Math.hypot(c.x-pl.x,c.y-pl.y)-(c.ty<8?1:0);if(d<b){b=d;n=c.ty===8?'Take a bike':c.ty===9?'Take the e-scooter':'Take the car'}}if(!pl.only)world.parked(pl.x,pl.y,5,(t,i,c)=>{const d=Math.hypot(c.x-pl.x,c.y-pl.y)-1;if(d<b){b=d;n='Take the car'}});return[b,n]}
 // the view has been dragged away from the player: everything else here is about the place where the player stands
@@ -245,7 +252,7 @@ hooks.tick=(dt,real)=>{
   // a sinking player gets to go all the way down first
   if(S.mode==='hurt'&&S.hurtT>0&&(S.hurtT-=real)<=0){if(pl.wet&&pl.wet.t<3.2)S.hurtT=.05;else hurtCard()}
   if(S.mode==='free'&&pl.hurt&&pl.down>1.7&&!(pl.wet&&pl.wet.t<3.2)){const w=pl.hurt.why;pl.place(pl.x,pl.y);say(w+'. In a race you would start the leg again',3200)}
-  if(pan||pl.wait||pl.ride){if(pl.wait&&pan!=='wait')panel('wait');if((panT-=real)<=0){panT=.5;if(pan==='dep'&&!bus.here(pl.x,pl.y).length)panel(null);else drawPanel()}}
+  if(pan||pl.wait||pl.ride){if(pl.wait&&pan!=='wait')panel('wait');if((panT-=real)<=0){panT=.5;if(pan==='dep'&&!bus.here(pl.x,pl.y).length)panel(null);else if(!press)drawPanel()}}
   Net.send(real)};
 
 // ---------- drawn in the world: rivals, ghosts, live players, finish
@@ -281,7 +288,7 @@ function chase(){const v=S.riv.find(r=>r.rec)||S.riv.find(r=>r.n==='Your best'),
 // ---------- text on screen
 hooks.hud=()=>{
   const run=S.mode==='run'||S.mode==='count';$('rh').style.display=run?'':'none';$('rank').style.display=run?'':'none';
-  Co.hud();Fl.hud();Am.hud();He.hud();
+  Co.hud();Fl.hud();Am.hud();He.hud();document.body.classList.toggle('ride',st.playing&&!!(pl.ride||pl.wait));
   if(run){const g=LEG[S.leg],b=mem.best[S.leg]?.t;$('rhLeg').textContent=(S.full?'Leg '+(S.leg+1)+' of 10':'Leg '+(S.leg+1))+' to '+g.b;$('rhT').textContent=fmt(S.clock+S.pen)==='–'?'0:00.0':fmt(S.clock+S.pen);$('rhS').textContent=[S.full?'total '+fmt(sum(S.times)+S.lost+S.clock+S.pen):'',b?'best '+fmt(b):'',S.pen?'fines +'+S.pen+' s':'',S.tries?'try '+(S.tries+1):'',chase()].filter(Boolean).join(' · ');
     const L=[{n:mem.me||'You',c:'#fff',d:away(),me:1},...S.riv.map(r=>S.clock>=r.t?{n:r.n,c:r.c,d:-1e6+r.t,t:r.t}:{n:r.n,c:r.c,d:r.x===undefined?1e9:Math.hypot(g.e[0]-r.x,g.e[1]-r.y)})];
     if(S.live)for(const p of Net.peers)if(p.presence?.r===S.live)L.push({n:Net.peer(p),c:'#fff',live:1,d:(+p.presence.n||0)>S.times.length?-2e6:p.presence.l===S.leg+1&&Number.isFinite(p.presence.x)?Math.hypot(g.e[0]-p.presence.x,g.e[1]-p.presence.y):1e8,tx:'total '+fmt(+p.presence.tot||0,0)});
