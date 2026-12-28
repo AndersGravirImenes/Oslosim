@@ -103,7 +103,8 @@ const DAILY_POOL=[
   {game:'arcade',ev:'hoops',name:'Oslo Arcade: Spektrum 3-Point Shootout',target:400,unit:'p',low:false},
   {game:'northug',ev:'',name:'Northugs langløp gjennom Nordmarka',target:1200,unit:'p',low:false},
   {game:'tycoon',ev:'',name:'Railroad Tycoon: Oslo (1896)',target:400000,unit:'kr',low:false},
-  {game:'simtower',ev:'',name:'SimTower: Postgirobygget',target:260000,unit:'kr',low:false}
+  {game:'simtower',ev:'',name:'SimTower: Postgirobygget',target:260000,unit:'kr',low:false},
+  {game:'simcity',ev:'',name:'SimCity: Oslo',target:8000,unit:'innb.',low:false}
 ];
 
 function todayKey(offset=0){

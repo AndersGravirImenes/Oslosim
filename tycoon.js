@@ -1,3 +1,133 @@
+// Shared period-authentic Oslo map eras, terrain height/image cache, and cartography helpers (used by tycoon.js and simcity.js).
+const OSLO_ERAS=(()=>{
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const BOUNDS={x0:-6600,x1:4800,y0:-5400,y1:8300};
+const ERAS=[
+  {id:0,from:1896,label:'KART OVER KRISTIANIA',sub:'Litografisk kart · 1896–1924',font:"Georgia,'Times New Roman',serif",
+   fjord:[56,94,122],edge:'#244257',bg:'#d9c89f',grid:'rgba(88,68,38,.14)',river:'#467696',
+   bands:[[1.5,232,216,178],[40,222,204,162],[110,205,190,142],[210,185,172,122],[320,166,154,108],[430,148,136,96]],
+   cStep:35,cDark:[46,42,36],grain:10,cityCol:'rgba(148,96,64,.22)',cityEdge:'rgba(98,58,36,.22)',
+   treeCol:'rgba(62,88,52,.62)',railOuter:'#2c2116',railInner:'#e8c87a',lblBg:'rgba(244,234,208,.94)',lblFg:'#23190f',lblBd:'#5a4222',serif:true,ripple:true},
+  {id:1,from:1925,label:'BYKART OVER OSLO',sub:'Mellomkrigskart · 1925–1959',font:"'Trebuchet MS',Georgia,serif",
+   fjord:[84,132,164],edge:'#3b6482',bg:'#dcd8be',grid:'rgba(80,76,60,.10)',river:'#5a94ba',
+   bands:[[1.5,239,232,208],[40,226,222,194],[110,205,212,172],[210,184,198,150],[320,168,184,134],[430,152,168,120]],
+   cStep:45,cDark:[30,26,22],grain:4,cityCol:'rgba(182,128,100,.22)',cityEdge:'rgba(120,76,58,.18)',
+   treeCol:'rgba(64,112,68,.46)',railOuter:'#23201b',railInner:'#f2ca4e',lblBg:'rgba(248,244,230,.94)',lblFg:'#1e1b16',lblBd:'#5a5244',serif:true,ripple:false},
+  {id:2,from:1960,label:'OSLO T-BANE & BYKART',sub:'Byplankart · 1960–1994',font:'Overpass,sans-serif',
+   fjord:[116,162,196],edge:'#6a96b8',bg:'#e6e8df',grid:'rgba(60,72,84,.08)',river:'#7ab0d6',
+   bands:[[1.5,240,240,232],[40,228,232,216],[110,210,222,196],[210,194,210,178],[320,180,198,164],[430,168,186,152]],
+   cStep:60,cDark:[18,16,14],grain:0,cityCol:'rgba(182,176,166,.26)',cityEdge:'rgba(128,124,116,.14)',
+   treeCol:'rgba(84,132,86,.30)',railOuter:'#1f262e',railInner:'#ec700c',lblBg:'rgba(255,255,255,.94)',lblFg:'#182028',lblBd:'#42505e',serif:false,ripple:false},
+  {id:3,from:1995,label:'STOR-OSLO',sub:'Moderne kart · 1995–',font:'Overpass,sans-serif',
+   fjord:[124,180,222],edge:'#5d9ac8',bg:'#edf0ec',grid:'rgba(40,60,80,.06)',river:'#6eb4e8',
+   bands:[[1.5,244,246,242],[40,234,240,228],[110,218,230,210],[210,202,220,194],[320,190,210,182],[430,180,200,172]],
+   cStep:80,cDark:[12,10,8],grain:0,cityCol:'rgba(196,202,208,.30)',cityEdge:'rgba(150,158,166,.12)',
+   treeCol:'rgba(76,142,84,.24)',railOuter:'#161c22',railInner:'#e63946',lblBg:'rgba(20,28,36,.90)',lblFg:'#ffffff',lblBd:'#e63946',serif:false,ripple:false}
+];
+const eraForYear=y=>y>=1995?3:y>=1960?2:y>=1925?1:0;
+const AKERSELVA=[[1960,6650],[1720,5750],[1120,4750],[820,4180],[580,3150],[380,2200],[420,1650],[560,1150],[460,550],[240,180],[120,-80]];
+const SOGNSVANNET={x:-880,y:6820,rx:410,ry:520};
+const URBAN_BLOBS=[
+  ['Kristiania','Oslo',-420,480,1150,0],
+  ['Grünerløkka','Grünerløkka',580,1320,680,0],
+  ['Frogner','Frogner',-1820,1050,740,0],
+  ['Majorstuen','Majorstuen',-1960,2240,560,0],
+  ['Tøyen','Tøyen',1380,720,640,0],
+  ['Sagene','Sagene',180,2650,580,1],
+  ['Vestre Aker','Ullevål',-1020,3950,620,1],
+  ['Grefsen','Grefsen',1650,3500,660,1],
+  ['Slemdal','Slemdal',-3100,4550,540,1],
+  ['Smestad','Smestad',-3650,3020,540,1],
+  ['Helsfyr','Helsfyr',2850,320,760,2],
+  ['Røa','Røa',-5850,4100,660,2],
+  ['Ryen','Ryen',3020,-1600,720,2],
+  ['Lambertseter','Bergkrystallen',3920,-4550,820,2]
+];
+const mkRng=seed=>{let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const terrW=210,terrH=210,terrCache={};
+let terrHgt=null,trees=null;
+const hgOf=(world,x,y)=>{try{return Math.max(0,world.hg(x,y)||0)}catch(e){return 0}};
+function sampleHeights(world){
+  if(terrHgt)return{hgt:terrHgt,trees,w:terrW,h:terrH};
+  const W=terrW,H=terrH,hs=new Float32Array(W*H);
+  for(let j=0;j<H;j++){
+    const wy=BOUNDS.y1-(j/(H-1))*(BOUNDS.y1-BOUNDS.y0);
+    for(let i=0;i<W;i++){
+      const wx=BOUNDS.x0+(i/(W-1))*(BOUNDS.x1-BOUNDS.x0);
+      hs[j*W+i]=hgOf(world,wx,wy)}}
+  terrHgt=hs;
+  const rng=mkRng(18960217);trees=[];
+  for(let k=0;k<420;k++){
+    const wx=BOUNDS.x0+rng()*(BOUNDS.x1-BOUNDS.x0),wy=BOUNDS.y0+rng()*(BOUNDS.y1-BOUNDS.y0);
+    const h=hgOf(world,wx,wy);
+    if(h>125||(wy<-900&&wx>-300&&wx<2400&&h>55))trees.push({x:wx,y:wy,s:0.75+rng()*0.65,e:wy>5600||h>260?0:h>180?1:2})}
+  return{hgt:terrHgt,trees,w:terrW,h:terrH}}
+function getTerrain(world,eraIdx){
+  if(terrCache[eraIdx])return terrCache[eraIdx];
+  const E=ERAS[eraIdx],W=terrW,H=terrH,hs=sampleHeights(world).hgt;
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;
+  const rng=mkRng(1896+eraIdx*97);
+  const isWater=k=>hs[k]<=1.5;
+  for(let j=0;j<H;j++){
+    for(let i=0;i<W;i++){
+      const idx=j*W+i,h=hs[idx],p=idx*4;
+      const hx=i<W-1?hs[idx+1]:h,hy=j<H-1?hs[idx+W]:h;
+      const shade=clamp(((h-hx)*0.65+(h-hy)*0.65)*0.085,-0.17,0.17);
+      let r,g,b;
+      if(h<=1.5){
+        r=E.fjord[0];g=E.fjord[1];b=E.fjord[2];
+        if(E.ripple){
+          let shore=false;
+          for(let rad=1;rad<=5;rad+=2){
+            if((i>=rad&&!isWater(idx-rad))||(i+rad<W&&!isWater(idx+rad))||(j>=rad&&!isWater(idx-rad*W))||(j+rad<H&&!isWater(idx+rad*W))){
+              if(rad===1||rad===3||rad===5){shore=rad;break}}}
+          if(shore===1){r-=18;g-=18;b-=14}
+          else if(shore===3||shore===5){r+=18;g+=20;b+=18}}}
+      else{
+        let bd=E.bands[0];
+        for(const q of E.bands)if(h>=q[0])bd=q;
+        r=bd[1];g=bd[2];b=bd[3];
+        const band=Math.floor(h/E.cStep);
+        if((i<W-1&&Math.floor(hx/E.cStep)!==band)||(j<H-1&&Math.floor(hy/E.cStep)!==band)){r-=E.cDark[0];g-=E.cDark[1];b-=E.cDark[2]}
+        r*=1+shade;g*=1+shade;b*=1+shade}
+      if(E.grain){const n=(rng()-.5)*E.grain;r+=n;g+=n*0.9;b+=n*0.7}
+      d[p]=clamp(r,0,255);d[p+1]=clamp(g,0,255);d[p+2]=clamp(b,0,255);d[p+3]=255}}
+  ctx.putImageData(img,0,0);
+  terrCache[eraIdx]=c;return c}
+function drawPine(ctx,sx,sy,sz,col){
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.moveTo(sx,sy-sz*1.6);ctx.lineTo(sx-sz*0.85,sy+sz*0.3);ctx.lineTo(sx+sz*0.85,sy+sz*0.3);ctx.closePath();ctx.fill();
+  ctx.fillRect(sx-0.8,sy+sz*0.3,1.6,sz*0.5)}
+function drawCompass(ctx,cx,cy,E){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle=E.lblBg;ctx.strokeStyle=E.lblBd;ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.lineWidth=.8;ctx.stroke();
+  for(let k=0;k<4;k++){
+    ctx.save();ctx.rotate(k*Math.PI/2);
+    ctx.fillStyle=k===0?'#b52a20':E.lblBd;
+    ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(4,0);ctx.lineTo(0,-3);ctx.closePath();ctx.fill();
+    ctx.fillStyle=k===0?'#6e1710':E.lblBg;
+    ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(-4,0);ctx.lineTo(0,-3);ctx.closePath();ctx.fill();
+    ctx.restore()}
+  ctx.font=`900 10px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('N',0,-29.5);
+  ctx.restore()}
+function drawScaleBar(ctx,x,y,zoom,E){
+  const pxKm=1000*zoom,km=pxKm>120?1:pxKm>45?2:4,w=pxKm*km;
+  ctx.save();
+  ctx.fillStyle=E.lblBg;ctx.strokeStyle=E.lblBd;ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.roundRect(x-8,y-22,w+32,30,4);ctx.fill();ctx.stroke();
+  const segs=2,sw=w/segs;
+  for(let i=0;i<segs;i++){ctx.fillStyle=i%2===0?E.lblFg:E.lblBg;ctx.fillRect(x+i*sw,y-6,sw,6);ctx.strokeRect(x+i*sw,y-6,sw,6)}
+  ctx.font=`700 10px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';
+  ctx.fillText('0',x,y-11);ctx.fillText((km/2).toString().replace('.',','),x+sw,y-11);ctx.fillText(km+' km',x+w+4,y-11);
+  ctx.restore()}
+const api={BOUNDS,ERAS,AKERSELVA,SOGNSVANNET,URBAN_BLOBS,eraForYear,mkRng,terrW,terrH,sampleHeights,getTerrain,drawPine,drawCompass,drawScaleBar};
+if(typeof self!=='undefined')self.OSLO_ERAS=api;
+return api})();
+
 // Railroad Tycoon: Kristiania (1896) — Full-featured Sid Meier's Railroad Tycoon 1-inspired strategy game on real Oslo coordinates, terrain contours and historic maps.
 function TycoonOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,say}=O;
@@ -5,7 +135,7 @@ const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
 const hyp=Math.hypot,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
 // Bounds covering Vestbanen/Røa to Helsfyr/Bergkrystallen & Frognerseteren/Kjelsås
-const BOUNDS={x0:-6600,x1:4800,y0:-5400,y1:8300};
+const{BOUNDS,ERAS,AKERSELVA,SOGNSVANNET,URBAN_BLOBS,eraForYear,mkRng}=self.OSLO_ERAS;
 const ENTRY={x:-1966,y:2243}; // Majorstuen
 
 // Real Oslo station coordinates decoded from data/transit.json
@@ -112,30 +242,7 @@ const RANKS=[
 ];
 const rankOf=nw=>(RANKS.find(r=>nw>=r[0])||RANKS[RANKS.length-1])[1];
 
-// Period-authentic map eras (0: 1896 Kristiania lithograph, 1: 1925 Oslo linen map, 2: 1960 T-bane city plan, 3: 1995 modern)
-const ERAS=[
-  {id:0,from:1896,label:'KART OVER KRISTIANIA',sub:'Litografisk kart · 1896–1924',font:"Georgia,'Times New Roman',serif",
-   fjord:[56,94,122],edge:'#244257',bg:'#d9c89f',grid:'rgba(88,68,38,.14)',river:'#467696',
-   bands:[[1.5,232,216,178],[40,222,204,162],[110,205,190,142],[210,185,172,122],[320,166,154,108],[430,148,136,96]],
-   cStep:35,cDark:[46,42,36],grain:10,cityCol:'rgba(148,96,64,.22)',cityEdge:'rgba(98,58,36,.22)',
-   treeCol:'rgba(62,88,52,.62)',railOuter:'#2c2116',railInner:'#e8c87a',lblBg:'rgba(244,234,208,.94)',lblFg:'#23190f',lblBd:'#5a4222',serif:true,ripple:true},
-  {id:1,from:1925,label:'BYKART OVER OSLO',sub:'Mellomkrigskart · 1925–1959',font:"'Trebuchet MS',Georgia,serif",
-   fjord:[84,132,164],edge:'#3b6482',bg:'#dcd8be',grid:'rgba(80,76,60,.10)',river:'#5a94ba',
-   bands:[[1.5,239,232,208],[40,226,222,194],[110,205,212,172],[210,184,198,150],[320,168,184,134],[430,152,168,120]],
-   cStep:45,cDark:[30,26,22],grain:4,cityCol:'rgba(182,128,100,.22)',cityEdge:'rgba(120,76,58,.18)',
-   treeCol:'rgba(64,112,68,.46)',railOuter:'#23201b',railInner:'#f2ca4e',lblBg:'rgba(248,244,230,.94)',lblFg:'#1e1b16',lblBd:'#5a5244',serif:true,ripple:false},
-  {id:2,from:1960,label:'OSLO T-BANE & BYKART',sub:'Byplankart · 1960–1994',font:'Overpass,sans-serif',
-   fjord:[116,162,196],edge:'#6a96b8',bg:'#e6e8df',grid:'rgba(60,72,84,.08)',river:'#7ab0d6',
-   bands:[[1.5,240,240,232],[40,228,232,216],[110,210,222,196],[210,194,210,178],[320,180,198,164],[430,168,186,152]],
-   cStep:60,cDark:[18,16,14],grain:0,cityCol:'rgba(182,176,166,.26)',cityEdge:'rgba(128,124,116,.14)',
-   treeCol:'rgba(84,132,86,.30)',railOuter:'#1f262e',railInner:'#ec700c',lblBg:'rgba(255,255,255,.94)',lblFg:'#182028',lblBd:'#42505e',serif:false,ripple:false},
-  {id:3,from:1995,label:'STOR-OSLO',sub:'Moderne kart · 1995–',font:'Overpass,sans-serif',
-   fjord:[124,180,222],edge:'#5d9ac8',bg:'#edf0ec',grid:'rgba(40,60,80,.06)',river:'#6eb4e8',
-   bands:[[1.5,244,246,242],[40,234,240,228],[110,218,230,210],[210,202,220,194],[320,190,210,182],[430,180,200,172]],
-   cStep:80,cDark:[12,10,8],grain:0,cityCol:'rgba(196,202,208,.30)',cityEdge:'rgba(150,158,166,.12)',
-   treeCol:'rgba(76,142,84,.24)',railOuter:'#161c22',railInner:'#e63946',lblBg:'rgba(20,28,36,.90)',lblFg:'#ffffff',lblBd:'#e63946',serif:false,ripple:false}
-];
-const eraForYear=y=>y>=1995?3:y>=1960?2:y>=1925?1:0;
+// Period-authentic map eras are shared via self.OSLO_ERAS
 const curEraIdx=()=>G.eraPin>=0?G.eraPin:eraForYear(G.year);
 const curEra=()=>ERAS[curEraIdx()];
 
@@ -150,29 +257,6 @@ const HIST_NAMES={
   eke:y=>y>=2013?'Ekebergparken':'Ekeberg'
 };
 const stName=(s,y=G.year)=>HIST_NAMES[s.id]?HIST_NAMES[s.id](y):s.name;
-
-// Real Akerselva river spine (north to Bjørvika fjord) & Sognsvannet lake
-const AKERSELVA=[[1960,6650],[1720,5750],[1120,4750],[820,4180],[580,3150],[380,2200],[420,1650],[560,1150],[460,550],[240,180],[120,-80]];
-const SOGNSVANNET={x:-880,y:6820,rx:410,ry:520};
-
-const URBAN_BLOBS=[
-  ['Kristiania','Oslo',-420,480,1150,0],
-  ['Grünerløkka','Grünerløkka',580,1320,680,0],
-  ['Frogner','Frogner',-1820,1050,740,0],
-  ['Majorstuen','Majorstuen',-1960,2240,560,0],
-  ['Tøyen','Tøyen',1380,720,640,0],
-  ['Sagene','Sagene',180,2650,580,1],
-  ['Vestre Aker','Ullevål',-1020,3950,620,1],
-  ['Grefsen','Grefsen',1650,3500,660,1],
-  ['Slemdal','Slemdal',-3100,4550,540,1],
-  ['Smestad','Smestad',-3650,3020,540,1],
-  ['Helsfyr','Helsfyr',2850,320,760,2],
-  ['Røa','Røa',-5850,4100,660,2],
-  ['Ryen','Ryen',3020,-1600,720,2],
-  ['Lambertseter','Bergkrystallen',3920,-4550,820,2]
-];
-
-const mkRng=seed=>{let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 
 function segCross(ax,ay,bx,by,cx,cy,dx,dy){
   const ccw=(px,py,qx,qy,rx,ry)=>(ry-py)*(qx-px)>(qy-py)*(rx-px);
@@ -251,54 +335,12 @@ const GOALS=[
 ];
 
 function sampleHeights(){
-  if(G.terrHgt)return G.terrHgt;
-  const W=G.terrW,H=G.terrH,hs=new Float32Array(W*H);
-  for(let j=0;j<H;j++){
-    const wy=BOUNDS.y1-(j/(H-1))*(BOUNDS.y1-BOUNDS.y0);
-    for(let i=0;i<W;i++){
-      const wx=BOUNDS.x0+(i/(W-1))*(BOUNDS.x1-BOUNDS.x0);
-      hs[j*W+i]=hg(wx,wy)}}
-  G.terrHgt=hs;
-  const rng=mkRng(18960217);G.trees=[];
-  for(let k=0;k<420;k++){
-    const wx=BOUNDS.x0+rng()*(BOUNDS.x1-BOUNDS.x0),wy=BOUNDS.y0+rng()*(BOUNDS.y1-BOUNDS.y0);
-    const h=hg(wx,wy);
-    if(h>125||(wy<-900&&wx>-300&&wx<2400&&h>55))G.trees.push({x:wx,y:wy,s:0.75+rng()*0.65,e:wy>5600||h>260?0:h>180?1:2})}
-  return hs}
+  const s=self.OSLO_ERAS.sampleHeights(world);
+  G.terrHgt=s.hgt;G.trees=s.trees;return s.hgt}
 
 function buildTerrain(eraIdx=curEraIdx()){
-  if(G.terrCache[eraIdx])return G.terrCache[eraIdx];
-  const E=ERAS[eraIdx],W=G.terrW,H=G.terrH,hs=sampleHeights();
-  const c=document.createElement('canvas');c.width=W;c.height=H;
-  const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;
-  const rng=mkRng(1896+eraIdx*97);
-  const isWater=k=>hs[k]<=1.5;
-  for(let j=0;j<H;j++){
-    for(let i=0;i<W;i++){
-      const idx=j*W+i,h=hs[idx],p=idx*4;
-      const hx=i<W-1?hs[idx+1]:h,hy=j<H-1?hs[idx+W]:h;
-      const shade=clamp(((h-hx)*0.65+(h-hy)*0.65)*0.085,-0.17,0.17);
-      let r,g,b;
-      if(h<=1.5){
-        r=E.fjord[0];g=E.fjord[1];b=E.fjord[2];
-        if(E.ripple){
-          let shore=false;
-          for(let rad=1;rad<=5;rad+=2){
-            if((i>=rad&&!isWater(idx-rad))||(i+rad<W&&!isWater(idx+rad))||(j>=rad&&!isWater(idx-rad*W))||(j+rad<H&&!isWater(idx+rad*W))){
-              if(rad===1||rad===3||rad===5){shore=rad;break}}}
-          if(shore===1){r-=18;g-=18;b-=14}
-          else if(shore===3||shore===5){r+=18;g+=20;b+=18}}}
-      else{
-        let bd=E.bands[0];
-        for(const q of E.bands)if(h>=q[0])bd=q;
-        r=bd[1];g=bd[2];b=bd[3];
-        const band=Math.floor(h/E.cStep);
-        if((i<W-1&&Math.floor(hx/E.cStep)!==band)||(j<H-1&&Math.floor(hy/E.cStep)!==band)){r-=E.cDark[0];g-=E.cDark[1];b-=E.cDark[2]}
-        r*=1+shade;g*=1+shade;b*=1+shade}
-      if(E.grain){const n=(rng()-.5)*E.grain;r+=n;g+=n*0.9;b+=n*0.7}
-      d[p]=clamp(r,0,255);d[p+1]=clamp(g,0,255);d[p+2]=clamp(b,0,255);d[p+3]=255}}
-  ctx.putImageData(img,0,0);
-  G.terrCache[eraIdx]=c;return c}
+  if(!G.trees||!G.trees.length)sampleHeights();
+  return self.OSLO_ERAS.getTerrain(world,eraIdx)}
 
 function saveGame(quiet=false){
   try{
@@ -725,37 +767,8 @@ function saveBest(){
 const w2s=(x,y)=>[(x-G.panX)*G.zoom+G.cv.width/2,G.cv.height/2-(y-G.panY)*G.zoom];
 const s2w=(sx,sy)=>[(sx-G.cv.width/2)/G.zoom+G.panX,G.panY-(sy-G.cv.height/2)/G.zoom];
 
-function drawPine(ctx,sx,sy,sz,col){
-  ctx.fillStyle=col;
-  ctx.beginPath();ctx.moveTo(sx,sy-sz*1.6);ctx.lineTo(sx-sz*0.85,sy+sz*0.3);ctx.lineTo(sx+sz*0.85,sy+sz*0.3);ctx.closePath();ctx.fill();
-  ctx.fillRect(sx-0.8,sy+sz*0.3,1.6,sz*0.5)}
-
-function drawCompass(ctx,cx,cy,E){
-  ctx.save();ctx.translate(cx,cy);
-  ctx.fillStyle=E.lblBg;ctx.strokeStyle=E.lblBd;ctx.lineWidth=1.8;
-  ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.lineWidth=.8;ctx.stroke();
-  for(let k=0;k<4;k++){
-    ctx.save();ctx.rotate(k*Math.PI/2);
-    ctx.fillStyle=k===0?'#b52a20':E.lblBd;
-    ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(4,0);ctx.lineTo(0,-3);ctx.closePath();ctx.fill();
-    ctx.fillStyle=k===0?'#6e1710':E.lblBg;
-    ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(-4,0);ctx.lineTo(0,-3);ctx.closePath();ctx.fill();
-    ctx.restore()}
-  ctx.font=`900 10px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText('N',0,-29.5);
-  ctx.restore()}
-
-function drawScaleBar(ctx,x,y,E){
-  const pxKm=1000*G.zoom,km=pxKm>120?1:pxKm>45?2:4,w=pxKm*km;
-  ctx.save();
-  ctx.fillStyle=E.lblBg;ctx.strokeStyle=E.lblBd;ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.roundRect(x-8,y-22,w+32,30,4);ctx.fill();ctx.stroke();
-  const segs=2,sw=w/segs;
-  for(let i=0;i<segs;i++){ctx.fillStyle=i%2===0?E.lblFg:E.lblBg;ctx.fillRect(x+i*sw,y-6,sw,6);ctx.strokeRect(x+i*sw,y-6,sw,6)}
-  ctx.font=`700 10px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';
-  ctx.fillText('0',x,y-11);ctx.fillText((km/2).toString().replace('.',','),x+sw,y-11);ctx.fillText(km+' km',x+w+4,y-11);
-  ctx.restore()}
+const{drawPine,drawCompass}=self.OSLO_ERAS;
+const drawScaleBar=(ctx,x,y,E)=>self.OSLO_ERAS.drawScaleBar(ctx,x,y,G.zoom,E);
 
 function drawSleepers(ctx,x1,y1,x2,y2,col,step=11,half=5){
   const dx=x2-x1,dy=y2-y1,L=hyp(dx,dy);if(L<1)return;
