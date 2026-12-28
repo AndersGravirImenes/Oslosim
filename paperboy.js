@@ -34,7 +34,7 @@ function stepFx(dt){for(let i=G.fx.length-1;i>=0;i--){const p=G.fx[i];p.t+=dt;if
 function setup(){
   const r=mkRng(198501);G.boxes=[];G.traffic=[];G.papers=[];G.fx=[];
   for(let s=35;s<L-25;s+=34){const side=r()<.5?-1:1;G.boxes.push({s,v:side*9.2,hit:false,side})}
-  for(let s=60;s<L-30;s+=44){const lane=(Math.floor(r()*3)-1)*3.6,dir=r()<.5?-1:1;G.traffic.push({s,v:lane,spd:dir*(5+r()*4),ty:r()<.2?14:Math.floor(r()*4)})}}
+  for(let s=60;s<L-30;s+=44){const lane=(Math.floor(r()*3)-1)*3.6,dir=r()<.5?-1:1;G.traffic.push({s,v:lane,spd:dir*(5+r()*4),ty:r()<.2?5:Math.floor(r()*4)})}}
 
 function menu(){
   if(!st.ready)return;
@@ -87,7 +87,7 @@ function tick(dt){
   const sy=Math.abs(touch.y)>.08?touch.y:(inp.up?1:0)-(inp.down?1:0);
   G.vu=clamp(G.vu+sy*10*dt,6,20);G.s+=G.vu*dt;G.v=clamp(G.v+sx*11*dt,-7.2,7.2);
   for(const t of G.traffic){t.s+=t.spd*dt;if(t.s<10)t.s=L-20;else if(t.s>L-10)t.s=20;
-    if(Math.abs(G.s-t.s)<(t.ty===14?7.5:3.2)&&Math.abs(G.v-t.v)<2.1){G.lives--;t.s+=40;pl.shake=.5;self.Sound?.buzz?.();flashMsg(tr('CRASH!')+' ('+G.lives+' '+tr('left')+')',1000);if(G.lives<=0){endGame(false);return}}}
+    if(Math.abs(G.s-t.s)<(t.ty===5?7.5:3.2)&&Math.abs(G.v-t.v)<2.1){G.lives--;t.s+=40;pl.shake=.5;self.Sound?.buzz?.();flashMsg(tr('CRASH!')+' ('+G.lives+' '+tr('left')+')',1000);if(G.lives<=0){endGame(false);return}}}
   for(let i=G.papers.length-1;i>=0;i--){
     const p=G.papers[i];p.t+=dt;p.s+=p.vs*dt;p.v+=p.vv*dt;p.vz-=9.8*dt;p.z+=p.vz*dt;
     let hit=false;
@@ -110,7 +110,7 @@ function frame({add,who,li,see}){
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
   for(const b of G.boxes){const bp=toW(b.s,b.v);if(see(bp.x,bp.y)){add(12,bp.x,bp.y,.4,0,b.hit?[.2,.9,.35]:[1,.82,.15],0);if(!b.hit&&b.s>G.s-5&&b.s<G.s+60)tag('pbb'+b.s,'★',bp.x,bp.y,2.2,'way','#d4a017',false)}}
-  for(const t of G.traffic){const tp=toW(t.s,t.v);if(see(tp.x,tp.y))add(t.ty,tp.x,tp.y,0,A+(t.spd<0?Math.PI:0),t.ty===14?[.08,.55,.95]:[.85,.22,.16],0)}
+  for(const t of G.traffic){const tp=toW(t.s,t.v);if(see(tp.x,tp.y))add(t.ty,tp.x,tp.y,0,A+(t.spd<0?Math.PI:0),t.ty===5?[.08,.55,.95]:[.85,.22,.16],0)}
   for(const p of G.papers){const pp=toW(p.s,p.v);if(see(pp.x,pp.y))add(25,pp.x,pp.y,Math.max(.1,p.z),S.t*10,[1,1,1],0)}
   const p=toW(G.s,G.v);who(1,p.x,p.y,0,A,[.95,.22,.12],pl.ph,[.06,.26,.5],0,0)}
 

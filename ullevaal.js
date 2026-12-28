@@ -56,6 +56,7 @@ function menu(){
   card(c=>{
     c.append(el('p','over',tr('Ullevaal Stadion · Oslo')),el('h2','','Ullevaal Arcade'));
     c.append(el('p','',tr('Four retro football challenges inside Norway\'s national stadium! Play the full Ullevaal Cup or pick an event.')));
+    self.OSLO_RETRO?.appendBeat(c,el,'ullevaal','');
     const tb=el('button','pri',tr('All 4 events (Ullevaal Cup)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
     tb.style.width='100%';tb.style.marginTop='8px';tb.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};c.append(tb);
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';

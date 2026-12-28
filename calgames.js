@@ -73,6 +73,7 @@ function menu(){
   card(c=>{
     c.append(el('p','over',tr('Sørenga · Frammuseet · Tjuvholmen')),el('h2','','California Games: Fjord'));
     c.append(el('p','',tr('Four sunny coastal retro events on Oslofjorden! Play the full Fjord Cup or pick an event.')));
+    self.OSLO_RETRO?.appendBeat(c,el,'calgames','');
     const tb=el('button','pri',tr('All 4 events (Fjord Cup)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
     tb.style.width='100%';tb.style.marginTop='8px';tb.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};c.append(tb);
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';
@@ -203,7 +204,7 @@ function air(dt){
   if(!active())return null;
   let tx,ty,tz=1.5,th,tyaw,ttilt;
   if(S.mode==='cgmenu'){const p=srW(0,6);tx=p.x;ty=p.y;th=68;tyaw=SR_A+1.2+Math.sin(S.t*.18)*.25;ttilt=.74}
-  else if(G.ev==='dive'){const p=srW(G.du,Math.max(12,G.dv));tx=p.x;ty=p.y;tz=Math.max(1,G.dz*.5);th=24;tyaw=SR_A+1.6;ttilt=.80}
+  else if(G.ev==='dive'){const p=srW(G.du,Math.max(12,G.dv));tx=p.x;ty=p.y;tz=Math.max(1,G.dz*.5);th=26;tyaw=SR_A-1.55;ttilt=.82}
   else if(G.ev==='surf'){const p=surfW(G.s+12,G.v*.35);tx=p.x;ty=p.y;tz=1;th=32;tyaw=SURF_A;ttilt=.76}
   else if(G.ev==='hacky'){tx=TJ.x+G.pu*.3;ty=TJ.y;tz=1.6;th=19;tyaw=0;ttilt=.82}
   else{const p=frW(G.fu+6,G.fv*.4);tx=p.x;ty=p.y;tz=1.5;th=28;tyaw=FR_A+.3;ttilt=.78}

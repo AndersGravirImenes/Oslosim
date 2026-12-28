@@ -50,6 +50,7 @@ function menu(){
   card(c=>{
     c.append(el('p','over',tr('Oslo Spektrum & Jernbanetorget')),el('h2','','Oslo Arcade'));
     c.append(el('p','',tr('Three classic arcade cabinet favourites placed right outside Oslo Spektrum and Jernbanetorget!')));
+    self.OSLO_RETRO?.appendBeat(c,el,'arcade','');
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';
     EVENTS.forEach(ev=>{const b=el('button','game'),sc=rec[ev]||0;b.append(el('b','',tr(INFO[ev].n)+(sc?' · '+sc+' p':'')),el('span','',tr(INFO[ev].d)));b.onclick=()=>brief(ev);grid.append(b)});
     c.append(grid);
@@ -76,7 +77,7 @@ function setupEvent(ev){
     G.fx=0;G.fy=-12;G.lives=3;G.goals=0;G.hopCd=0;
     G.lanes=[
       {y:-8,spd:7,ty:0,cars:[-14,6]},{y:-4,spd:-9,ty:1,cars:[-8,12]},
-      {y:0,spd:11,ty:14,cars:[-16,8]},{y:4,spd:-8,ty:2,cars:[-12,4,16]},{y:8,spd:10,ty:14,cars:[-10,14]}];
+      {y:0,spd:11,ty:5,cars:[-16,8]},{y:4,spd:-8,ty:2,cars:[-12,4,16]},{y:8,spd:10,ty:5,cars:[-10,14]}];
     pl.x=FRG.x;pl.y=FRG.y-12;pl.z=0;pl.jump=true;G.cx=FRG.x;G.cy=FRG.y;G.cz=world.hg(FRG.x,FRG.y)+2;G.ch=38;G.camSnap=true}
   else if(ev==='hoops'){
     G.ball=0;G.made=0;G.ang=44;G.angDir=1;G.chargeT=0;G.hb=null;G.phase='aim';
@@ -126,7 +127,7 @@ function tick(dt){
       G.hopCd=.22;self.Sound?.tap?.();checkFroggerGoal()}
     for(const l of G.lanes)for(let i=0;i<l.cars.length;i++){
       l.cars[i]+=l.spd*dt;if(l.cars[i]>20)l.cars[i]=-20;else if(l.cars[i]<-20)l.cars[i]=20;
-      if(Math.abs(G.fy-l.y)<1.8&&Math.abs(G.fx-l.cars[i])<(l.ty===14?5.5:2.4)){
+      if(Math.abs(G.fy-l.y)<1.8&&Math.abs(G.fx-l.cars[i])<(l.ty===5?5.5:2.4)){
         G.lives--;pl.shake=.5;self.Sound?.buzz?.();flashMsg(tr('SQUASH!')+' ('+G.lives+' '+tr('left')+')',900);
         G.fx=0;G.fy=-12;if(G.lives<=0){finishEvent(G.goals+'/3 '+tr('crossings'));return}}}
     pl.x=FRG.x+G.fx;pl.y=FRG.y+G.fy}
@@ -160,7 +161,7 @@ function frame({add,who,li,see}){
   if(S.mode==='oamenu'){add(44,SPK.x+4,SPK.y,0,0,[1,1,1],0,0,0,0,0);return}
   if(G.ev==='frogger'){
     for(let x=-12;x<=12;x+=6)add(11,FRG.x+x,FRG.y+12,.2,0,[1,.86,.18],0);
-    for(const l of G.lanes)for(const cx of l.cars)add(l.ty,FRG.x+cx,FRG.y+l.y,0,l.spd>0?0:Math.PI,l.ty===14?[.08,.55,.95]:[.9,.25,.18],0);
+    for(const l of G.lanes)for(const cx of l.cars)add(l.ty,FRG.x+cx,FRG.y+l.y,0,l.spd>0?0:Math.PI,l.ty===5?[.08,.55,.95]:[.9,.25,.18],0);
     who(0,FRG.x+G.fx,FRG.y+G.fy,.1,Math.PI/2,[.18,.88,.32],0,[1,1,1],0,0)}
   else if(G.ev==='hoops'){
     add(44,SPK.x+4.4,SPK.y,0,0,[1,1,1],0,0,0,0,0);

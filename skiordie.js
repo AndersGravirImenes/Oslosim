@@ -126,6 +126,7 @@ function menu(){
   card(c=>{
     c.append(el('p','over',tr("Rodney's Ski Shop · Holmenkollen")),el('h2','','Ski or Die'));
     c.append(el('p','',tr('Five classic 90s winter arcade events in 3D Holmenkollen! Play the full 5-event tournament or pick any event.')));
+    self.OSLO_RETRO?.appendBeat(c,el,'skidie','');
     const tb=el('div','btns'),tBtn=el('button','pri',tr('All 5 events (Tournament)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
     tBtn.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};
     tb.append(tBtn);c.append(tb);

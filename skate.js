@@ -70,6 +70,7 @@ function menu(){
   card(c=>{
     c.append(el('p','over',tr('Rådhusplassen & Operataket · Oslo')),el('h2','','Skate or Die: Oslo'));
     c.append(el('p','',tr('Five classic street and ramp skate events across Oslo! Play the full tournament or pick an event.')));
+    self.OSLO_RETRO?.appendBeat(c,el,'skate','');
     const tb=el('button','pri',tr('All 5 events (Tournament)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
     tb.style.width='100%';tb.style.marginTop='8px';
     tb.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};

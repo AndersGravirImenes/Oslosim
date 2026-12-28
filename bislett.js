@@ -102,6 +102,7 @@ function menu(){
   card(c=>{
     c.append(el('p','over',tr('Bislett Games · Oslo')),el('h2','','Bislett Games'));
     c.append(el('p','',tr('Five classic Track & Field events in 3D inside Bislett Stadion! Play the full Pentathlon or pick any event.')));
+    self.OSLO_RETRO?.appendBeat(c,el,'bislett','');
     const tb=el('button','pri'),ts=el('span','',tr('All 5 events (Pentathlon)'));
     tb.append(ts);if(rec.total>0)tb.append(el('small','',' · '+tr('Best total')+': '+rec.total+' p'));
     tb.style.marginTop='10px';tb.style.width='100%';
