@@ -42,6 +42,16 @@ function drawParts(X,L,list,env){
       q.forEach((a,i)=>{const b=q[(i+1)%4],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=dir(...N[i]),nb=bay?Math.max(0,Math.floor((l-.3)/bay)):0,V=(p,u,v)=>B.v(...P(...p),L+z0+v,bay?u+(nb*bay-l)/2:u,v,bay?nb+seed:-1-seed,H,n,w);quad(K,V(a,0,0),V(b,l,0),V(b,l,H),V(a,0,H))});
       quad(K,...q.map(p=>B.v(...P(...p),L+z1,p[0],p[1],0,1,UP,col(roof,'stone'))));fill(rf,[flat(q)],1);if(z0<2.5){solid(q);fill(ras,[flat(q)],200)}},
     box({r,z,c,m,top,hard}){bx(...r,L+z[0],L+z[1],col(c,m),top&&col(top,m));if(hard)solid(rect(r))},
+    // a block on any outline, with holes for its yards. z is above `level`, and the walls may go down into a slope
+    block({rings,z,c,m,top}){const[z0,z1]=z,k=col(c,m);for(const q of rings){let s=0;q.forEach((a,i)=>{const b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=dir((b[1]-a[1])/l,-(b[0]-a[0])/l),V=(p,t,h)=>B.v(...P(...p),L+h,s+t,h-z0,0,1,n,k);quad(K,V(a,0,z0),V(b,l,z0),V(b,l,z1),V(a,0,z1));s+=l});solid(q)}
+      const f=rings.map(flat),A=[],H=[];for(const q of f){if(A.length)H.push(A.length/2);A.push(...q)}const b=B.n;for(let i=0;i<A.length;i+=2)B.v(A[i],A[i+1],L+z1,A[i],A[i+1],0,1,UP,col(top||c,'stone'));for(const i of cut(A,H))K.push(b+i);fill(rf,f,1);fill(ras,f,200)},
+    // a finished model, packed by tools/city/holmenkollen.py: corners in steps of 2 cm with their normals, then the triangles
+    mesh({c,m,d}){const r=new Reader(b64(d)),n=r.u(),t=r.u(),k=col(c,m),b=B.n,q=[0,0,0,0,0,0];
+      for(let i=0;i<n;i++){for(let j=0;j<6;j++)q[j]+=r.z();const[u,v,z]=[q[0]/50,q[1]/50,q[2]/50],l=Math.hypot(q[3],q[4],q[5])||1,x=q[3]/l,y=q[4]/l,g=Math.hypot(x,y),lean=g>.3;B.v(...P(u,v),L+z,lean?(v*x-u*y)/g:u,lean?z:v,.5,m==='glass'?0:1,dir(x,y,q[5]/l),k)}
+      let e=0;for(let i=0;i<t*3;i++)K.push(b+(e+=r.z()))},
+    // what a walker bumps into, and what is under a roof, for a model whose own shape does not say it
+    walls({paths}){for(const q of paths)for(let i=1;i<q.length;i++)seg.push(...P(...q[i-1]),...P(...q[i]))},
+    under({rings}){for(const q of rings)fill(rf,[flat(q)],1)},
     // a strip round the edge of a rectangle
     frame({r:[u0,v0,u1,v1],z,w,c,m}){const k=col(c,m),a=L+z[0],b=L+z[1];bx(u0-w,v0-w,u1+w,v0,a,b,k);bx(u0-w,v1,u1+w,v1+w,a,b,k);bx(u0-w,v0,u0,v1,a,b,k);bx(u1,v0,u1+w,v1,a,b,k)},
     round({at:[u,v],rings,c,m,stretch=[1,1],hard}){lathe(u,v,rings.map(([r,z])=>[r,L+z]),col(c,m),...stretch);if(hard){const r=Math.max(...rings.map(q=>q[0]));solid(Array.from({length:8},(_,i)=>[u+Math.cos(i*Math.PI/4)*r,v+Math.sin(i*Math.PI/4)*r]))}},

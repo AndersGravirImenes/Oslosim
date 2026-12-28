@@ -382,7 +382,7 @@ function stepClock(dt){
 function floorToY(f,H){return H-64-f*FLOOR_H*G.zoom+G.camY}
 function colToX(c,W){const tw=COLS*CELL_W*G.zoom;return(W-tw)/2+c*CELL_W*G.zoom}
 function screenToFC(sx,sy){
-  const W=G.cv.width,H=G.cv.height,tw=COLS*CELL_W*G.zoom,x0=(W-tw)/2;
+  const W=G.cv.W,H=G.cv.H,tw=COLS*CELL_W*G.zoom,x0=(W-tw)/2;
   const c=Math.floor((sx-x0)/(CELL_W*G.zoom));
   const f=Math.floor((H-64+G.camY-sy)/(FLOOR_H*G.zoom));
   return{f,c}}
@@ -397,7 +397,7 @@ function skyColors(){
 
 function drawTower(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  const W=cv.width,H=cv.height,z=G.zoom,cw=CELL_W*z,fh=FLOOR_H*z;
+  const W=cv.W,H=cv.H,z=G.zoom,cw=CELL_W*z,fh=FLOOR_H*z;
   const tw=COLS*cw,x0=(W-tw)/2,yGnd=floorToY(1,H);
   // 1. Dynamic Oslo Sky
   const[s0,s1,s2]=skyColors();
@@ -531,7 +531,7 @@ function ensureUI(){
   const lang=self.OSLO_LANG?.lang;
   if(G.uiEl){if(G.uiLang===lang)return;G.uiEl.remove();G.drag=null}
   G.uiLang=lang;
-  const wrap=el('div','');wrap.id='stWrap';
+  const wrap=el('div','gui');wrap.id='stWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#161b22;color:#f4f7fb;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='stTop';
   top.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding:6px 10px;background:rgba(16,22,32,.95);border-bottom:2px solid #c9a24b;font-size:12.5px;z-index:2';
@@ -539,16 +539,16 @@ function ensureUI(){
   const spd=el('div','');spd.id='stSpd';spd.style.cssText='display:flex;gap:4px';
   for(const[v,lbl]of[[0,'❚❚'],[1,'1×'],[2,'2×'],[4,'4×']]){
     const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';
-    b.style.cssText='min-height:30px;padding:2px 8px;font-size:12px;border-color:#c9a24b';
+    b.style.cssText='padding:2px 8px;font-size:12px;border-color:#c9a24b';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
-  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:30px;padding:2px 9px;font-size:12px;border-color:#c9a24b';svb.onclick=()=>saveGame(false);
-  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:30px;padding:2px 9px;font-size:12px';mb.onclick=()=>{saveGame(true);toMenu()};
+  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='padding:2px 9px;font-size:12px;border-color:#c9a24b';svb.onclick=()=>saveGame(false);
+  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='padding:2px 9px;font-size:12px';mb.onclick=()=>{saveGame(true);toMenu()};
   top.append(hud,spd,svb,mb);
   const mid=el('div','');mid.style.cssText='position:relative;flex:1;overflow:hidden;touch-action:none';
   const cv=el('canvas','');cv.id='stCanvas';cv.style.cssText='width:100%;height:100%;display:block;cursor:pointer';
   const ctrl=el('div','');ctrl.style.cssText='position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px';
   for(const[lbl,fn,tt]of[['▲',()=>{G.camY=clamp(G.camY+110,0,720)},tr('Up')],['▼',()=>{G.camY=clamp(G.camY-110,0,720)},tr('Down')],['+',()=>{G.zoom=clamp(G.zoom*1.18,.42,1.65)},tr('Zoom in')],['−',()=>{G.zoom=clamp(G.zoom/1.18,.42,1.65)},tr('Zoom out')]]){
-    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='min-height:34px;width:34px;padding:0;font-size:15px;background:rgba(16,22,32,.85);border-color:#c9a24b';b.onclick=fn;ctrl.append(b)}
+    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='padding:0;font-size:15px;background:rgba(16,22,32,.85);border-color:#c9a24b';b.onclick=fn;ctrl.append(b)}
   const mod=el('div','');mod.id='stModal';
   mod.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 26px));max-height:calc(100% - 34px);overflow-y:auto;background:#f4ead0;color:#211a11;border:4px double #5a4222;border-radius:8px;padding:16px 18px;box-shadow:0 16px 48px rgba(0,0,0,.65);display:none;z-index:5';
   mid.append(cv,ctrl,mod);
@@ -556,13 +556,13 @@ function ensureUI(){
   bot.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 10px 26px;background:rgba(16,22,32,.96);border-top:2px solid #c9a24b';
   for(const T of TOOLS){
     const b=el('button','sec',tr(T.n)+(T.cost?' '+Math.round(T.cost/1000)+'k':''));b.id='stTool_'+T.id;b.type='button';b.title=T.desc?tr(T.desc):'';
-    b.style.cssText='min-height:34px;padding:3px 9px;font-size:12px;border-color:#c9a24b';
+    b.style.cssText='padding:3px 9px;font-size:12px;border-color:#c9a24b';
     b.onclick=()=>{G.tool=T.id;renderHud()};bot.append(b)}
-  const fin=el('button','sec',tr('Summary'));fin.id='stDone';fin.type='button';fin.style.cssText='min-height:34px;padding:3px 9px;font-size:12px;border-color:#c9a24b';fin.onclick=()=>finishGame(false);
+  const fin=el('button','sec',tr('Summary'));fin.id='stDone';fin.type='button';fin.style.cssText='padding:3px 9px;font-size:12px;border-color:#c9a24b';fin.onclick=()=>finishGame(false);
   bot.append(fin);
   wrap.append(top,mid,bot);document.body.append(wrap);
-  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
-  const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));G.zoom=clamp(Math.min(cv.width/(COLS*CELL_W+96),1.15),.42,1.15);if(active())drawTower()};
+  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
+  const resize=()=>{self.OSLO_RETRO.fit(cv);G.zoom=clamp(Math.min(cv.W/(COLS*CELL_W+96),1.15),.42,1.15);if(active())drawTower()};
   if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
   cv.addEventListener('pointerdown',e=>{G.drag={y:e.clientY,camY:G.camY,moved:false}});
   cv.addEventListener('pointermove',e=>{
@@ -609,12 +609,12 @@ function renderModal(){
   if(G.modal.shaft){
     const sh=G.modal.shaft;
     const hd=el('div','');hd.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #5a4222;padding-bottom:6px;margin-bottom:8px';
-    const x=el('button','sec','✕');x.style.cssText='min-height:30px;padding:0 10px;color:#211a11;border-color:#5a4222;background:transparent';x.onclick=closeModal;
+    const x=el('button','sec','✕');x.style.cssText='padding:0 10px;color:#211a11;border-color:#5a4222;background:transparent';x.onclick=closeModal;
     hd.append(el('h3','',(sh.kind==='express'?tr('Express'):tr('Elevator'))+` (${floorLabel(sh.f0)}–${floorLabel(sh.f1)})`),x);m.append(hd);
     const carsP=el('p','');carsP.append(document.createTextNode(tr('Cars')+': '),el('b','',`${sh.cars.length}/4`));
     m.append(carsP);
     const row=el('div','');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
-    const mk=(l,fn,p=false)=>{const b=el('button',p?'pri':'sec',l);b.style.cssText='min-height:34px;padding:3px 10px;font-size:12.5px'+(p?'':';color:#211a11;border-color:#5a4222;background:transparent');b.onclick=()=>{fn();renderModal()};return b};
+    const mk=(l,fn,p=false)=>{const b=el('button',p?'pri':'sec',l);b.style.cssText='padding:3px 10px;font-size:12.5px'+(p?'':';color:#211a11;border-color:#5a4222;background:transparent');b.onclick=()=>{fn();renderModal()};return b};
     row.append(
       mk(tr('Add car')+' ('+fmtKr(sh.kind==='express'?36000:22000)+')',()=>addCarToShaft(sh),true),
       mk(tr('Extend up')+' (kr 9 000)',()=>extendShaft(sh,1)),

@@ -1,7 +1,7 @@
 // The ski jump at Holmenkollen, hidden: it is in no menu, on no map and has no sign. Whoever comes close to the hill is offered it with R, as at a tram stop.
 // The game itself is a page of its own in kollen/, which opens over the city and is only fetched then. The city stands still meanwhile.
 function Kollenhopp({O,S}){
-const{st,pl,say,hooks}=O,TOP=[-4766,6117],DIR=[.87758,-.47943],LEN=150,NEAR=35; // the tower and the way down from it, as in data/extra.json
+const{st,pl,say,hooks}=O,TOP=[-4766,6119.5],DIR=[0.86245,-0.50614],LEN=150,NEAR=35; // the tower and the way down from it, as in data/holmenkollen.json
 let box=null,busy=false;
 const tr=s=>self.OSLO_LANG?.t(s)||s;
 // metres from the line down the middle of the hill

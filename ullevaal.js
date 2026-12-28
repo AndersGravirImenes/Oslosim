@@ -1,4 +1,4 @@
-// Ullevaal Arcade — 4 football retro events + Ullevaal Cup inside Ullevaal Stadion (alongside existing stadium.js bPenalty).
+// Penalty King (Straffekongen) — 4 football retro events + Ullevaal Cup inside Ullevaal Stadion (alongside existing stadium.js bPenalty).
 function UllevaalArcade(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -54,7 +54,7 @@ function menu(){
   snapCam(UL_O.x,UL_O.y,fl+1.5,120,UL_A+.2,.74);
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Ullevaal Stadion · Oslo')),el('h2','','Ullevaal Arcade'));
+    c.append(el('p','over',tr('Ullevaal Stadion · Oslo')),el('h2','',tr('Penalty King')));
     c.append(el('p','',tr('Four retro football challenges inside Norway\'s national stadium! Play the full Ullevaal Cup or pick an event.')));
     self.OSLO_RETRO?.appendBeat(c,el,'ullevaal','');
     const tb=el('button','pri',tr('All 4 events (Ullevaal Cup)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
@@ -62,7 +62,7 @@ function menu(){
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';
     EVENTS.forEach(ev=>{const b=el('button','game'),sc=rec[ev]||0;b.append(el('b','',tr(INFO[ev].n)+(sc?' · '+sc+' p':'')),el('span','',tr(INFO[ev].d)));b.onclick=()=>{G.tour=false;brief(ev)};grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('ullevaal','Ullevaal Arcade · Oslo Simulator',rec.total||0),me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('ullevaal','Penalty King · Oslo Simulator',rec.total||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){tb.click();return true}}})}
 
 function brief(ev){
@@ -79,7 +79,7 @@ function brief(ev){
     c.append(el('p','rules',tr(ctrl)));
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
-    B.append(go,bk,shareBtn('ullevaal/'+ev,'Ullevaal Arcade: '+tr(INFO[ev].n),rec));c.append(B);
+    B.append(go,bk,shareBtn('ullevaal/'+ev,'Penalty King: '+tr(INFO[ev].n),rec));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function setupEvent(ev){
@@ -109,14 +109,14 @@ function finishEvent(summary=''){
       const L=el('div','res');EVENTS.forEach((ev,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',tr(INFO[ev].n)),el('em','',(G.tourScores[i]||0)+' p'));L.append(r)});c.append(L);
       const B=el('div','btns'),ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};hub.onclick=menu;m.onclick=toMenu;
-      B.append(ag,hub,shareBtn('ullevaal','Ullevaal Arcade',tot),m);c.append(B);
+      B.append(ag,hub,shareBtn('ullevaal','Penalty King',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',score+' p'));
     self.OSLO_RETRO?.appendBeat?.(c,el,'ullevaal',G.ev,score,false,'p');
     c.append(el('p','',(summary?summary+' · ':'')+(best&&score>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,score)+' p')));
     const B=el('div','btns');
-    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('ullevaal','Ullevaal Arcade'))}
-    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('ullevaal/'+G.ev,'Ullevaal Arcade: '+tr(INFO[G.ev].n),score))}
+    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('ullevaal','Penalty King'))}
+    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('ullevaal/'+G.ev,'Penalty King: '+tr(INFO[G.ev].n),score))}
     const m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -172,7 +172,7 @@ function air(dt){
 function frame({add,who,li,see}){
   const fl=ulFloor();
   if(!active()){
-    if(see(ENTRY.x,ENTRY.y)){const ez=grassZ(ENTRY.x,ENTRY.y,fl);add(30,ENTRY.x,ENTRY.y,ez+.2,S.t,[1,.86,.18],0,0,0,0,0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('ulhi','E  Ullevaal Arcade',ENTRY.x,ENTRY.y,ez+2.4,'stop','#1d4f8a')}
+    if(see(ENTRY.x,ENTRY.y)){const ez=grassZ(ENTRY.x,ENTRY.y,fl);add(30,ENTRY.x,ENTRY.y,ez+.2,S.t,[1,.86,.18],0,0,0,0,0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('ulhi','E  '+tr('Penalty King'),ENTRY.x,ENTRY.y,ez+2.4,'stop','#1d4f8a')}
     return}
   if(S.mode==='ulmenu')return;
   if(G.ev!=='keepie'){
@@ -197,8 +197,8 @@ function hud(){
 function mini(c,X,Y){if(!active())return;c.save();c.fillStyle='#1d4f8a';c.beginPath();c.arc(X(ENTRY.x),Y(ENTRY.y),6,0,7);c.fill();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#1d4f8a';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='ulplay'?tr(G.ev==='keeper'?'Dive!':G.ev==='keepie'?'Kick!':'Shoot!'):'';
-const hint=()=>S.mode==='ulplay'?'A/D · Space  '+actLabel():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Ullevaal Arcade':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Ullevaal Arcade':'';
+const hint=()=>S.mode==='ulplay'?'A/D · Space  '+actLabel():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  '+tr('Penalty King'):'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Penalty King':'';
 const use=()=>S.mode==='ulplay'?action():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='ulplay'&&k==='Space'?action():false;
 if($('bUllevaal'))$('bUllevaal').onclick=e=>{e.currentTarget.blur();menu()};

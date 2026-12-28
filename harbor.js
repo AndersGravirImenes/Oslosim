@@ -1,4 +1,4 @@
-// Oslo Harbour Line — Classic 1987 shipping tycoon & manual harbor docking simulator.
+// Harbour Boss (Havnesjefen) — Classic 1987 shipping tycoon & manual harbor docking simulator.
 function HarborOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -347,7 +347,7 @@ function startDocking(shipId=null,bonusPayout=25000,practice=false,portId=null){
     berth:{...HM.berth},
     ice,fog,done:false,result:null,t:0,dmgCost:0
   };
-  renderDockControls();drawCanvas();return true}
+  renderDockControls();renderAlert();drawCanvas();return true}
 
 function stepDock(dt){
   const d=G.dock;if(!d||d.done)return;
@@ -502,7 +502,7 @@ function drawMap(ctx,W,H){
   poly([[0.12,0.86],[0.56,0.88],[0.72,0.78],[1,0.76],[1,1],[0,1]],'#4a6342','#233520');
   // Labels
   ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='800 13px Overpass,sans-serif';ctx.textAlign='center';
-  ctx.fillText('NORWAY',W*0.24,H*0.14);ctx.fillText('SWEDEN',W*0.84,H*0.28);ctx.fillText('NORTH SEA',W*0.26,H*0.62);ctx.fillText('SKAGERRAK',W*0.50,H*0.48);
+  ctx.fillText(tr('NORWAY'),W*0.24,H*0.14);ctx.fillText(tr('SWEDEN'),W*0.84,H*0.28);ctx.fillText(tr('NORTH SEA'),W*0.26,H*0.62);ctx.fillText('SKAGERRAK',W*0.50,H*0.48);
   // Active ship route arcs
   for(const s of G.fleet){
     if(!s.trip)continue;
@@ -523,8 +523,8 @@ function drawMap(ctx,W,H){
     ctx.strokeStyle='#0f172a';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(px,py,p.home?7:5.5,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(15,23,42,.82)';
-    const lbl=p.n+(dockedHere?' ('+dockedHere+')':'');
-    ctx.font=`700 ${W<520?9:11}px Overpass,sans-serif`;
+    const lbl=tr(p.n)+(dockedHere?' ('+dockedHere+')':'');
+    ctx.font=`700 ${W<520?11:12}px Overpass,sans-serif`;
     const lw=ctx.measureText(lbl).width+8;
     ctx.fillRect(px-lw/2,py+9,lw,15);
     ctx.fillStyle=p.home?'#ffd23c':'#fff';ctx.fillText(lbl,px,py+20)}
@@ -543,26 +543,28 @@ function drawDock(ctx,W,H){
   ctx.fillStyle='#0a3052';ctx.fillRect(0,0,W,H);
   const sc=Math.min(W/760,H/420),ox=(W-760*sc)/2,oy=(H-420*sc)/2;
   ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
+  // the basin shrinks on a phone, but the words on it stay readable
+  const px=n=>Math.max(n,12/sc),word=(t,x,y)=>{const w=ctx.measureText(t).width/2+4;ctx.fillText(t,clamp(x,w,760-w),y)};
   ctx.strokeStyle='rgba(125,211,252,.18)';ctx.lineWidth=1.5;
   for(let i=0;i<14;i++){const rx=((i*80+G.animT*16)%740),ry=110+(i%5)*55;ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx+24,ry);ctx.stroke()}
   // Harbor-specific stone piers, locks & headlands
   for(const ob of(d.obstacles||[])){
     ctx.fillStyle=ob.col||'#64748b';ctx.fillRect(ob.x,ob.y,ob.w,ob.h);
     ctx.strokeStyle='rgba(15,23,42,.45)';ctx.lineWidth=2;ctx.strokeRect(ob.x,ob.y,ob.w,ob.h);
-    if(ob.lbl){ctx.fillStyle='#f8fafc';ctx.font='800 12px Overpass,sans-serif';ctx.textAlign='center';ctx.fillText(ob.lbl,ob.x+ob.w/2,ob.y+ob.h/2+4)}}
+    if(ob.lbl){ctx.fillStyle='#f8fafc';ctx.font=`800 ${px(12)}px Overpass,sans-serif`;ctx.textAlign='center';word(tr(ob.lbl),ob.x+ob.w/2,ob.y+ob.h/2+4)}}
   // Target berth with yellow fenders
   const b=d.berth;
   ctx.fillStyle='rgba(55,214,122,.28)';ctx.strokeStyle='#37d67a';ctx.lineWidth=2.5;ctx.setLineDash([6,4]);
   ctx.fillRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);ctx.strokeRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);ctx.setLineDash([]);
   ctx.fillStyle='#ffd23c';for(let i=0;i<4;i++)ctx.fillRect(b.x-36+i*22,b.y-b.h/2-4,8,5);
-  ctx.fillStyle='#86efac';ctx.font='800 11px Overpass,sans-serif';ctx.textAlign='center';ctx.fillText(tr('BERTH HERE'),b.x,b.y+4);
+  ctx.fillStyle='#86efac';ctx.font=`800 ${px(12)}px Overpass,sans-serif`;ctx.textAlign='center';word(tr('BERTH HERE'),b.x,b.y+4);
   // Wind & current vectors
   ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(65,150);ctx.lineTo(65+d.windX*55,150+d.windY*55);ctx.stroke();
-  ctx.fillStyle='#38bdf8';ctx.font='700 10px Overpass,sans-serif';ctx.fillText(tr('WIND'),65,136);
+  ctx.fillStyle='#38bdf8';ctx.font=`700 ${px(12)}px Overpass,sans-serif`;word(tr('WIND'),65,136);const cX=65+px(12)*6;
   if(Math.abs(d.currX)>0.01||Math.abs(d.currY)>0.01){
-    ctx.strokeStyle='#22d3ee';ctx.beginPath();ctx.moveTo(135,150);ctx.lineTo(135+d.currX*55,150+d.currY*55);ctx.stroke();
-    ctx.fillStyle='#22d3ee';ctx.fillText(tr('CURR'),135,136)}
+    ctx.strokeStyle='#22d3ee';ctx.beginPath();ctx.moveTo(cX,150);ctx.lineTo(cX+d.currX*55,150+d.currY*55);ctx.stroke();
+    ctx.fillStyle='#22d3ee';ctx.fillText(tr('CURR'),cX,136)}
   // Drifting ice floes
   for(const ic of d.ice){
     ctx.fillStyle='#e0f2fe';ctx.strokeStyle='#7dd3fc';ctx.lineWidth=1.5;
@@ -578,15 +580,18 @@ function drawDock(ctx,W,H){
   ctx.restore();
   for(const f of d.fog){
     ctx.fillStyle='rgba(226,232,240,.36)';ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
-  ctx.fillStyle='rgba(15,23,42,.82)';ctx.fillRect(14,376,390,30);
-  ctx.fillStyle='#fff';ctx.font='700 11px Overpass,sans-serif';ctx.textAlign='left';
-  ctx.fillText(`${portById(d.portId).n} · ${tr('Spd')}: ${Math.round(hyp(d.vx,d.vy))} · ${tr('Eng')}: ${d.throttle.toFixed(1)} · ${tr('Hull')}: ${Math.round(d.hull)}% · ${tr('Dmg')}: ${fmtKr(d.dmgCost)}`,22,395);
-  ctx.restore()}
+  ctx.restore();
+  // the state of the ship, at the top of the picture in the size of the page, on as many lines as it needs
+  ctx.font='700 14px Overpass,sans-serif';ctx.textAlign='left';
+  const L=[''];for(const p of[tr(portById(d.portId).n),`${tr('Spd')}: ${Math.round(hyp(d.vx,d.vy))}`,`${tr('Eng')}: ${d.throttle.toFixed(1)}`,`${tr('Hull')}: ${Math.round(d.hull)}%`,`${tr('Dmg')}: ${fmtKr(d.dmgCost)}`]){
+    const n=L[L.length-1],q=n?n+' · '+p:p;if(n&&ctx.measureText(q).width>W-32)L.push(p);else L[L.length-1]=q}
+  ctx.fillStyle='rgba(15,23,42,.82)';ctx.fillRect(8,8,Math.max(...L.map(l=>ctx.measureText(l).width))+16,L.length*20+8);
+  ctx.fillStyle='#fff';L.forEach((l,i)=>ctx.fillText(l,16,27+i*20))}
 
 function drawCanvas(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  if(G.view==='dock'&&G.dock)drawDock(ctx,cv.width,cv.height);
-  else drawMap(ctx,cv.width,cv.height)}
+  if(G.view==='dock'&&G.dock)drawDock(ctx,cv.W,cv.H);
+  else drawMap(ctx,cv.W,cv.H)}
 
 // ---- UI
 function ensureUI(){
@@ -598,26 +603,26 @@ function ensureUI(){
     css.textContent=`
       #haScenBar{display:none;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:3px 10px;background:#0a2540;border-bottom:1px solid #ffd23c;font-size:11.5px;z-index:3;cursor:pointer}
       #haAlert{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:min(480px,calc(100% - 32px));background:#f8fafc;color:#0f172a;border:2px solid #0c3354;border-left:6px solid #c8102e;border-radius:6px;padding:6px 10px;display:none;align-items:center;gap:8px;z-index:4}
-      #haDockBar{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;display:none;flex-wrap:wrap;justify-content:center;gap:5px;padding:6px 10px;background:rgba(10,37,64,.9);border:1px solid #ffd23c;border-radius:8px;z-index:4}
+      #haDockBar{position:absolute;width:max-content;max-width:calc(100% - 16px);left:50%;transform:translateX(-50%);bottom:8px;display:none;flex-wrap:wrap;justify-content:center;gap:5px;padding:6px 10px;background:rgba(10,37,64,.9);border:1px solid #ffd23c;border-radius:8px;z-index:4}
       #haBot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px 8px 26px;background:linear-gradient(0deg,#082038,#0f3557);border-top:2px solid #ffd23c;z-index:3}
       @media(max-width:680px){
         #haScenBar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:3px 6px;font-size:11px;scrollbar-width:none}
         #haBot{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;padding:4px 6px 26px;scrollbar-width:none}
-        #haBot button{flex:0 0 auto;min-height:28px;padding:2px 8px;font-size:11px}
+        #haBot button{flex:0 0 auto;padding:2px 8px;font-size:11px}
         #haTop{padding:4px 6px;gap:3px 6px;font-size:11px}
       }`;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='haWrap';
+  const wrap=el('div','gui');wrap.id='haWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#0a2540;color:#f8fafc;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='haTop';
   top.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 10px;background:linear-gradient(180deg,#0f3557,#082038);border-bottom:2px solid #ffd23c;font-size:12px;z-index:3';
   const hud=el('div','');hud.id='haStats';hud.style.cssText='display:flex;flex-wrap:wrap;gap:3px 10px;flex:1 1 260px;align-items:center;font-variant-numeric:tabular-nums';
   const spd=el('div','');spd.id='haSpd';spd.style.cssText='display:flex;gap:3px';
   for(const[v,lbl]of[[0,'❚❚'],[1,'1×'],[2,'2×'],[4,'4×']]){
-    const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';b.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#ffd23c';
+    const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';b.style.cssText='padding:2px 7px;font-size:11.5px;border-color:#ffd23c';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
-  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#ffd23c';svb.onclick=()=>saveGame(false);
-  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
+  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='padding:2px 8px;font-size:11.5px;border-color:#ffd23c';svb.onclick=()=>saveGame(false);
+  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
   top.append(hud,spd,svb,mb);
   const scenBar=el('div','');scenBar.id='haScenBar';
   const mid=el('div','');mid.style.cssText='position:relative;flex:1;overflow:hidden;touch-action:none';
@@ -633,7 +638,7 @@ function ensureUI(){
   mid.append(cv,al,dockBar,mod,evMod,arrMod);
 
   const bot=el('div','');bot.id='haBot';
-  const mkB=(id,lbl,fn,col='#ffd23c')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`min-height:30px;padding:2px 9px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
+  const mkB=(id,lbl,fn,col='#ffd23c')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`padding:2px 9px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
   bot.append(
     mkB('haMMarket','📦 '+tr('Freight Market'),()=>{G.modal='ha';G.modalTab='market';renderModal()}),
     mkB('haMFleet','🚢 '+tr('Fleet & Shipyard'),()=>{G.modal='ha';G.modalTab='fleet';renderModal()},'#38bdf8'),
@@ -642,16 +647,16 @@ function ensureUI(){
     mkB('haMDone',tr('Summary'),()=>finishGame(false),'#cbd5e1')
   );
   wrap.append(top,scenBar,mid,bot);document.body.append(wrap);
-  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
+  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
   renderAlert();renderDockControls();renderEventModal();renderArrival();
-  const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawCanvas()};
+  const resize=()=>{self.OSLO_RETRO.fit(cv);if(active())drawCanvas()};
   if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize}
 
 function renderDockControls(){
   const bar=$('haDockBar');if(!bar)return;bar.textContent='';
   if(G.view!=='dock'||!G.dock){bar.style.display='none';return}
   bar.style.display='flex';
-  const mk=(l,fn)=>{const b=el('button','sec',l);b.type='button';b.style.cssText='min-height:30px;padding:2px 9px;font-size:11.5px;border-color:#ffd23c';b.onclick=fn;bar.append(b)};
+  const mk=(l,fn)=>{const b=el('button','sec',l);b.type='button';b.style.cssText='padding:2px 9px;font-size:11.5px;border-color:#ffd23c';b.onclick=fn;bar.append(b)};
   mk('▲ '+tr('Ahead'),()=>{if(G.dock)G.dock.throttle=clamp(G.dock.throttle+0.5,-2,2)});
   mk('▼ '+tr('Astern'),()=>{if(G.dock)G.dock.throttle=clamp(G.dock.throttle-0.5,-2,2)});
   mk('◀ '+tr('Port'),()=>{if(G.dock)G.dock.rudder=clamp(G.dock.rudder-0.5,-1,1)});
@@ -666,7 +671,7 @@ function renderScenarioBar(){
   const wasOn=bar.style.display==='flex';
   if(!sc||!sc.endYear){bar.style.display='none';if(wasOn)G.resize?.();return}
   bar.style.display='flex';bar.textContent='';
-  const hd=el('b','',`${sc.icon} ${tr(sc.title)} · ⏳ Y${sc.endYear}`);
+  const hd=el('b','',`${sc.icon} ${tr(sc.title)} · ${tr('⏳ Y'+sc.endYear)}`);
   hd.style.cssText='color:#ffd23c;white-space:nowrap;flex:0 0 auto';bar.append(hd);
   for(const it of sc.checks()){
     const sp=el('span','',`${it.ok?'✅':'○'} ${it.short}`);sp.title=tr(it.lbl);
@@ -680,7 +685,7 @@ function renderAlert(){
   bar.style.display='flex';bar.textContent='';
   const txt=el('div','');txt.style.cssText='flex:1;min-width:0;font-size:11.5px;line-height:1.25';
   txt.innerHTML=`<small style="opacity:.7">${G.alert.date}</small> <b>${tr(G.alert.title)}</b><br>${tr(G.alert.body)}`;
-  const x=el('button','sec','✕');x.type='button';x.style.cssText='min-height:24px;width:24px;padding:0;color:#0f172a;background:transparent;border:1px solid #94a3b8';
+  const x=el('button','sec','✕');x.type='button';x.style.cssText='padding:0;color:#0f172a;background:transparent;border:1px solid #94a3b8';
   x.onclick=()=>{G.alert=null;bar.style.display='none'};bar.append(txt,x)}
 
 function renderArrival(){
@@ -725,7 +730,7 @@ function renderModal(){
   const m=$('haModal');if(!m)return;m.textContent='';
   if(!G.modal){m.style.display='none';return}
   m.style.display='block';
-  const btn=(l,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',l);b.type='button';b.style.cssText='min-height:26px;padding:2px 8px;font-size:11.5px'+(pri?'':';color:#0f172a;border-color:#0c3354;background:transparent');b.onclick=fn;return b};
+  const btn=(l,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',l);b.type='button';b.style.cssText='padding:2px 8px;font-size:11.5px'+(pri?'':';color:#0f172a;border-color:#0c3354;background:transparent');b.onclick=fn;return b};
   const hdr=el('div','');hdr.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0c3354;padding-bottom:6px;margin-bottom:8px';
   hdr.append(el('h3','',tr('Oslo Havn Office')),btn('✕',closeModal));m.append(hdr);
   const tabs=el('div','');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px';
@@ -805,7 +810,7 @@ function finishScenario(won){
     sb.onclick=()=>{G.scenario=null;G.scenDone=null;G.ended=false;card(null);S.mode='haplay';G.speed=1;if(G.uiEl)G.uiEl.style.display='flex';setHash('harbor');G.resize?.();renderHud();drawCanvas()};
     const rt=el('button','sec',tr('Retry scenario'));rt.onclick=()=>startScenario(sc.id);
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;
-    B.append(sb,rt,shareBtn('harbor','Oslo Harbour Line',netWorth()),me);c.append(B);
+    B.append(sb,rt,shareBtn('harbor','Harbour Boss',netWorth()),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){sb.click();return true}}})}
 
 function finishGame(bankrupt=false){
@@ -814,14 +819,14 @@ function finishGame(bankrupt=false){
   const nw=netWorth(),wonDaily=self.OSLO_RETRO?.checkDaily('harbor','',nw);
   if(!bankrupt&&(nw>=1500000||wonDaily))self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   card(c=>{
-    c.append(el('p','over','Oslo Harbour Line · Y'+G.year),el('h2','',fmtKr(nw)));
+    c.append(el('p','over',tr('Harbour Boss')+' · Y'+G.year),el('h2','',fmtKr(nw)));
     const L=el('div','res one'),row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Cash'),fmtKr(G.cash));row(tr('Ships'),G.fleet.length);row(tr('Contracts'),G.contractsDone);row(tr('Manual docks'),G.manualDocks);c.append(L);
     self.OSLO_RETRO?.appendBeat(c,el,'harbor','',nw,false,'kr');
     const B=el('div','btns'),ct=el('button','pri',tr('Continue sailing')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='haplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>startScenario('filipstad1987');me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('harbor','Oslo Harbour Line',nw),me);c.append(B);
+    B.append(ct,ng,shareBtn('harbor','Harbour Boss',nw),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 function menu(){
@@ -831,7 +836,7 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store(),sv=readSaveMeta();
   card(c=>{
-    c.append(el('p','over','Filipstad · Oslo Havn · 1987'),el('h2','','Oslo Harbour Line'));
+    c.append(el('p','over','Filipstad · Oslo Havn · 1987'),el('h2','',tr('Harbour Boss')));
     c.append(el('p','',tr('Classic 1987 shipping simulator! Buy freighters & Kiel ferries, sail Oslofjorden & the North Sea, brave gales and ice, and manually dock with tugboats at Filipstad!')));
     if(rec.best>0)c.append(el('p','dim',tr('Best net worth')+': '+fmtKr(rec.best)+' · '+tr('Contracts')+': '+(rec.contracts||0)));
     const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:8px 0';
@@ -847,7 +852,7 @@ function menu(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startScenario('filipstad1987');
     if(sv){const res=el('button','sec',tr('Continue')+' (Y'+sv.year+', '+sv.ships+' ships)');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='haplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawCanvas()}};B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('harbor','Oslo Harbour Line',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('harbor','Harbour Boss',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startScenario('filipstad1987');return true}}})}
 
 function startScenario(id){
@@ -874,10 +879,10 @@ addEventListener('keyup',e=>{G.keys[e.code]=false});
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.08,.35,.75],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('hahi','E  Oslo Harbour Line',ENTRY.x,ENTRY.y,2.8,'stop','#0c3354')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('hahi','E  '+tr('Harbour Boss'),ENTRY.x,ENTRY.y,2.8,'stop','#0c3354')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  Oslo Harbour Line':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'Oslo Havn':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  '+tr('Harbour Boss'):'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'Harbour Boss':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='haplay')return false;

@@ -91,17 +91,17 @@ function menu(){
       ['Top Floor Oslo',mem.simtower?.best||0,'kr'],
       ['Oslo City Planner',mem.simcity?.best||0,'pop'],
       ['Park Boss',mem.coaster?.best||0,'p'],
-      ['Hospital Chief: Ullevål',mem.hospital?.best||0,'p'],
-      ['Oslo Harbour Line',mem.harbor?.best||0,'kr'],
-      ['Ruter Transit: Oslo',mem.transport?.best||0,'kr'],
-      ['Oslo Football Manager',mem.manager?.best||0,'p'],
+      ['Hospital Boss',mem.hospital?.best||0,'p'],
+      ['Harbour Boss',mem.harbor?.best||0,'kr'],
+      ['Transit Boss',mem.transport?.best||0,'kr'],
+      ['Football Boss',mem.manager?.best||0,'p'],
       ['Bislett Pentathlon',mem.bislett?.total||Math.max(0,...Object.values(mem.bislett||{}).filter(x=>typeof x==='number')),'p'],
       ['Skate Oslo',mem.skate?.total||Math.max(0,...Object.values(mem.skate||{}).filter(Number.isFinite)),'p'],
       ['Fjord Fun',mem.calgames?.total||Math.max(0,...Object.values(mem.calgames||{}).filter(Number.isFinite)),'p'],
-      ['Akershus Kanonduell',mem.cannon?.best||0,'p'],
+      ['Fortress Duel',mem.cannon?.best||0,'p'],
       ['Paper Route Oslo',mem.paperboy?.best||0,'p'],
-      ['Ullevaal Arcade',mem.ullevaal?.total||Math.max(0,...Object.values(mem.ullevaal||{}).filter(Number.isFinite)),'p'],
-      ['Oslo Arcade',Math.max(mem.arcade?.frogger||0,mem.arcade?.hoops||0,mem.arcade?.airhockey||0),'p']
+      ['Penalty King',mem.ullevaal?.total||Math.max(0,...Object.values(mem.ullevaal||{}).filter(Number.isFinite)),'p'],
+      ['City Games',Math.max(mem.arcade?.frogger||0,mem.arcade?.hoops||0,mem.arcade?.airhockey||0),'p']
     ].filter(x=>x[1]>0);
     const strk=mem.daily?.streak||0;
     if(retro.length||strk>0){
@@ -410,6 +410,8 @@ const Am=Ambulance({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Fi=
 const airOf=dt=>St.air()||Bg.air(dt)||Sd.air(dt)||Sk.air(dt)||Cg.air(dt)||Cn.air(dt)||Pb.air(dt)||Ul.air(dt)||Oa.air(dt)||Nt.air(dt)||He.air(dt)||Fl.air(dt);
 // on an upright phone the score covers the athlete at Bislett: lift the picture, so that the athlete stands above it
 hooks.air=dt=>{const a=airOf(dt);if(!a||!PHONE||innerHeight<innerWidth||S.mode!=='bgplay')return a;const k=a.h*.3;return{...a,x:a.x-Math.cos(a.yaw)*k,y:a.y-Math.sin(a.yaw)*k}};
+// the games that fill the whole screen with a page of their own: nothing of the city is seen behind them
+const PAGES=[Ty,Stw,Sm,Rc,Ho,Ha,Rt,Mg];hooks.covered=()=>PAGES.some(G_=>G_.active()&&G_.G.uiEl?.style.display==='flex');
 hooks.flying=()=>Bg.flying()||Sd.flying()||Sk.flying()||Cg.flying()||Cn.flying()||Pb.flying()||Ul.flying()||Oa.flying()||Nt.flying()||Ty.flying()||Stw.flying()||Sm.flying()||Rc.flying()||Ho.flying()||Ha.flying()||Rt.flying()||Mg.flying()||He.on||Fl.flying();
 if($('pAct')){$('pAct').onpointerdown=e=>{e.preventDefault();if(S.mode==='bgplay')Bg.setAct(true);else if(S.mode==='sdplay'){Sd.setAct(true);Sd.use()}else if(S.mode==='skplay'){Sk.setAct(true);Sk.use()}else if(S.mode==='cgplay')Cg.setAct(true);else if(S.mode==='cnplay')Cn.use();else if(S.mode==='pbplay')Pb.use();else if(S.mode==='ulplay')Ul.use();else if(S.mode==='oaplay')Oa.setAct(true);else if(S.mode==='ntplay'){Nt.setAct(true);Nt.use()}else if(S.mode==='slaball')Sb.use();else if(S.mode==='sprint')St.use();else if(S.mode==='penalty')St.key('Space')};$('pAct').onpointerup=$('pAct').onpointercancel=()=>{Bg.setAct(false);Sd.setAct(false);Sk.setAct(false);Cg.setAct(false);Oa.setAct(false);Nt.setAct(false)}}
 if($('view'))$('view').addEventListener('pointerdown',e=>{if(S.mode==='sdplay')Sd.onClick?.(e)});

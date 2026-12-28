@@ -352,8 +352,8 @@ const curEraIdx=()=>G.eraPin>=0?G.eraPin:eraForYear(G.year);
 const curEra=()=>ERAS[curEraIdx()];
 const diffCfg=()=>DIFFS[G.diff]||DIFFS.normal;
 const isWinter=()=>G.month===12||G.month<=2||G.snowYrs>0;
-const w2s=(x,y)=>[(x-G.panX)*G.zoom+G.cv.width/2,G.cv.height/2-(y-G.panY)*G.zoom];
-const s2w=(sx,sy)=>[(sx-G.cv.width/2)/G.zoom+G.panX,G.panY-(sy-G.cv.height/2)/G.zoom];
+const w2s=(x,y)=>[(x-G.panX)*G.zoom+G.cv.W/2,G.cv.H/2-(y-G.panY)*G.zoom];
+const s2w=(sx,sy)=>[(sx-G.cv.W/2)/G.zoom+G.panX,G.panY-(sy-G.cv.H/2)/G.zoom];
 
 function isLand(k){return GEO.waterKind[k]===0||(G.grid.flags[k]&BIT_LANDFILL)!==0}
 function nearWater(gx,gy,r=1){
@@ -1497,7 +1497,7 @@ function drawBuilding(ctx,k,gx,gy,sx,sy,sz,ei,anyFire){
 function drawMap(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
   buildGeo();
-  const W=cv.width,H=cv.height,ei=curEraIdx(),E=ERAS[ei],terr=self.OSLO_ERAS.getTerrain(world,ei);
+  const W=cv.W,H=cv.H,ei=curEraIdx(),E=ERAS[ei],terr=self.OSLO_ERAS.getTerrain(world,ei);
   ctx.fillStyle=E.bg;ctx.fillRect(0,0,W,H);
   // 1. Shared Oslo era terrain canvas
   if(terr){
@@ -1720,7 +1720,7 @@ function drawMap(){
 function fitView(){
   if(!G.cv)return;
   G.panX=-250;G.panY=450;
-  G.zoom=clamp(Math.min(G.cv.width/4800,G.cv.height/3800),0.09,0.22);
+  G.zoom=clamp(Math.min(G.cv.W/4800,G.cv.H/3800),0.09,0.22);
   drawMap()}
 
 function renderAlert(){
@@ -1738,11 +1738,11 @@ function renderAlert(){
   bar.append(txt);
   if(a.wx!==null&&a.wy!==null){
     const vis=el('button','sec','⌖ '+tr('Show'));vis.type='button';
-    vis.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;background:#1e293b;color:#fff;border:0;border-radius:4px;cursor:pointer';
+    vis.style.cssText='padding:2px 8px;font-size:11.5px;background:#1e293b;color:#fff;border:0;border-radius:4px;cursor:pointer';
     vis.onclick=()=>{G.panX=a.wx;G.panY=a.wy;G.zoom=Math.max(G.zoom,0.16);drawMap()};
     bar.append(vis)}
   const x=el('button','sec','✕');x.type='button';
-  x.style.cssText='min-height:28px;width:28px;padding:0;font-size:13px;background:transparent;color:#111;border:1px solid #94a3b8;border-radius:4px;cursor:pointer';
+  x.style.cssText='padding:0;font-size:13px;background:transparent;color:#111;border:1px solid #94a3b8;border-radius:4px;cursor:pointer';
   x.onclick=()=>{G.alert=null;bar.style.display='none'};
   bar.append(x)}
 
@@ -1762,7 +1762,7 @@ function renderInspector(){
   box.innerHTML='';
   const hd=el('div','');hd.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px';
   hd.append(el('b','',names[t]||'?'));
-  const x=el('button','sec','✕');x.type='button';x.style.cssText='min-height:22px;padding:0 6px;font-size:11px';
+  const x=el('button','sec','✕');x.type='button';x.style.cssText='padding:0 6px;font-size:11px';
   x.onclick=()=>{G.inspIdx=-1;box.style.display='none'};hd.append(x);
   box.append(hd);
   const sub=el('div','');sub.style.cssText='font-size:11.5px;opacity:.9;line-height:1.4';
@@ -1794,11 +1794,11 @@ function ensureUI(){
         #simOvBar::-webkit-scrollbar,#simSubTools::-webkit-scrollbar,#simMainTools::-webkit-scrollbar{display:none}
         #simBot{gap:3px;padding:3px 6px 26px}
         #simSubTools,#simMainTools{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;scrollbar-width:none}
-        #simSubTools button,#simMainTools button{flex:0 0 auto;min-height:28px;padding:2px 7px;font-size:11px}
+        #simSubTools button,#simMainTools button{flex:0 0 auto;padding:2px 7px;font-size:11px}
         #simTop{padding:4px 6px;gap:3px 6px;font-size:11px}
       }`;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='simWrap';
+  const wrap=el('div','gui');wrap.id='simWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#182028;color:#f4f7fa;font-family:Overpass,sans-serif';
   // Top HUD bar
   const top=el('div','');top.id='simTop';
@@ -1814,11 +1814,11 @@ function ensureUI(){
   const spd=el('div','');spd.id='simSpd';spd.style.cssText='display:flex;gap:3px';
   for(const[v,lbl]of[[0,'❚❚'],[1,'1×'],[3,'3×'],[6,'6×']]){
     const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';
-    b.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#5d9ac8';
+    b.style.cssText='padding:2px 7px;font-size:11.5px;border-color:#5d9ac8';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
-  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#5d9ac8';svb.onclick=()=>saveGame(false);
-  const cdb=el('button','sec',tr('Code'));cdb.id='simCodeBtn';cdb.type='button';cdb.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#ffd23c';cdb.onclick=()=>{G.modal='code';renderModal()};
-  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
+  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='padding:2px 8px;font-size:11.5px;border-color:#5d9ac8';svb.onclick=()=>saveGame(false);
+  const cdb=el('button','sec',tr('Code'));cdb.id='simCodeBtn';cdb.type='button';cdb.style.cssText='padding:2px 7px;font-size:11.5px;border-color:#ffd23c';cdb.onclick=()=>{G.modal='code';renderModal()};
+  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
   top.append(hud,rciWrap,spd,svb,cdb,mb);
 
   // Scenario progress strip (flex sibling between top and mid so it never overlaps map chrome)
@@ -1839,7 +1839,7 @@ function ensureUI(){
   const ovBar=el('div','');ovBar.id='simOvBar';
   for(const[k,lbl]of OVERLAYS){
     const b=el('button','sec',tr(lbl));b.dataset.ov=k;b.type='button';
-    b.style.cssText='min-height:24px;padding:1px 7px;font-size:10.5px;border-radius:4px;background:rgba(20,28,36,.84);border-color:#5d9ac8;flex:0 0 auto';
+    b.style.cssText='padding:1px 7px;font-size:10.5px;border-radius:4px;background:rgba(20,28,36,.84);border-color:#5d9ac8;flex:0 0 auto';
     b.onclick=()=>{G.overlay=k;renderHud();drawMap()};ovBar.append(b)}
 
   // Non-blocking breaking-news alert strip (bottom-center, zero overlap!)
@@ -1848,7 +1848,7 @@ function ensureUI(){
   // Zoom controls (top-right)
   const zc=el('div','');zc.style.cssText='position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;z-index:3';
   for(const[lbl,fn,tt]of[['+',()=>{G.zoom=clamp(G.zoom*1.28,0.045,0.48);drawMap()},tr('Zoom in')],['−',()=>{G.zoom=clamp(G.zoom/1.28,0.045,0.48);drawMap()},tr('Zoom out')],['⌖',fitView,tr('Center map')]]){
-    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='min-height:32px;width:32px;padding:0;font-size:16px;background:rgba(20,28,36,.86);border-color:#5d9ac8';
+    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='padding:0;font-size:16px;background:rgba(20,28,36,.86);border-color:#5d9ac8';
     b.onclick=fn;zc.append(b)}
 
   // Tile inspector popover (top-right beside zoom controls)
@@ -1864,7 +1864,7 @@ function ensureUI(){
   const bot=el('div','');bot.id='simBot';
   const subRow=el('div','');subRow.id='simSubTools';
   const mainRow=el('div','');mainRow.id='simMainTools';
-  const mkBtn=(id,lbl,fn,col='#5d9ac8')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`min-height:32px;padding:2px 9px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
+  const mkBtn=(id,lbl,fn,col='#5d9ac8')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`padding:2px 9px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
   mainRow.append(mkBtn('simTInspect','🔍 '+tr('Inspect'),()=>{G.tool='inspect';cv.style.cursor='grab';renderHud()}));
   for(const[ck,cl]of TOOL_CATS){
     mainRow.append(mkBtn('simCat_'+ck,tr(cl),()=>{G.toolCat=ck;const first=TOOL_CATS.find(x=>x[0]===ck)?.[2]?.[0];if(first)selectTool(first);renderSubTools();renderHud()}))}
@@ -1877,10 +1877,10 @@ function ensureUI(){
   );
   bot.append(subRow,mainRow);
   wrap.append(top,scenBar,mid,bot);document.body.append(wrap);
-  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
+  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
   renderSubTools();renderAlert();
 
-  const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawMap()};
+  const resize=()=>{self.OSLO_RETRO.fit(cv);if(active())drawMap()};
   if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
 
   // Bresenham line interpolation so fast build-tool drags never leave gaps
@@ -1955,7 +1955,7 @@ function renderSubTools(){
     const T=TOOLS[tk],b=el('button','sec',`${T.icon} ${tr(T.n)} (${T.cost>=1000?Math.round(T.cost/1000)+'k':T.cost})`);
     b.id='simTool_'+tk;b.dataset.tool=tk;b.type='button';b.title=tr(T.desc);
     const on=G.tool===tk;
-    b.style.cssText=`min-height:28px;padding:2px 8px;font-size:11px;border-color:#5d9ac8;${on?'background:#ffd23c;color:#16181c;font-weight:800':''}`;
+    b.style.cssText=`padding:2px 8px;font-size:11px;border-color:#5d9ac8;${on?'background:#ffd23c;color:#16181c;font-weight:800':''}`;
     b.onclick=()=>selectTool(tk);row.append(b)}}
 
 function renderHud(){
@@ -2013,9 +2013,9 @@ function renderScenarioBar(){
 function closeModal(){G.modal=null;const m=$('simModal');if(m)m.style.display='none';renderHud()}
 
 function drawHistoryChart(parent){
-  const cv=el('canvas','');cv.width=520;cv.height=150;
+  const cv=el('canvas','');self.OSLO_RETRO.fit(cv,520,150);
   cv.style.cssText='width:100%;height:140px;background:#efe3c4;border:1px solid #334155;border-radius:4px;margin:8px 0';
-  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,pad=38;
+  const ctx=cv.getContext('2d'),W=cv.W,H=cv.H,pad=38;
   const pts=G.hist.length>=2?G.hist:[{y:G.year,pop:G.pop,val:G.avgVal},{y:G.year+1,pop:G.pop,val:G.avgVal}];
   const maxP=Math.max(1000,...pts.map(p=>p.pop))*1.15;
   ctx.strokeStyle='rgba(51,65,85,.2)';ctx.lineWidth=1;
@@ -2036,7 +2036,7 @@ function renderModal(){
   const m=$('simModal');if(!m)return;m.textContent='';
   if(!G.modal){m.style.display='none';return}
   m.style.display='block';
-  const smBtn=(lbl,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',lbl);b.type='button';b.style.cssText='min-height:30px;padding:2px 9px;font-size:12px'+(pri?'':';color:#1e1912;border-color:#334155;background:transparent');b.onclick=fn;return b};
+  const smBtn=(lbl,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',lbl);b.type='button';b.style.cssText='padding:2px 9px;font-size:12px'+(pri?'':';color:#1e1912;border-color:#334155;background:transparent');b.onclick=fn;return b};
   const hdr=title=>{const h=el('div','');h.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #334155;padding-bottom:6px;margin-bottom:10px';const t=el('h3','',title);t.style.margin='0';h.append(t,smBtn('✕',closeModal));m.append(h)};
 
   if(G.modal==='budget'){
