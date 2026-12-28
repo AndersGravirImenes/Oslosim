@@ -23,12 +23,14 @@ const SLEDS=[
   {id:'sk2',n:'Korketrekkeren',x:-4350,y:6380,a:-.95,c:[.14,.46,.88],vx:0,vy:0,om:0},
   {id:'sk3',n:'St. Hanshaugen',x:-486,y:1905,a:-1.55,c:[.94,.62,.1],vx:0,vy:0,om:0}];
 // Spikersuppa ice skating rink & hockey mini-game (between Nationaltheatret and Stortinget)
-const RINK={x:-730,y:455,rx:32,ry:16,a:.34};
+// The ice lies in the reflecting pool, in the part west of the stage. The whole pool freezes
+const RINK={x:-722.7,y:431.2,rx:27,ry:8.2,a:-.5116};
 const RCA=Math.cos(RINK.a),RSA=Math.sin(RINK.a);
 const rToW=(u,v)=>({x:RINK.x+u*RCA-v*RSA,y:RINK.y+u*RSA+v*RCA});
 const rToL=(x,y)=>{const dx=x-RINK.x,dy=y-RINK.y;return{u:dx*RCA+dy*RSA,v:-dx*RSA+dy*RCA}};
-const GOALS=[{u:-25.5,...rToW(-25.5,0)},{u:25.5,...rToW(25.5,0)}];
+const GOALS=[{u:-21,...rToW(-21,0)},{u:21,...rToW(21,0)}];
 const puck={x:RINK.x,y:RINK.y,vx:0,vy:0,goals:0,cd:0};
+world.ice=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return u>-36&&u<50&&Math.abs(v)<13};
 const inRink=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return(u*u)/(RINK.rx*RINK.rx)+(v*v)/(RINK.ry*RINK.ry)<=1};
 
 let boat=null,sled=null,padT=0,wasIce=false,iceVx=0,iceVy=0;

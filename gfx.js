@@ -10,7 +10,7 @@ precision highp float;precision highp sampler2DShadow;precision highp sampler2DA
 `;
 const LIGHT=`
 uniform sampler2DShadow uSh;uniform mat4 uShM;uniform vec3 uSun,uSunC,uSky,uGnd,uEye;uniform sampler2D uAO,uLM;uniform sampler2DArray uT;
-uniform vec4 uArea;uniform float uNight,uSnow,uRain,uFog,uTime,uCut;uniform vec2 uCm;
+uniform vec4 uArea;uniform float uNight,uSnow,uRain,uFog,uTime,uCut;uniform vec2 uCm,uIce;
 uniform sampler2D uSv;uniform highp sampler2D uHt;uniform vec4 uHo;float hq(ivec2 i){return texelFetch(uHt,i&2047,0).r;}float hz(vec2 p){p=p*uHo.z+uHo.xy;vec2 f=floor(p);ivec2 i=ivec2(f);f=p-f;return mix(mix(hq(i),hq(i+ivec2(1,0)),f.x),mix(hq(i+ivec2(0,1)),hq(i+ivec2(1,1)),f.x),f.y);}
 float sky(vec2 p){return texture(uSv,(p*uHo.z+uHo.xy+.5)/2048.).r;}
 float shadow(vec3 p,vec3 n){
@@ -61,7 +61,11 @@ void main(){
     float fr=.03+.6*pow(1.-max(dot(N,V),0.),4.),sh=shadow(vP,vec3(0,0,1));
     vec3 c=b*(uSky*1.3+uSunC*max(uSun.z,.1)*.75*(sh*.6+.4))+uSky*fr*1.4+uSunC*sh*(pow(max(dot(N,H),0.),420.)*mix(5.,2.2,uNight)+pow(max(dot(N,H),0.),60.)*.05);
     c+=texture(uLM,auv(vP.xy+a*7.)).rgb*.16*(.5+a.x+a.y);
-    o=vec4(mist(max(c,0.),vP),1.);return;
+    o=vec4(mist(max(c,0.),vP),1.);
+    // Spikersuppa freezes in winter. The same place as world.ice in fun.js
+    vec2 q=vP.xy-uIce;q=vec2(q.x*.872-q.y*.4895,q.x*.4895+q.y*.872);
+    if(uSnow>0.&&abs(q.x)<42.&&abs(q.y)<13.)o.rgb=mix(o.rgb,mist(lit(mix(lin(vec3(.60,.75,.84)),lin(vec3(.84,.91,.95)),smoothstep(.35,.7,z.b)),vec3(0,0,1),vP,ao),vP),uSnow);
+    return;
   }
   if(m==31||m==32){ // rails
     float v=abs(vU.x),r=ln(v,.7175,m==31?.055:.06),g=ln(v,m==31?.63:.7175,m==31?.05:.0);vec3 c=lin(vec3(.62,.63,.66));al=r;
@@ -573,7 +577,7 @@ function render(V){
   // 4 the city
   gl.bindFramebuffer(gl.FRAMEBUFFER,S.ms);gl.viewport(0,0,w,H);const bg=V.tunnel?[.012,.012,.014]:L.sky.map((v,i)=>v*[.35,.42,.32][i]);gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   [[0,gl.TEXTURE_2D,shT],[1,gl.TEXTURE_2D,ao[0].t],[2,gl.TEXTURE_2D,lm.t],[3,gl.TEXTURE_2D_ARRAY,arr]].forEach(([i,t,x])=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(t,x)});
-  const U={uVP:VP,uShM:SM,uSun:L.sun,uSunC:L.sunC,uSky:L.sky,uGnd:L.gnd,uEye:eye,uArea:area,uNight:L.night,uSnow:V.snow,uRain:V.rain||0,uFog:V.fog||0,uTime:V.time,uCm:cm,uMe:V.me,uHo:ho};
+  const U={uVP:VP,uShM:SM,uSun:L.sun,uSunC:L.sunC,uSky:L.sky,uGnd:L.gnd,uEye:eye,uArea:area,uNight:L.night,uSnow:V.snow,uRain:V.rain||0,uFog:V.fog||0,uTime:V.time,uCm:cm,uIce:[-716.6-cx,427.8-cy],uMe:V.me,uHo:ho};
   gl.enable(gl.DEPTH_TEST);
   if(V.tunnel){
     const tm=tunnelMesh[V.tunnel];use(tun,{...U,uDim:0});if(tm){gl.depthFunc(gl.ALWAYS);gl.uniform2fv(tun.u.uOff,[-cx,-cy]);gl.bindVertexArray(tm.a);if(tm.dim){gl.uniform1f(tun.u.uDim,1);gl.drawElements(gl.TRIANGLES,tm.dim,gl.UNSIGNED_INT,0);gl.uniform1f(tun.u.uDim,0)}gl.drawElements(gl.TRIANGLES,tm.n-(tm.dim||0),gl.UNSIGNED_INT,(tm.dim||0)*4);gl.depthFunc(gl.LEQUAL)}

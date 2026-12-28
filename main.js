@@ -40,7 +40,8 @@ const world={snow:0,rain:0,fog:0,wind:[3.4,3.4],hgt,hg,
   slope(x,y,a,d=2){const c=Math.cos(a)*d,s=Math.sin(a)*d,g=(hgt(x+c,y+s)-hgt(x-c,y-s))/(2*d);return Math.abs(g)>.4?0:clamp(g,-.2,.2)}, // steps and quay edges do not roll anyone away
  
   tile(x,y){const[X,Y,,,T]=meta.grid;return tiles.get(Math.floor((x-X)/T)+','+Math.floor((y-Y)/T))},
-  mat(x,y){const t=this.tile(x,y);if(!t||!t.ras)return 1;return t.ras[(((y-t.y)/2|0)*500)+((x-t.x)/2|0)]},
+  // water that has frozen (Spikersuppa, see fun.js) is firm ground
+  mat(x,y){const t=this.tile(x,y);if(!t||!t.ras)return 1;const m=t.ras[(((y-t.y)/2|0)*500)+((x-t.x)/2|0)];return m===9&&this.ice?.(x,y)?3:m},
   // under a roof or a raised part of a building, also where a street runs through it
   roof(x,y){const t=this.tile(x,y);if(!t||!t.rf)return false;const i=((y-t.y)/2|0)*500+((x-t.x)/2|0);return(t.rf[i>>3]>>(i&7)&1)===1},
   // the highest thing at a place: a roof, or the ground
