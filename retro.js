@@ -5,7 +5,7 @@ const say=(m,ms=2200)=>self.OSLO?.say?.(m,ms);
 let beatState=null; // {game, ev, val}
 
 function parseHash(h=location.hash){
-  const m=/^#([a-z]+)(?:\/([a-z]+))?(?:\?(.+))?$/.exec(h||'');
+  const m=/^#([a-z]+)(?:\/([a-z0-9_-]+))?(?:\?(.+))?$/.exec(h||'');
   if(!m)return null;
   const qp=new URLSearchParams(m[3]||'');
   const bv=parseFloat(qp.get('beat'));
