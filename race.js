@@ -89,7 +89,7 @@ function menu(){
       ['Ski Marathon',mem.northug?.best||0,'p'],
       ['Kristiania Railways 1896',mem.tycoon?.best||0,'kr'],
       ['Top Floor Oslo',mem.simtower?.best||0,'kr'],
-      ['Oslo City Planner',mem.simcity?.best||0,'innb.'],
+      ['Oslo City Planner',mem.simcity?.best||0,'pop'],
       ['Park Boss',mem.coaster?.best||0,'p'],
       ['Bislett Pentathlon',mem.bislett?.total||Math.max(0,...Object.values(mem.bislett||{}).filter(x=>typeof x==='number')),'p'],
       ['Skate Oslo',mem.skate?.total||Math.max(0,...Object.values(mem.skate||{}).filter(Number.isFinite)),'p'],
@@ -103,12 +103,12 @@ function menu(){
     if(retro.length||strk>0){
       L.append(el('h3','',tr_('Retro trophy cabinet')));
       if(strk>0){const d=el('div','who me');d.append(el('b','','🔥'),el('span','',tr_('Daily challenge streak')),el('em','',strk+' d'));L.append(d)}
-      retro.forEach(([nm,val,u])=>{const d=el('div','who');d.append(el('b','','🏆'),el('span','',tr_(nm)),el('em','',val+' '+u));L.append(d)})}}
+      retro.forEach(([nm,val,u])=>{const d=el('div','who');d.append(el('b','','🏆'),el('span','',tr_(nm)),el('em','',val+' '+tr_(u)));L.append(d)})}}
   {const dc=$('dailyCard'),dl=self.OSLO_RETRO?.daily?.();
     if(dc&&dl){const tr_=s=>self.OSLO_LANG?.t(s)||s;dc.textContent='';dc.style.display='flex';
       const info=el('div','');
       info.append(el('b','','🎯 '+tr_("Today's Oslo Challenge")+(dl.done?' · '+tr_('Completed!'):'')),
-        el('small','',tr_(dl.name)+' · '+tr_('Goal')+': '+dl.target+' '+dl.unit+(dl.streak?' · 🔥 '+tr_('Streak')+': '+dl.streak:'')));
+        el('small','',tr_(dl.name)+' · '+tr_('Goal')+': '+dl.target+' '+tr_(dl.unit)+(dl.streak?' · 🔥 '+tr_('Streak')+': '+dl.streak:'')));
       const btn=el('button',dl.done?'sec':'pri',tr_(dl.done?'Completed!':'Play challenge'));
       btn.type='button';btn.style.minHeight='40px';btn.style.padding='4px 14px 2px';btn.style.fontSize='14px';btn.disabled=!st.ready;
       btn.onclick=()=>{if(!named())return;const h=dl.game+(dl.ev?'/'+dl.ev:'');location.hash='#'+h;openLink()};
@@ -116,6 +116,8 @@ function menu(){
   $('share').textContent=!Net.db?'Names and results are saved in this browser.':Net.write===false?'You can see the shared times. To post your own, ask the owner for edit access.':'Names and results are shared with everyone who can open this page.';
   const run=mem.run;$('bResume').style.display=run?'':'none';if(run)$('bResume').textContent='Continue race from leg '+(run.i+1);
 }
+// lists with texts that are translated as they are made
+addEventListener('oslo-lang',menu);
 // a name comes first: every way into the city from the menu asks for it
 let asking=!mem.me;const who=$('who');
 function paintName(){$('nameForm').style.display=asking?'':'none';$('nameIs').style.display=asking?'none':'';$('nameNow').textContent=mem.me;$('nameNo').style.display=asking&&mem.me?'':'none';const D=$('names');D.textContent='';for(const k in mem.P){const o=el('option');o.value=mem.P[k].n;D.append(o)}}

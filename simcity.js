@@ -346,7 +346,7 @@ const G={
 const active=()=>/^sim(menu|play|done)$/.test(S.mode);
 const flying=()=>active();
 const store=()=>{if(!mem.simcity)mem.simcity={best:0,year:1900,tiles:0,scenarios:{}};if(!mem.simcity.scenarios)mem.simcity.scenarios={};return mem.simcity};
-const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'innb.',el):el('button','sec',tr('Share'));
+const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'pop',el):el('button','sec',tr('Share'));
 const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 const curEraIdx=()=>G.eraPin>=0?G.eraPin:eraForYear(G.year);
 const curEra=()=>ERAS[curEraIdx()];
@@ -2217,7 +2217,7 @@ function finishGame(bankrupt=false){
     row(tr('Active T-bane stations'),G.activeStations);
     row(tr('Decisions made'),Object.keys(G.policies).length+' / '+POLICIES.length);
     c.append(L);
-    self.OSLO_RETRO?.appendBeat(c,el,'simcity','',G.pop,false,'innb.');
+    self.OSLO_RETRO?.appendBeat(c,el,'simcity','',G.pop,false,'pop');
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),cc=el('button','sec',tr('City code')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='simplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>start(1900,G.diff);cc.onclick=()=>copyText(encodeCityCode(),'City code copied!');me.onclick=toMenu;
@@ -2272,7 +2272,7 @@ function menu(){
     const cGo=el('button','pri',tr('Load city'));cGo.type='button';cGo.onclick=doLoad;
     codeBox.append(cInp,cGo,cErr);c.append(codeBox);
 
-    self.OSLO_RETRO?.appendBeat(c,el,'simcity','',0,false,'innb.');
+    self.OSLO_RETRO?.appendBeat(c,el,'simcity','',0,false,'pop');
     const B=el('div','btns'),go=el('button','pri'),cc=el('button','sec',tr('City code')),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),goSpan);go.onclick=()=>start(pickYear,pickDiff);
     cc.type='button';cc.onclick=()=>{const on=codeBox.style.display==='flex';codeBox.style.display=on?'none':'flex';if(!on)cInp.focus()};
