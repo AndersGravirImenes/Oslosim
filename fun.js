@@ -31,6 +31,15 @@ const rToL=(x,y)=>{const dx=x-RINK.x,dy=y-RINK.y;return{u:dx*RCA+dy*RSA,v:-dx*RS
 const GOALS=[{u:-21,...rToW(-21,0)},{u:21,...rToW(21,0)}];
 const goalies=[{u:-18.5,v:0,dir:1},{u:18.5,v:0,dir:-1}];
 const puck={x:RINK.x,y:RINK.y,vx:0,vy:0,goals:0,cd:0};
+// Five floating message-in-a-bottle secrets (flaskepost) in verified open Oslofjorden water (lv=0, >=18 m clearance)
+const BOTTLES=[
+  {id:'b1',n:'Aker Brygge',x:-1120,y:-210,msg:'Bottle note: Aker Brygge used to be a huge shipyard building ships until 1982!'},
+  {id:'b2',n:'Tjuvholmen',x:-1740,y:-560,msg:'Bottle note: Tjuvholmen means Thief Islet — long ago it was outside the city walls.'},
+  {id:'b3',n:'Sørenga',x:120,y:-800,msg:'Bottle note: Sørenga seawater pool is shaped like a floating park in the fjord!'},
+  {id:'b4',n:'Bygdøy',x:-2550,y:-920,msg:'Bottle note: The polar ship Fram sailed further north and south than any wooden ship.'},
+  {id:'b5',n:'Hovedøya',x:-920,y:-1420,msg:'Bottle note: Hovedøya hides the ruins of a monastery built in 1147!'}];
+let foundB=new Set();try{const s=JSON.parse(localStorage.getItem('oslo-bottles')||'[]');if(Array.isArray(s))foundB=new Set(s)}catch(e){}
+const saveB=()=>{try{localStorage.setItem('oslo-bottles',JSON.stringify([...foundB]))}catch(e){}};
 world.ice=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return u>-36&&u<50&&Math.abs(v)<13};
 const inRink=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return(u*u)/(RINK.rx*RINK.rx)+(v*v)/(RINK.ry*RINK.ry)<=1};
 
@@ -94,6 +103,10 @@ function step(dt){
     const spd=Math.hypot(boat.vx,boat.vy);
     if(spd>.8&&(boat.wake-=dt)<=0){boat.wake=kay?.35:.22;world.wave(boat.x-ca*(kay?1.5:2.2),boat.y-sa*(kay?1.5:2.2),kay?.32:.58)}
     if(kay&&Math.abs(gas)>.2&&(padT-=dt)<=0){padT=.58;self.Sound?.paddle?.()}
+    for(const bt of BOTTLES)if(!foundB.has(bt.id)&&Math.hypot(bt.x-boat.x,bt.y-boat.y)<12){
+      foundB.add(bt.id);saveB();const all=foundB.size>=BOTTLES.length;
+      if(all)self.Sound?.cheer?.();else self.Sound?.magic?.();
+      say('🍾 ('+foundB.size+'/'+BOTTLES.length+') '+tr(bt.msg)+(all?' · '+tr('All bottle notes found!'):''),5200)}
     return true}
   if(sled){
     if(world.snow<.2){sled.vx=sled.vy=0;sled=null;return false}
@@ -161,6 +174,10 @@ function step(dt){
     if(pd<1.75&&puck.cd<=0){
       const sp=Math.hypot(pl.vx,pl.vy),dx=sp>.5?pl.vx/sp:(puck.x-pl.x)/(pd||1),dy=sp>.5?pl.vy/sp:(puck.y-pl.y)/(pd||1);
       const pw=Math.max(8,sp*2.1+4.5);puck.vx=dx*pw;puck.vy=dy*pw;puck.cd=.18;self.Sound?.slap?.()}}
+  if(pl.swim)for(const bt of BOTTLES)if(!foundB.has(bt.id)&&Math.hypot(bt.x-pl.x,bt.y-pl.y)<12){
+    foundB.add(bt.id);saveB();const all=foundB.size>=BOTTLES.length;
+    if(all)self.Sound?.cheer?.();else self.Sound?.magic?.();
+    say('🍾 ('+foundB.size+'/'+BOTTLES.length+') '+tr(bt.msg)+(all?' · '+tr('All bottle notes found!'):''),5200)}
   return false}
 
 function frame(add,see,t,who){
@@ -193,7 +210,13 @@ function frame(add,see,t,who){
   if(race.on)for(let i=race.i;i<race.gates.length;i++){
     const b=race.gates[i],cur=i===race.i;if(!see(b.x,b.y))continue;
     add(12,b.x,b.y,Math.sin(t*3+i)*.25+.9,t*1.8,race.kind==='sled'?(cur?[1,.42,.12]:[1,.78,.2]):(cur?[.1,.92,.95]:[.95,.72,.15]),0,0,0,0,0);
-    if(cur)add(11,b.x,b.y,0,0,race.kind==='sled'?[1,.42,.12]:[.1,.92,.95],0)}}
+    if(cur)add(11,b.x,b.y,0,0,race.kind==='sled'?[1,.42,.12]:[.1,.92,.95],0)}
+  // Floating fjord bottle messages (flaskepost)
+  for(const bt of BOTTLES)if(!foundB.has(bt.id)&&see(bt.x,bt.y)){
+    const bob=Math.sin(t*2.4+bt.x*.04)*.14;
+    add(12,bt.x,bt.y,FLOAT+.38+bob,t*1.6,[.2,.95,.88],0,0,0,0,0);
+    add(12,bt.x,bt.y,FLOAT+.78+bob,t*1.6,[1,.86,.32],0,0,0,0,0);
+    add(11,bt.x,bt.y,FLOAT-.1,0,[.2,.92,.85],0)}}
 
 // ---------- Fjordløp (short & long) + Akeløp (winter sled race down Holmenkollen)
 const FJORD_SHORT=[
@@ -288,6 +311,9 @@ function raceHud(){
   $('rhS').textContent=b?tr('Next')+': '+b.n+' · '+Math.round(Math.hypot(b.x-pl.x,b.y-pl.y))+' m':'';
   return true}
 function raceMini(c,X,Y){
+  if(boat||!race.on)for(const bt of BOTTLES)if(!foundB.has(bt.id)){
+    const x=X(bt.x),y=Y(bt.y);if(x<-10||y<-10||x>400||y>400)continue;
+    c.save();c.fillStyle='#2be0d2';c.strokeStyle='#16181c';c.lineWidth=1.5;c.beginPath();c.arc(x,y,5,0,7);c.fill();c.stroke();c.restore()}
   if(!race.on)return;const col=raceCol();
   c.save();c.strokeStyle=col;c.lineWidth=3;c.setLineDash([8,6]);c.beginPath();
   c.moveTo(X(pl.x),Y(pl.y));for(let i=race.i;i<race.gates.length;i++)c.lineTo(X(race.gates[i].x),Y(race.gates[i].y));
@@ -299,6 +325,9 @@ function raceMini(c,X,Y){
     c.fillStyle='#16181c';c.font='900 12px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';
     c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(i+1,0,1);c.restore()}}
 function raceMap(c,X,Y){
+  if(!race.on||race.kind==='boat')for(const bt of BOTTLES)if(!foundB.has(bt.id)){
+    const x=X(bt.x),y=Y(bt.y);if(x<-20||y<-20||x>innerWidth+20||y>innerHeight+20)continue;
+    c.fillStyle='#2be0d2';c.strokeStyle='#16181c';c.lineWidth=1.8;c.beginPath();c.arc(x,y,5.5,0,7);c.fill();c.stroke()}
   if(!race.on)return;const col=raceCol();
   c.save();c.strokeStyle=col;c.lineWidth=3.5;c.setLineDash([10,7]);c.beginPath();
   for(let i=race.i;i<race.gates.length;i++){const b=race.gates[i];i===race.i?c.moveTo(X(b.x),Y(b.y)):c.lineTo(X(b.x),Y(b.y))}
@@ -311,4 +340,4 @@ function raceMap(c,X,Y){
     c.fillStyle='#fff';c.fillText(t,x+22,y+1.5)}}
 
 function stop(){boat=null;sled=null;race.on=false;HK.on=false}
-return{BOATS,SLEDS,BUOYS,FJORD_SHORT,FJORD_LONG,SLED_GATES,RINK,HK,inRink,on,word,hint,use,step,frame,stop,race,pickFjordRoute,startRace,startSledRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}
+return{BOATS,SLEDS,BOTTLES,foundB,BUOYS,FJORD_SHORT,FJORD_LONG,SLED_GATES,RINK,HK,inRink,on,word,hint,use,step,frame,stop,race,pickFjordRoute,startRace,startSledRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}

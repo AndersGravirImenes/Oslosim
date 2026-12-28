@@ -206,7 +206,7 @@ body.ride :is(#stick,#pads){display:none}body.ride #ptp{left:14px;right:14px;wid
 <div id="look"><button id="bHeli" type="button" style="display:none">Fly the helicopter</button><button id="bBackMe" type="button" style="display:none">Back to me</button></div>
 <div class="hud" id="toast" role="status"></div>
 <div class="hud" id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://www.kartverket.no">©Kartverket</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted</div>
-<div class="touch" id="touch"><div id="stick"><i></i></div><div id="pads"><button id="pR" style="display:none">Ride</button><button id="pE">In/out</button><button id="pF">Sprint</button><button id="pV" style="display:none">Reverse</button><button id="pB">Brake</button></div></div>
+<div class="touch" id="touch"><div id="stick"><i></i></div><div id="pads"><button id="pAct" style="display:none;background:rgba(255,210,60,.88);color:#16181c;font-weight:900;width:152px;height:66px;font-size:18px;order:-2">Hit!</button><button id="pR" style="display:none">Ride</button><button id="pE">In/out</button><button id="pF">Sprint</button><button id="pV" style="display:none">Reverse</button><button id="pB">Brake</button></div></div>
 <div id="map"><canvas></canvas><div class="bar"><div class="hint">Click anywhere to go there. Drag and scroll to look around.</div><div class="tools"><button id="bGps" style="display:none">Route here</button><button id="bUndo">Undo</button><button id="bClear">Clear</button><button class="x" id="bClose">Close</button></div></div></div>
 <div id="start"><div class="wrap">
 <div>
@@ -240,6 +240,8 @@ body.ride :is(#stick,#pads){display:none}body.ride #ptp{left:14px;right:14px;wid
     <button class="game" id="bHome" disabled><b>Build your home</b><span>Pick a house in the city and make it your own</span></button>
   </div>
   <div class="cta pg" id="quickJump" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+    <button class="sec" data-jump="car" type="button" disabled>Drive a car</button>
+    <button class="sec" id="bKid" type="button" aria-pressed="false">Kid drive</button>
     <button class="sec" data-jump="frogner" type="button" disabled>Frognerparken (Slåball)</button>
     <button class="sec" data-jump="spiker" type="button" disabled>Spikersuppa (Ice)</button>
     <button class="sec" data-jump="kollen" type="button" disabled>Holmenkollen (Sled)</button>

@@ -323,10 +323,10 @@ const SHN=Math.min(COARSE?1024:innerWidth>900?4096:2048,gl.getParameter(gl.MAX_T
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
 const shF=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
 const AON=512,ao=[0,1].map(()=>{const t=tex(AON,AON,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);return{t,f:fbo(t),w:AON,h:AON}}),lm=rt(768,768);
-let S=null;const samples=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));
+let S=null;const samples=COARSE?0:Math.min(4,gl.getParameter(gl.MAX_SAMPLES));
 function size(w,h){
   if(S&&S.w===w&&S.h===h)return;if(S){gl.deleteFramebuffer(S.ms);gl.deleteRenderbuffer(S.c);gl.deleteRenderbuffer(S.d);for(const r of[S.r,...S.b]){gl.deleteTexture(r.t);gl.deleteFramebuffer(r.f)}}
-  cv.width=w;cv.height=h;const rb=(f)=>{const r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,f,w,h);return r};
+  cv.width=w;cv.height=h;const rb=(f)=>{const r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r);if(samples)gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,f,w,h);else gl.renderbufferStorage(gl.RENDERBUFFER,f,w,h);return r};
   const c=rb(F),d=rb(gl.DEPTH_COMPONENT24),ms=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);
   const q=(n)=>rt(Math.max(4,w/n|0),Math.max(4,h/n|0));S={w,h,ms,c,d,r:rt(w,h),b:[q(4),q(4),q(16),q(16)]};
 }

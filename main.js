@@ -203,7 +203,7 @@ $('pB').onpointerdown=()=>touch.b=1;$('pB').onpointerup=$('pB').onpointercancel=
 function read(){
   const d=(...a)=>a.some(k=>keys.has(k))?1:0;inp.up=d('KeyW','ArrowUp');inp.down=d('KeyS','ArrowDown');inp.left=d('KeyA','ArrowLeft');inp.right=d('KeyD','ArrowRight');inp.brake=d('Space')||touch.b;inp.coast=inp.stop=0;inp.boost=d('ShiftLeft','ShiftRight')||touch.f;
   // cars on a phone: up drives, and how far sets the speed. The sides steer, down brakes and then backs up, letting go slows down
-  if(pl)pl.calm=PHONE;
+  if(pl)pl.calm=st.kid??PHONE;
   if(PHONE&&pl.car&&!light(pl.car)){
     const x=touch.x,y=touch.y,l=Math.hypot(x,y),v=pl.vx*Math.cos(pl.a)+pl.vy*Math.sin(pl.a),pull=clamp((-y-.18)/.6,0,1),down=pull>0,s=Math.sign(x)*clamp((Math.abs(x)-.12)/.83,0,1)**1.5;
     // a pull that begins while rolling only brakes, and holds the car still. Backing up takes a new pull, or the Reverse button
@@ -337,7 +337,7 @@ function travel(x,y,n){pl.place(x,y);city.clear();st.free=null;if(n)say(n);act.m
 // ---------- loop with adaptive resolution
 let last=0,slow=0,fast=0,ups=0,avg=16,Q0=st.q,mapT=0;
 function loop(t){
-  requestAnimationFrame(loop);if(document.hidden)return;if(st.eco&&last&&t-last<31)return;const ms=last?t-last:16;last=t;const dt=Math.min(.05,ms/1000);
+  requestAnimationFrame(loop);if(document.hidden)return;const idle=!st.playing||document.body.classList.contains('carded'),cap=st.eco?(idle?95:31):0;if(cap&&last&&t-last<cap)return;const ms=last?t-last:16;last=t;const dt=Math.min(.05,ms/1000);
   tick(dt);if(typeof Sound!=='undefined')Sound.tick(dt,window.OSLO);if(st.map){if(mapDirty||(mapT-=dt)<=0){mapDirty=false;mapT=.2;mapDraw()}return}frame(dt);
   Homes.draw();hudT-=dt;if(hudT<=0){hudT=.1;hud();Homes.tick()}
   if(st.eco)return;avg+=(Math.min(ms,100)-avg)*.05;const lim=st.air?20.5:24;if(avg>lim){fast=0;if((slow+=dt)>(st.air?.8:1.5)&&st.q>.6){if(st.air)st.q=Math.min(st.q,Math.sqrt(2.1e6/(innerWidth*innerHeight)));st.q=Math.max(.6,st.q*.85);slow=0;avg=17}}else{slow=Math.max(0,slow-dt*.5);if(avg<17.6&&st.q<Q0&&ups<3&&(fast+=dt)>9){st.q=Math.min(Q0,st.q*1.15);fast=0;ups++}}

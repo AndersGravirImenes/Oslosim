@@ -287,6 +287,19 @@ const D={
   'Full':'Full',
   'Power saver on (30 FPS, cooler phone)':'Strømsparer på (30 FPS, kaldere mobil)',
   'Full quality on':'Full kvalitet på',
+  'Drive a car':'Kjør bil',
+  'Kid drive':'Barnekjøring',
+  'Kid drive: ON':'Barnekjøring: PÅ',
+  'Gentle driving on':'Rolig kjøring på',
+  'Normal driving on':'Vanlig kjøring på',
+  'Best 100 m sprint':'Beste 100 m sprint',
+  'Best penalties':'Beste straffekonk',
+  'All bottle notes found!':'Alle flaskepostene funnet!',
+  'Bottle note: Aker Brygge used to be a huge shipyard building ships until 1982!':'Flaskepost: Aker Brygge var et digert skipsverft fram til 1982!',
+  'Bottle note: Tjuvholmen means Thief Islet — long ago it was outside the city walls.':'Flaskepost: Tjuvholmen lå lenge utenfor bygrensa og har fått navnet sitt fra gamle dager.',
+  'Bottle note: Sørenga seawater pool is shaped like a floating park in the fjord!':'Flaskepost: Sørenga sjøbad er bygget som en flytende park i fjorden!',
+  'Bottle note: The polar ship Fram sailed further north and south than any wooden ship.':'Flaskepost: Polarskipet Fram har seilt lenger nord og sør enn noe annet treskip!',
+  'Bottle note: Hovedøya hides the ruins of a monastery built in 1147!':'Flaskepost: På Hovedøya ligger ruinene etter et kloster bygget i 1147!',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};

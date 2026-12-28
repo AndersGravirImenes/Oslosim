@@ -1,6 +1,6 @@
 // Stadium mini-games: 100 m sprint on Bislett Stadion's red running track and 5-shot penalty shootout at Ullevaal Stadion.
 function Stadium(X){
-const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,cam,say}=O,$=i=>document.getElementById(i);
+const{O,S,el,card,Net,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,cam,say}=O,$=i=>document.getElementById(i);
 const tr=s=>self.OSLO_LANG?.t(s)||s,hyp=Math.hypot,dist=(a,b)=>hyp(a.x-b.x,a.y-b.y);
 // Axis helpers aligned to data/extra.json Bislett Stadion ([-931,1674], u=[0.428,-0.9038]) & Ullevaal Stadion ([-853,4374], u=[0.94,0.341])
 const mkAx=(ox,oy,ux,uy)=>{const l=hyp(ux,uy),a=ux/l,b=uy/l;return{ox,oy,a,b,toW:(u,v)=>({x:ox+a*u-b*v,y:oy+b*u+a*v})}};
@@ -40,7 +40,7 @@ function spBoost(){
 function spEnd(){
   S.mode='spdone';st.hold=true;
   const T=Math.round(G.t*100)/100,old=mem.sprint?.best||0,best=!old||T<old,t0=performance.now();
-  if(best){mem.sprint={best:T};keep()}
+  if(best){mem.sprint={best:T};keep();Net?.save?.()}
   self.Sound?.cheer?.();
   card(c=>{
     c.append(el('p','over',tr('Finish!')),el('h2','',fmtT(T)));
@@ -84,7 +84,7 @@ function pkShoot(){
 function pkEnd(){
   S.mode='pkdone';st.hold=true;
   const old=mem.penalty?.best||0,best=G.goals>old,t0=performance.now();
-  if(best){mem.penalty={best:G.goals};keep()}
+  if(best){mem.penalty={best:G.goals};keep();Net?.save?.()}
   self.Sound?.cheer?.();
   card(c=>{
     c.append(el('p','over',tr('Shootout over')),el('h2','',G.goals+' / 5'));
