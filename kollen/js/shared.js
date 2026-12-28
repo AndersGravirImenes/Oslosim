@@ -213,7 +213,11 @@ C.fog_vertex = /* glsl */`
 #endif
 	vWPos = ( modelMatrix * w_ ).xyz; }
 #ifdef USE_BAKED_AO
+	#ifdef KINDS_WITHOUT_AO
+	vAO = KINDS_WITHOUT_AO ? 1. : ao;
+	#else
 	vAO = ao;
+	#endif
 #endif
 `;
 C.fog_pars_fragment = '';
@@ -272,6 +276,17 @@ export function patch(mat, o = {}) {
   };
   mat.customProgramCacheKey = () => (o.key || '') + JSON.stringify(mat.defines);
   return mat;
+}
+/** Lets several surfaces share one program, and uKind says which of them is drawn. Every program takes a second or more to compile the first time, almost whatever is in it.
+ *  kinds: {name: options for patch}. Gives back the options to use for each name. The materials must be alike in what three.js itself makes a program of: side, maps, clearcoat and so on. A picture is therefore read here, from tK. */
+export function family(key, kinds) {
+  const K = Object.values(kinds), DECL = /\b(?:varying|uniform|attribute) [^;]+;/g, bare = K.map((o, i) => o.defines && 'USE_BAKED_AO' in o.defines ? '' : `uKind==${i}`).filter(Boolean);
+  const pars = n => 'uniform int uKind;' + [...new Set(K.flatMap(o => (o[n] || '').match(DECL) || []))].join('') + '\n' + K.map(o => (o[n] || '').replace(DECL, '')).join('');
+  const code = n => K.map((o, i) => o[n] ? `if(uKind==${i}){ ${o[n]} }\n` : '').join('');
+  const all = { key, defines: Object.assign({}, ...K.map(o => o.defines)), vPars: pars('vPars'), fPars: pars('fPars') }; for (const n of ['vMain', 'vNormal', 'fColor', 'fRough', 'fNormal', 'fEmissive']) all[n] = code(n);
+  if ('USE_BAKED_AO' in all.defines && bare.length) all.defines.KINDS_WITHOUT_AO = `(${bare.join('||')})`;
+  // each has the uniforms of them all, since a sampler without a texture would stop the drawing
+  const u = Object.assign({}, ...K.map(o => o.uniforms)); return Object.fromEntries(Object.keys(kinds).map((n, i) => [n, { ...all, uniforms: { ...u, ...kinds[n].uniforms, uKind: { value: i } } }]));
 }
 /** full-screen pass helper */
 const quadGeo = new THREE.BufferGeometry();
