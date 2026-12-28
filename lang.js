@@ -1275,7 +1275,7 @@ const D={
   'Station':'Stasjon',
   'Chain Lift':'Kjedetrekk',
   'Slope Up':'Bakke opp',
-  'Drop':'Stup',
+  'Slope Down':'Stup',
   'Left Turn':'Venstresving',
   'Right Turn':'Høyresving',
   'Vertical Loop':'Vertikal loop',
@@ -1285,7 +1285,8 @@ const D={
   'Auto-complete':'Fullfør automatisk',
   'Test':'Testkjør',
   'Open':'Åpne',
-  'Close':'Steng',
+  'Close ride':'Steng',
+  '/mo':'/md.',
   'Cancel':'Avbryt',
   'Open track':'Åpen bane',
   'Empty track':'Tom bane',
@@ -1410,6 +1411,11 @@ const low=s=>s[0].toLowerCase()+s.slice(1);
 const rival=n=>({'your best':'din beste tid','your best flight':'din beste flytur'})[n]||n.replace(/^(.+)'s ghost$/,'spøkelset til $1');
 const VEHD={sedan:'bilen',suv:'SUV-en',van:'varebilen',taxi:'taxien','city bus':'bussen',lorry:'lastebilen','city bike':'bysykkelen','e-scooter':'elsparkesykkelen'},veh=v=>VEHD[v]||v;
 const P=[
+  // RollerCoaster Tycoon: years of play, own coasters and what the guests think
+  [/^Y(\d+)$/,(_,y)=>`år ${y}`],
+  [/^([A-Z][a-z]{2})(?: (\d+),)? Y(\d+)$/,(_,m,d,y)=>`${d?d+'. ':''}${D[m]||m} år ${y}`],
+  [/^(Wooden Coaster|Steel Looping Coaster|Launched Coaster) (#\d+)$/,(_,a,n)=>`${D[a]} ${n}`],
+  [/^Queuing for (.+)!$/,(_,a)=>`Står i kø til ${trNb(a)}!`],
   // SimCity: Oslo, news put together from a name and a sentence
   [/^Milestone: (.+)$/,(_,a)=>`Milepæl: ${trNb(a)}`],
   [/^Council: (.+)$/,(_,a)=>`Bystyret: ${trNb(a)}`],
