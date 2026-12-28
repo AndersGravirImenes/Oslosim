@@ -161,6 +161,111 @@ const GOALS=[
    done:()=>G.pop>=25000,prog:()=>Math.min(1,G.pop/25000)}
 ];
 
+function activeFires(){let c=0;for(let k=0;k<N;k++)if(G.grid.fire[k]>0)c++;return c}
+function countPowered(type){let c=0;const g=G.grid;for(let k=0;k<N;k++)if(g.type[k]===type&&g.pwr[k]>0&&g.dmg[k]<60&&g.fire[k]===0)c++;return c}
+
+// Historical Oslo scenarios with deadlines and pre-seeded crisis/boom cities
+const SCENARIOS=[
+  {id:'brann1858',icon:'🔥',title:'Kristiania Fire (1858)',startYear:1858,endYear:1866,
+   shortDesc:'Stop the 1858 blaze & rebuild Sentrum to 3 000 pop',
+   setup(){
+     initCity(1858,'normal');
+     G.cash=85000;
+     const g=G.grid,[sx,sy]=findDry(-520,280);
+     for(let k=0;k<N;k++)if(g.type[k]===T_FIRE){g.type[k]=T_R;g.lvl[k]=1;g.pop[k]=45}
+     // Dense wooden Kristiania quarters around Sentrum & Kvadraturen
+     for(let dx=-4;dx<=3;dx++)for(let dy=-2;dy<=3;dy++){
+       if(!inB(sx+dx,sy+dy))continue;
+       const k=idx(sx+dx,sy+dy);
+       if(g.type[k]===T_EMPTY&&GEO.waterKind[k]===0)seedTile(sx+dx,sy+dy,Math.abs(dx)<=1?T_C:T_R,dx%2===0?2:1,BIT_PIPE)}
+     const fireCands=[];
+     for(let dy=-2;dy<=2;dy++)for(let dx=-3;dx<=2;dx++){
+       if(!inB(sx+dx,sy+dy))continue;
+       const k=idx(sx+dx,sy+dy);
+       if((g.type[k]===T_R||g.type[k]===T_C)&&g.lvl[k]>0)fireCands.push(k)}
+     fireCands.sort((a,b)=>hyp((a%GW)-sx,((a/GW)|0)-sy)-hyp((b%GW)-sx,((b/GW)|0)-sy));
+     const lit=fireCands.slice(0,5);
+     for(const k of lit)g.fire[k]=95;
+     const fx=lit.length?wxOf(lit[0]%GW):wxOf(sx),fy=lit.length?wyOf((lit[0]/GW)|0):wyOf(sy);
+     recalcCity();rebuildCars();
+     G.panX=fx;G.panY=fy;G.zoom=Math.max(G.zoom,0.18);
+     pushAlert('The Great Kristiania Fire of 1858!','Fire rages through the wooden town! Build a powered fire station, bulldoze firebreaks/extinguish the flames, and rebuild to 3 000 inhabitants before 1866.',fx,fy,'fire')},
+   checks(){
+     const fires=activeFires(),fs=countPowered(T_FIRE);
+     return[
+       {lbl:'Extinguish all fires',ok:fires===0,short:'🔥 '+fires},
+       {lbl:'Powered fire station',ok:fs>=1,short:'🚒 '+fs+'/1'},
+       {lbl:'3 000+ inhabitants',ok:G.pop>=3000,short:'👥 '+fmtNum(G.pop)+'/3 000'},
+       {lbl:'Approval ≥ 65%',ok:G.approval>=65,short:'😊 '+G.approval+'%/65%'}]}},
+  {id:'drabant1960',icon:'🚇',title:'Suburb Boom (1960)',startYear:1960,endYear:1972,
+   shortDesc:'OBOS drabantbyer, 5 T-bane stations & 10 000 pop',
+   setup(){
+     initCity(1960,'normal');
+     G.cash=165000;
+     delete G.policies.drabant1960;
+     G.policySeen.drabant1960=true;G.badgePol=1;
+     recalcCity();rebuildCars();
+     pushAlert('The Suburb Era (1960–1972)','Open Council to enact OBOS drabantbyer, run at least 5 active T-bane stations, and reach 10 000 inhabitants before 1972!',G.panX,G.panY,'info')},
+   checks(){
+     const obos=G.policies.drabant1960==='obos';
+     return[
+       {lbl:'Enact OBOS drabantby',ok:obos,short:'🏛 OBOS'},
+       {lbl:'5+ active T-bane stations',ok:G.activeStations>=5,short:'🚇 '+G.activeStations+'/5'},
+       {lbl:'10 000+ inhabitants',ok:G.pop>=10000,short:'👥 '+fmtNum(G.pop)+'/10 000'}]}},
+  {id:'fjord2000',icon:'🏛️',title:'Fjordbyen & Green City (2000)',startYear:2000,endYear:2010,
+   shortDesc:'Build Operahuset, go car-free & cut pollution < 20',
+   setup(){
+     initCity(1995,'normal');
+     G.year=2000;G.startYear=2000;G.cash=175000;
+     const g=G.grid;
+     let keptSew=false;
+     for(let k=0;k<N;k++){
+       if(g.type[k]===T_GREEN||g.type[k]===T_HYDRO){g.type[k]=T_COAL;g.flags[k]|=BIT_PLINE|BIT_PIPE}
+       else if(g.type[k]===T_SEWAGE){if(!keptSew)keptSew=true;else{g.type[k]=T_EMPTY;g.lvl[k]=0;g.pop[k]=0}}}
+     // Add polluting coal plants near Sentrum/Grønland & Majorstuen so smog must be cleaned up
+     const[sx,sy]=findDry(-520,280);
+     for(const[wx,wy]of[[120,260],[-1500,1650]]){
+       const[cx,cy]=findDry(wx,wy);
+       seedTile(cx,cy,T_COAL,0,BIT_PLINE|BIT_PIPE);
+       seedLine(cx,cy,sx,sy,(x,y)=>{if(inB(x,y))g.flags[idx(x,y)]|=BIT_PLINE|BIT_PIPE})}
+     delete G.policies.opera2000;delete G.policies.carfree1995;
+     G.policySeen.opera2000=true;G.policySeen.carfree1995=true;G.badgePol=2;
+     recalcCity();rebuildCars();
+     pushAlert('Fjordbyen 2000: Clean up!','Coal power and sewage are polluting Oslo and the fjord. Build Operahuset, activate car-free center (≥2 Sentrum T-stations), cut pollution under 20, and reach 8 500 pop (72% approval) before 2010.',LM_POS[4][0],LM_POS[4][1],'info')},
+   checks(){
+     const op=G.policies.opera2000==='opera',cf=!!G.policies.carfree1995&&G.sentrumMetro>=2;
+     return[
+       {lbl:'Build Operahuset',ok:op,short:'🏛 Opera'},
+       {lbl:'Car-free center + ≥2 Sentrum T',ok:cf,short:'🚲 '+G.sentrumMetro+'/2 T'},
+       {lbl:'Pollution < 20',ok:G.avgPoll<20,short:'🌿 '+G.avgPoll+'<20'},
+       {lbl:'8 500+ pop & ≥72% approval',ok:G.pop>=8500&&G.approval>=72,short:'👥 '+fmtNum(G.pop)+'/8 500'}]}},
+  {id:'olkaos',icon:'🎿',title:'Winter Olympics & Snow Chaos (1992)',startYear:1992,endYear:1998,
+   shortDesc:'Win OL bid in snow chaos, 4 T-stations & 6 500 pop',
+   setup(){
+     initCity(1960,'normal');
+     G.year=1992;G.startYear=1992;G.cash=145000;
+     const g=G.grid;
+     for(let k=0;k<N;k++)if(g.type[k]===T_LANDMARK&&g.lvl[k]===5){g.type[k]=T_EMPTY;g.lvl[k]=0}
+     // Expand Frogner & Helsfyr slightly so power grid approaches capacity
+     const[fx,fy]=findDry(-1900,1080),[hx,hy]=findDry(2855,307);
+     for(const[dx,dy]of[[-2,0],[2,0],[0,-2],[0,2]]){seedTile(fx+dx,fy+dy,T_R,2);seedTile(hx+dx,hy+dy,dy>0?T_I:T_R,2)}
+     delete G.policies.olympic;
+     G.policySeen.olympic=true;G.badgePol=1;
+     G.snowYrs=0.6;initSnowFlakes();
+     recalcCity();rebuildCars();
+     pushAlert('Olympic Chaos & Snowstorm (1992)!','Snow chaos hits Oslo! Secure power headroom and approval, win the Olympic bid in Council, run ≥4 active T-bane stations, reach ≥6 500 pop, and stay cash-positive before 1998.',G.panX,G.panY,'snow')},
+   checks(){
+     return[
+       {lbl:'Win Olympic bid',ok:G.olympicWon===true,short:'🏅 OL'},
+       {lbl:'4+ active T-bane stations',ok:G.activeStations>=4,short:'🚇 '+G.activeStations+'/4'},
+       {lbl:'6 500+ inhabitants',ok:G.pop>=6500,short:'👥 '+fmtNum(G.pop)+'/6 500'},
+       {lbl:'Cash ≥ kr 0',ok:G.cash>=0,short:'💰 '+(G.cash>=0?'OK':'−')}]}}
+];
+const scenarioById=id=>SCENARIOS.find(s=>s.id===id)||null;
+function scenarioStatus(sc){
+  const items=sc.checks();
+  return{won:items.every(x=>x.ok),items,yrsLeft:Math.max(0,sc.endYear-G.year)}}
+
 function advisorTip(){
   if(G.blackoutYrs>0)return tr('Advisor: Blackout active — build hydro or green backup capacity.');
   if(G.pwrCap>0&&G.pwrUse>=G.pwrCap*0.9)return tr('Advisor: Power grid near capacity — build another power plant.');
@@ -225,7 +330,8 @@ const G={
   rci:{r:45,c:30,i:35},
   pwrCap:0,pwrUse:0,watCap:0,watUse:0,sewCap:0,sewUse:0,
   activeStations:0,sentrumMetro:0,metroEdges:[],cars:[],
-  policies:{},policySeen:{},goalsDone:{},olympicYrs:0,autoDisasters:true,
+  policies:{},policySeen:{},goalsDone:{},olympicYrs:0,olympicWon:false,autoDisasters:true,
+  scenario:null,scenDone:null,
   snowYrs:0,blackoutYrs:0,floodYrs:0,floodFocus:null,
   alert:null,alertT:0,newsLog:[],
   yrLog:blankYr(),lastLog:blankYr(),hist:[],
@@ -239,7 +345,7 @@ const G={
 
 const active=()=>/^sim(menu|play|done)$/.test(S.mode);
 const flying=()=>active();
-const store=()=>{if(!mem.simcity)mem.simcity={best:0,year:1900,tiles:0};return mem.simcity};
+const store=()=>{if(!mem.simcity)mem.simcity={best:0,year:1900,tiles:0,scenarios:{}};if(!mem.simcity.scenarios)mem.simcity.scenarios={};return mem.simcity};
 const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'innb.',el):el('button','sec',tr('Share'));
 const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 const curEraIdx=()=>G.eraPin>=0?G.eraPin:eraForYear(G.year);
@@ -301,7 +407,8 @@ function saveGame(quiet=false){
       v:1,year:G.year,month:G.month,eraPin:G.eraPin,diff:G.diff,startYear:G.startYear,
       cash:G.cash,debt:G.debt,taxR:G.taxR,taxC:G.taxC,taxI:G.taxI,
       fundFire:G.fundFire,fundSchool:G.fundSchool,fundMetro:G.fundMetro,
-      policies:G.policies,policySeen:G.policySeen,goalsDone:G.goalsDone,olympicYrs:G.olympicYrs,
+      policies:G.policies,policySeen:G.policySeen,goalsDone:G.goalsDone,olympicYrs:G.olympicYrs,olympicWon:G.olympicWon,
+      scenario:G.scenario,scenDone:G.scenDone,
       autoDisasters:G.autoDisasters,snowYrs:G.snowYrs,blackoutYrs:G.blackoutYrs,floodYrs:G.floodYrs,
       yrLog:G.yrLog,lastLog:G.lastLog,hist:G.hist.slice(-100),newsLog:G.newsLog.slice(0,15),
       warnDebt:G.warnDebt,pop:G.pop,approval:G.approval,
@@ -332,7 +439,9 @@ function loadGame(){
     G.taxR=sv.taxR??7;G.taxC=sv.taxC??7;G.taxI=sv.taxI??7;
     G.fundFire=sv.fundFire??100;G.fundSchool=sv.fundSchool??100;G.fundMetro=sv.fundMetro??100;
     G.policies={...(sv.policies||{})};G.policySeen={...(sv.policySeen||{})};G.goalsDone={...(sv.goalsDone||{})};
-    G.olympicYrs=sv.olympicYrs||0;G.autoDisasters=sv.autoDisasters!==false;
+    G.olympicYrs=sv.olympicYrs||0;G.olympicWon=!!sv.olympicWon;G.autoDisasters=sv.autoDisasters!==false;
+    G.scenario=sv.scenario&&scenarioById(sv.scenario)?sv.scenario:null;
+    G.scenDone=sv.scenDone==='won'||sv.scenDone==='lost'?sv.scenDone:null;
     G.snowYrs=sv.snowYrs||0;G.blackoutYrs=sv.blackoutYrs||0;G.floodYrs=sv.floodYrs||0;
     G.yrLog={...blankYr(),...(sv.yrLog||{})};G.lastLog={...blankYr(),...(sv.lastLog||{})};
     G.hist=(sv.hist||[]).slice();G.newsLog=(sv.newsLog||[]).slice();
@@ -344,6 +453,7 @@ function loadGame(){
     g.pop.set(b64ToU16(sv.grid.pop,N));g.fire.set(b64ToU8(sv.grid.fire));g.flood.set(b64ToU8(sv.grid.flood));
     g.dmg.set(b64ToU8(sv.grid.dmg));g.age.set(b64ToU16(sv.grid.age,N));
     G.grid=g;
+    if(G.snowYrs>0&&!G.snow.length)initSnowFlakes();
     self.OSLO_ERAS.getTerrain(world,curEraIdx());
     recalcCity();rebuildCars();return true;
   }catch(e){return false}}
@@ -354,6 +464,168 @@ function saveBest(){
   let built=0;for(let k=0;k<N;k++)if(G.grid.type[k]>0&&G.grid.type[k]!==T_LANDMARK)built++;
   if(built>(rec.tiles||0))rec.tiles=built;
   keep()}
+
+// ---- Serverless Shareable City Code (OSLO1-..., sparse RLE-delta binary + FNV-1a-16 checksum)
+const DIFF_KEYS=Object.keys(DIFFS);
+const POP_DEFAULTS={[T_R]:[0,50,165,420],[T_C]:[0,28,95,250],[T_I]:[0,32,88,210]};
+function fnv1a16(bytes,len=bytes.length){
+  let h=0x811c9dc5;
+  for(let i=0;i<len;i++)h=Math.imul(h^bytes[i],0x01000193)>>>0;
+  return((h>>>16)^(h&0xffff))&0xffff}
+function u8ToUrlB64(u8){return u8ToB64(u8).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function urlB64ToU8(b){
+  const pad=b.length%4===0?'':'='.repeat(4-(b.length%4));
+  return b64ToU8(b.replace(/-/g,'+').replace(/_/g,'/')+pad)}
+
+function encodeCityCode(){
+  const g=G.grid,hdr=new Uint8Array(39),dv=new DataView(hdr.buffer);
+  hdr[0]=0x4f;hdr[1]=0x53;hdr[2]=1; // 'OS', format v1
+  dv.setUint16(3,clamp(G.year|0,1,65535),true);
+  hdr[5]=clamp(G.month|0,1,12);
+  dv.setUint16(6,clamp(G.startYear|0,1,65535),true);
+  const diffIdx=Math.max(0,DIFF_KEYS.indexOf(G.diff));
+  hdr[8]=(diffIdx&3)|((clamp(G.eraPin,-1,3)+1)<<2);
+  dv.setInt32(9,clamp(Math.round(G.cash),-2000000000,2000000000),true);
+  dv.setUint32(13,clamp(Math.round(G.debt),0,4000000000),true);
+  hdr[17]=clamp(G.taxR|0,0,20);hdr[18]=clamp(G.taxC|0,0,20);hdr[19]=clamp(G.taxI|0,0,20);
+  hdr[20]=clamp(G.fundFire|0,0,200);hdr[21]=clamp(G.fundSchool|0,0,200);hdr[22]=clamp(G.fundMetro|0,0,200);
+  let polBits=0;
+  POLICIES.forEach((p,i)=>{
+    const v=G.policies[p.id];
+    let code=0;
+    if(p.toggle){if(v===true)code=1;else if(v===false)code=2}
+    else if(v===p.a.k)code=1;
+    else if(v===p.b.k)code=2;
+    polBits|=(code<<(i*2))});
+  dv.setUint16(23,polBits,true);
+  let goalBits=0;
+  GOALS.forEach((gl,i)=>{if(G.goalsDone[gl.id])goalBits|=(1<<i)});
+  hdr[25]=goalBits;
+  const scIdx=G.scenario?SCENARIOS.findIndex(s=>s.id===G.scenario)+1:0;
+  const sdIdx=G.scenDone==='won'?1:G.scenDone==='lost'?2:0;
+  hdr[26]=(scIdx&15)|((sdIdx&3)<<4);
+  hdr[27]=(G.autoDisasters?1:0)|(G.olympicWon?2:0)|(clamp(G.olympicYrs|0,0,7)<<2);
+  hdr[28]=clamp(Math.round(G.snowYrs*10),0,255);
+  hdr[29]=clamp(Math.round(G.blackoutYrs*10),0,255);
+  hdr[30]=clamp(Math.round(G.floodYrs*10),0,255);
+  dv.setInt16(31,clamp(Math.round(G.panX),-30000,30000),true);
+  dv.setInt16(33,clamp(Math.round(G.panY),-30000,30000),true);
+  dv.setUint16(35,clamp(Math.round(G.zoom*1000),45,480),true);
+
+  const body=[];let prevK=-1,recCount=0;
+  const pack=k=>{
+    const t=g.type[k],l=g.lvl[k],fl=g.flags[k];
+    if(t===0&&l===0&&fl===0&&g.fire[k]===0&&g.flood[k]===0)return 0;
+    return(t&15)|((l&7)<<4)|((fl&31)<<7)|(g.fire[k]>0?4096:0)|(g.flood[k]>0?8192:0)};
+  let k=0;
+  while(k<N){
+    const w=pack(k);
+    if(w===0){k++;continue}
+    let run=1;
+    while(k+run<N&&run<255&&pack(k+run)===w)run++;
+    const delta=k-prevK-1;
+    if(delta<128)body.push(delta);
+    else body.push((delta&127)|128,delta>>7);
+    if(run===1)body.push(w&255,(w>>8)&255);
+    else{const wr=w|0x8000;body.push(wr&255,(wr>>8)&255,run)}
+    prevK=k+run-1;k+=run;recCount++}
+  dv.setUint16(37,recCount,true);
+  const out=new Uint8Array(hdr.length+body.length+2);
+  out.set(hdr,0);out.set(body,hdr.length);
+  const chk=fnv1a16(out,hdr.length+body.length);
+  const odv=new DataView(out.buffer);
+  odv.setUint16(hdr.length+body.length,chk,true);
+  return'OSLO1-'+u8ToUrlB64(out)}
+
+function decodeCityCode(str){
+  const bad=()=>({ok:false,err:tr('Invalid or corrupted city code')});
+  try{
+    if(typeof str!=='string')return bad();
+    const cleaned=str.replace(/\s+/g,'');
+    const m=/OSLO1-([A-Za-z0-9_-]+)/.exec(cleaned);
+    if(!m)return bad();
+    const raw=urlB64ToU8(m[1]);
+    if(u8ToUrlB64(raw)!==m[1])return bad();
+    if(raw.length<41||raw.length>20000)return bad();
+    const dv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+    const expect=dv.getUint16(raw.length-2,true);
+    if(fnv1a16(raw,raw.length-2)!==expect)return bad();
+    if(raw[0]!==0x4f||raw[1]!==0x53||raw[2]!==1)return bad();
+    const year=clamp(dv.getUint16(3,true),1850,2200),month=clamp(raw[5],1,12),startYear=clamp(dv.getUint16(6,true),1850,2200);
+    const diff=DIFF_KEYS[raw[8]&3]||'normal',eraPin=((raw[8]>>2)&7)-1;
+    const cash=dv.getInt32(9,true),debt=dv.getUint32(13,true);
+    const taxR=clamp(raw[17],0,20),taxC=clamp(raw[18],0,20),taxI=clamp(raw[19],0,20);
+    const fundFire=clamp(raw[20],50,150),fundSchool=clamp(raw[21],50,150),fundMetro=clamp(raw[22],50,150);
+    const polBits=dv.getUint16(23,true),policies={},policySeen={};
+    POLICIES.forEach((p,i)=>{
+      const code=(polBits>>(i*2))&3;
+      if(code===0)return;
+      policySeen[p.id]=true;
+      if(p.toggle)policies[p.id]=code===1;
+      else policies[p.id]=code===1?p.a.k:p.b.k});
+    const goalBits=raw[25],goalsDone={};
+    GOALS.forEach((gl,i)=>{if(goalBits&(1<<i))goalsDone[gl.id]=true});
+    const scIdx=raw[26]&15,sdIdx=(raw[26]>>4)&3;
+    const scenario=scIdx>=1&&scIdx<=SCENARIOS.length?SCENARIOS[scIdx-1].id:null;
+    const scenDone=sdIdx===1?'won':sdIdx===2?'lost':null;
+    const misc=raw[27];
+    const autoDisasters=!!(misc&1),olympicWon=!!(misc&2),olympicYrs=(misc>>2)&7;
+    const snowYrs=raw[28]/10,blackoutYrs=raw[29]/10,floodYrs=raw[30]/10;
+    const panX=clamp(dv.getInt16(31,true),BOUNDS.x0,BOUNDS.x1),panY=clamp(dv.getInt16(33,true),BOUNDS.y0,BOUNDS.y1),zoom=clamp(dv.getUint16(35,true)/1000,0.045,0.48);
+    const recCount=dv.getUint16(37,true);
+    const g=mkGrid(),end=raw.length-2;
+    let p=39,prevK=-1;
+    for(let r=0;r<recCount;r++){
+      if(p>=end)return bad();
+      let delta=raw[p++];
+      if(delta&128){if(p>=end)return bad();delta=(delta&127)|(raw[p++]<<7)}
+      const startK=prevK+1+delta;
+      if(p+2>end)return bad();
+      const wr=dv.getUint16(p,true);p+=2;
+      const hasRun=(wr&0x8000)!==0,w=wr&0x7fff;
+      let run=1;
+      if(hasRun){if(p>=end)return bad();run=raw[p++];if(run<2)return bad()}
+      if(startK<0||startK+run>N)return bad();
+      const t=Math.min(T_LANDMARK,w&15),l=t===T_LANDMARK?clamp((w>>4)&7,1,5):clamp((w>>4)&7,0,3),fl=(w>>7)&31,fi=(w&4096)?90:0,fd=(w&8192)?90:0;
+      const popDef=POP_DEFAULTS[t]?POP_DEFAULTS[t][Math.min(3,l)]:0;
+      for(let j=0;j<run;j++){
+        const k=startK+j;
+        g.type[k]=t;g.lvl[k]=l;g.flags[k]=fl;g.pop[k]=popDef;g.fire[k]=fi;g.flood[k]=fd}
+      prevK=startK+run-1}
+    if(p!==end)return bad();
+    return{ok:true,state:{year,month,startYear,diff,eraPin:clamp(eraPin,-1,3),cash,debt,taxR,taxC,taxI,fundFire,fundSchool,fundMetro,policies,policySeen,goalsDone,scenario,scenDone,autoDisasters,olympicWon,olympicYrs,snowYrs,blackoutYrs,floodYrs,panX,panY,zoom,grid:g}}
+  }catch(e){return bad()}}
+
+function importCityCode(str){
+  const dec=decodeCityCode(str);
+  if(!dec.ok)return dec;
+  buildGeo();
+  const s=dec.state;
+  G.year=s.year;G.month=s.month;G.startYear=s.startYear;G.diff=s.diff;G.eraPin=s.eraPin;
+  G.cash=s.cash;G.debt=s.debt;G.taxR=s.taxR;G.taxC=s.taxC;G.taxI=s.taxI;
+  G.fundFire=s.fundFire;G.fundSchool=s.fundSchool;G.fundMetro=s.fundMetro;
+  G.policies={...s.policies};G.policySeen={...s.policySeen};G.goalsDone={...s.goalsDone};
+  G.scenario=s.scenario;G.scenDone=s.scenDone;
+  G.autoDisasters=s.autoDisasters;G.olympicWon=s.olympicWon;G.olympicYrs=s.olympicYrs;
+  G.snowYrs=s.snowYrs;G.blackoutYrs=s.blackoutYrs;G.floodYrs=s.floodYrs;
+  if(G.snowYrs>0&&!G.snow.length)initSnowFlakes();
+  G.panX=s.panX;G.panY=s.panY;G.zoom=s.zoom;
+  G.grid=s.grid;
+  G.yrLog=blankYr();G.lastLog=blankYr();G.newsLog=[];G.popups=[];G.inspIdx=-1;G.modal=null;
+  G.alert=null;G.alertT=0;G.ended=false;G.warnDebt=G.cash<-50000;G.speed=1;G.prevSpeed=1;G.accT=0;G.badgePol=0;
+  self.OSLO_ERAS.getTerrain(world,curEraIdx());
+  recalcCity();rebuildCars();
+  G.hist=[{y:G.year,pop:G.pop,cash:G.cash,val:G.avgVal,app:G.approval}];
+  saveGame(true);
+  return{ok:true,year:G.year,pop:G.pop,scenario:G.scenario}}
+
+const cityShareUrl=(code=encodeCityCode())=>location.origin+location.pathname+location.search+'#simcity?city='+code;
+function copyText(text,okMsg){
+  const fallback=()=>{
+    try{const inp=document.createElement('input');inp.value=text;inp.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(inp);inp.select();const ok=document.execCommand('copy');inp.remove();if(ok){say(tr(okMsg),2200);return}}catch(e){}
+    say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>say(tr(okMsg),2200),fallback);
+  else fallback()}
 
 // ---- Placement helpers (also used by starter scenarios)
 function setLandmark(lmId){
@@ -389,7 +661,8 @@ function initCity(startYear=1900,diff='normal'){
   G.cash=diffCfg().cash;G.debt=0;
   G.taxR=7;G.taxC=7;G.taxI=7;
   G.fundFire=100;G.fundSchool=100;G.fundMetro=100;
-  G.policies={};G.policySeen={};G.goalsDone={};G.olympicYrs=0;G.autoDisasters=true;
+  G.policies={};G.policySeen={};G.goalsDone={};G.olympicYrs=0;G.olympicWon=false;G.autoDisasters=true;
+  G.scenario=null;G.scenDone=null;
   G.snowYrs=0;G.blackoutYrs=0;G.floodYrs=0;G.floodFocus=null;
   G.alert=null;G.alertT=0;G.newsLog=[];
   G.yrLog=blankYr();G.lastLog=blankYr();G.hist=[];
@@ -806,6 +1079,7 @@ function monthlyTick(){
     saveGame(true)}
   recalcCity();
   checkGoals();
+  checkScenario();
   if(G.cars.length<Math.min(48,nRoad))rebuildCars()}
 
 function checkGoals(){
@@ -815,6 +1089,19 @@ function checkGoals(){
     if(gl.grant){G.cash+=gl.grant;G.yrLog.tourism+=gl.grant}
     self.Sound?.fanfare?.();
     pushAlert('Milestone: '+gl.title,gl.desc+(gl.grant?' · '+gl.reward:''),null,null,'info')}}
+
+function checkScenario(){
+  if(!G.scenario||G.scenDone)return;
+  const sc=scenarioById(G.scenario);if(!sc)return;
+  const st_=scenarioStatus(sc);
+  if(st_.won){
+    G.scenDone='won';
+    store().scenarios[sc.id]={won:true,year:G.year,pop:G.pop};
+    keep();saveGame(true);
+    G.speed=0;finishScenario(true)}
+  else if(G.year>=sc.endYear){
+    G.scenDone='lost';
+    G.speed=0;saveGame(true);finishScenario(false)}}
 
 function checkPolicyMilestones(){
   for(const p of POLICIES){
@@ -927,14 +1214,14 @@ function applyTool(gx,gy,quiet=false){
     if(!quiet)popup(wxOf(gx),wyOf(gy),'−'+fmtKr(chk.cost),'#ffd23c')}
   recalcCity();
   if(tool==='road'||tool==='doze')rebuildCars();
-  renderHud();return true}
+  renderHud();checkScenario();return true}
 
 function enactPolicy(id,choice){
   const P=POLICIES.find(p=>p.id===id);if(!P)return;
   if(P.toggle){
     G.policies[id]=!G.policies[id];G.policySeen[id]=true;
     pushAlert(P.title+(G.policies[id]?': ON':': OFF'),P.sub+' '+(G.policies[id]?'activated!':'deactivated.'),null,null,'info');
-    self.Sound?.safe?.();recalcCity();renderModal();renderHud();return}
+    self.Sound?.safe?.();recalcCity();renderModal();renderHud();checkScenario();return}
   if(G.policies[id]!==undefined)return;
   const opt=P.a.k===choice?P.a:P.b;
   if(opt.cost&&G.cash<opt.cost){say(tr('Not enough cash'),1600);self.Sound?.buzz?.();return}
@@ -955,10 +1242,10 @@ function enactPolicy(id,choice){
   else if(id==='olympic'&&choice==='bid'){
     setLandmark(5);
     const healthy=G.pwrCap>G.pwrUse&&G.activeStations>=2&&G.approval>=55;
-    if(healthy){G.olympicYrs=3;pushAlert('Olympics for Oslo — Joy!','Holmenkollbakken is ready and the world is coming! +35% commerce & kr 12 000/yr for 3 years.',LM_POS[5][0],LM_POS[5][1],'info')}
+    if(healthy){G.olympicYrs=3;G.olympicWon=true;pushAlert('Olympics for Oslo — Joy!','Holmenkollbakken is ready and the world is coming! +35% commerce & kr 12 000/yr for 3 years.',LM_POS[5][0],LM_POS[5][1],'info')}
     else{G.cash-=8000;pushAlert('Olympic bid: Over budget!','Aftenposten criticises the lack of power, T-bane and support. Extra bill: −kr 8 000.',LM_POS[5][0],LM_POS[5][1],'fire')}}
   else pushAlert(P.title+': '+opt.lbl,opt.desc,null,null,'info');
-  self.Sound?.fanfare?.();recalcCity();renderModal();renderHud()}
+  self.Sound?.fanfare?.();recalcCity();renderModal();renderHud();checkScenario()}
 
 // ---- Tiny ambient cars on roads
 function rebuildCars(){
@@ -1490,6 +1777,7 @@ function ensureUI(){
   if(!$('simCityCss')){
     const css=el('style','');css.id='simCityCss';
     css.textContent=`
+      #simScenBar{display:none;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:3px 10px;background:linear-gradient(90deg,#1b2a3a,#13202e);border-bottom:1px solid #ffd23c;font-size:11.5px;z-index:3;cursor:pointer}
       #simOvBar{position:absolute;left:12px;top:66px;display:flex;flex-wrap:wrap;gap:3px;max-width:260px;z-index:3}
       #simAlert{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:min(500px,calc(100% - 290px));background:#f7f1e1;color:#111;border:2px solid #1e293b;border-left-width:6px;border-radius:6px;padding:6px 10px;display:none;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:4}
       #simInsp{position:absolute;right:52px;top:12px;min-width:168px;max-width:228px;padding:8px 10px;background:rgba(15,23,42,.92);border:1px solid #ffd23c;border-radius:6px;display:none;z-index:3}
@@ -1500,6 +1788,8 @@ function ensureUI(){
         #simInsp{left:12px;right:auto;top:98px;max-width:calc(100% - 68px)}
       }
       @media(max-width:680px){
+        #simScenBar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:3px 6px;font-size:11px;scrollbar-width:none}
+        #simScenBar::-webkit-scrollbar{display:none}
         #simOvBar{max-width:calc(100% - 64px);flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
         #simOvBar::-webkit-scrollbar,#simSubTools::-webkit-scrollbar,#simMainTools::-webkit-scrollbar{display:none}
         #simBot{gap:3px;padding:3px 6px 26px}
@@ -1527,8 +1817,13 @@ function ensureUI(){
     b.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#5d9ac8';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
   const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#5d9ac8';svb.onclick=()=>saveGame(false);
+  const cdb=el('button','sec',tr('Code'));cdb.id='simCodeBtn';cdb.type='button';cdb.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#ffd23c';cdb.onclick=()=>{G.modal='code';renderModal()};
   const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
-  top.append(hud,rciWrap,spd,svb,mb);
+  top.append(hud,rciWrap,spd,svb,cdb,mb);
+
+  // Scenario progress strip (flex sibling between top and mid so it never overlaps map chrome)
+  const scenBar=el('div','');scenBar.id='simScenBar';
+  scenBar.onclick=()=>{G.badgePol=0;G.councilTab='goals';G.modal='council';renderModal();renderHud()};
 
   // Mid viewport
   const mid=el('div','');mid.style.cssText='position:relative;flex:1;overflow:hidden;touch-action:none';
@@ -1581,7 +1876,7 @@ function ensureUI(){
     mkBtn('simMDone',tr('Summary'),()=>finishGame(false),'#cbd5e1')
   );
   bot.append(subRow,mainRow);
-  wrap.append(top,mid,bot);document.body.append(wrap);
+  wrap.append(top,scenBar,mid,bot);document.body.append(wrap);
   G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
   renderSubTools();renderAlert();
 
@@ -1691,7 +1986,29 @@ function renderHud(){
     const E=curEra(),pin=G.eraPin>=0?' ('+tr('preview')+')':'';
     ct.style.background=E.lblBg;ct.style.color=E.lblFg;ct.style.border=`2px solid ${E.lblBd}`;ct.style.fontFamily=E.font;
     ct.innerHTML=`<b style="display:block;font-size:11px;letter-spacing:.05em">${tr(E.label)}</b><small style="opacity:.82;font-size:10px">${tr(E.sub)}${pin}</small>`}
+  renderScenarioBar();
   renderInspector()}
+
+function renderScenarioBar(){
+  const bar=$('simScenBar');if(!bar)return;
+  const sc=G.scenario?scenarioById(G.scenario):null;
+  const wasOn=bar.style.display==='flex';
+  if(!sc){
+    bar.style.display='none';
+    if(wasOn)G.resize?.();
+    return}
+  bar.style.display='flex';
+  bar.textContent='';
+  const st_=scenarioStatus(sc);
+  const hd=el('b','',`${sc.icon} ${tr(sc.title)} · ⏳ ${st_.yrsLeft} ${tr('yrs left')}`);
+  hd.style.cssText='color:#ffd23c;white-space:nowrap;flex:0 0 auto';
+  bar.append(hd);
+  for(const it of st_.items){
+    const sp=el('span','',`${it.ok?'✅':'○'} ${it.short}`);
+    sp.title=tr(it.lbl);
+    sp.style.cssText=`white-space:nowrap;flex:0 0 auto;padding:1px 6px;border-radius:10px;background:${it.ok?'rgba(55,214,122,.22)':'rgba(255,255,255,.10)'};color:${it.ok?'#86efac':'#e2e8f0'};font-weight:${it.ok?'700':'500'}`;
+    bar.append(sp)}
+  if(!wasOn)G.resize?.()}
 
 function closeModal(){G.modal=null;const m=$('simModal');if(m)m.style.display='none';renderHud()}
 
@@ -1771,6 +2088,20 @@ function renderModal(){
       tabs.append(smBtn(lbl,()=>{G.councilTab=k;renderModal()},G.councilTab===k))}
     m.append(tabs);
     if(G.councilTab==='goals'){
+      const sc=G.scenario?scenarioById(G.scenario):null;
+      if(sc){
+        const st_=scenarioStatus(sc);
+        const sbox=el('div','');sbox.style.cssText='padding:8px 10px;margin-bottom:10px;background:rgba(29,78,216,.10);border:2px solid #1d4ed8;border-radius:6px';
+        const shd=el('div','');shd.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px';
+        shd.append(el('b','',`${sc.icon} ${tr('Active scenario')}: ${tr(sc.title)}`),el('small','',`${tr('Deadline')}: ${sc.endYear} (${st_.yrsLeft} ${tr('yrs left')})`));
+        sbox.append(shd);
+        for(const it of st_.items){
+          const ln=el('div','',`${it.ok?'✅ ':'○ '}${tr(it.lbl)}`);
+          ln.style.cssText=`font-size:12px;padding:1px 0;color:${it.ok?'#15803d':'#1e1912'};font-weight:${it.ok?'700':'400'}`;
+          sbox.append(ln)}
+        const sb=smBtn(tr('Switch to sandbox'),()=>{G.scenario=null;G.scenDone=null;renderModal();renderHud()});
+        sb.style.marginTop='6px';sbox.append(sb);
+        m.append(sbox)}
       for(const gl of GOALS){
         const ok=!!G.goalsDone[gl.id]||gl.done(),pr=Math.round(clamp(gl.prog(),0,1)*100);
         const row=el('div','');row.style.cssText='padding:7px 0;border-bottom:1px solid rgba(51,65,85,.22)';
@@ -1799,6 +2130,33 @@ function renderModal(){
         const notes=el('small','');notes.style.cssText='display:block;margin-top:4px;font-size:11px;opacity:.85';
         notes.innerHTML=`• ${tr(P.a.desc)}<br>• ${tr(P.b.desc)}`;box.append(notes)}
       m.append(box)}
+  }else if(G.modal==='code'){
+    hdr(tr('Shareable city code'));
+    const code=encodeCityCode();
+    const exp=el('div','');exp.style.cssText='padding:8px;margin-bottom:10px;background:rgba(51,65,85,.08);border:1px solid rgba(51,65,85,.28);border-radius:6px';
+    exp.append(el('b','',tr('Export this city')));
+    const outInp=el('input','');outInp.id='simCodeOut';outInp.type='text';outInp.readOnly=true;outInp.value=code;
+    outInp.style.cssText='width:100%;box-sizing:border-box;margin:6px 0 4px;padding:6px 8px;font-family:monospace;font-size:11.5px;background:#fff;color:#111;border:1px solid #475569;border-radius:4px';
+    outInp.onclick=()=>outInp.select();
+    exp.append(outInp);
+    const meta=el('small','',`${code.length} ${tr('chars · offline')}`);meta.style.cssText='display:block;opacity:.75;margin-bottom:6px';exp.append(meta);
+    const eBtns=el('div','');eBtns.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
+    eBtns.append(smBtn(tr('Copy code'),()=>copyText(code,'City code copied!'),true),smBtn(tr('Copy share link'),()=>copyText(cityShareUrl(code),'City link copied!')));
+    exp.append(eBtns);m.append(exp);
+
+    const imp=el('div','');imp.style.cssText='padding:8px;background:rgba(51,65,85,.08);border:1px solid rgba(51,65,85,.28);border-radius:6px';
+    imp.append(el('b','',tr('Import city code')));
+    const inInp=el('input','');inInp.id='simCodeIn';inInp.type='text';inInp.placeholder=tr('Paste OSLO1-... code or link');
+    inInp.style.cssText='width:100%;box-sizing:border-box;margin:6px 0;padding:6px 8px;font-family:monospace;font-size:11.5px;background:#fff;color:#111;border:1px solid #475569;border-radius:4px';
+    const errMsg=el('small','');errMsg.id='simCodeErr';errMsg.style.cssText='display:block;color:#b91c1c;min-height:14px;margin-bottom:4px';
+    const doImport=()=>{
+      const res=importCityCode(inInp.value);
+      if(!res.ok){errMsg.textContent=res.err;self.Sound?.buzz?.();return}
+      errMsg.textContent='';closeModal();renderHud();drawMap();
+      pushAlert('City loaded!','Shared city imported from code — ready to build!',null,null,'info');
+      self.Sound?.safe?.()};
+    inInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doImport()}};
+    imp.append(inInp,errMsg,smBtn(tr('Load city'),doImport,true));m.append(imp);
   }else if(G.modal==='disasters'){
     hdr(tr('Disasters & Aftenposten'));
     const tog=el('label','');tog.style.cssText='display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px';
@@ -1813,6 +2171,34 @@ function renderModal(){
     for(const n of G.newsLog.slice(0,8)){
       const r=el('div','');r.style.cssText='padding:5px 0;border-bottom:1px solid rgba(51,65,85,.2);font-size:12px';
       r.innerHTML=`<b>${newsDate(n)} — ${tr(n.title)}</b><br><small>${tr(n.body)}</small>`;m.append(r)}}}
+
+function finishScenario(won){
+  const sc=scenarioById(G.scenario);if(!sc)return finishGame(false);
+  const st_=scenarioStatus(sc);
+  if(G.uiEl)G.uiEl.style.display='none';
+  S.mode='simdone';st.hold=true;
+  if(won)self.Sound?.fanfare?.();else self.Sound?.buzz?.();
+  card(c=>{
+    c.append(el('p','over',`${sc.icon} ${tr(sc.title)} · ${G.year}`),el('h2','',won?'🏆 '+tr('Scenario won!'):'⏳ '+tr('Time expired')));
+    const chk=el('div','res one');
+    for(const it of st_.items){
+      const r=el('div','who');r.append(el('b','',it.ok?'✅':'✕'),el('span','',tr(it.lbl)),el('em','',it.short));chk.append(r)}
+    c.append(chk);
+    const L=el('div','res one');
+    const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
+    row(tr('Population'),fmtNum(G.pop));
+    row(tr('Cash'),fmtKr(G.cash));
+    row(tr('Approval'),G.approval+'%');
+    row(tr('Active T-bane stations'),G.activeStations);
+    c.append(L);
+    const B=el('div','btns');
+    const sb=el('button','pri',tr('Continue in sandbox'));
+    sb.onclick=()=>{G.scenario=null;G.scenDone=null;G.ended=false;card(null);S.mode='simplay';G.speed=1;if(G.uiEl)G.uiEl.style.display='flex';setHash('simcity');G.resize?.();renderHud();drawMap()};
+    const rt=el('button','sec',tr('Retry scenario'));rt.onclick=()=>startScenario(sc.id);
+    const cc=el('button','sec',tr('City code'));cc.onclick=()=>copyText(encodeCityCode(),'City code copied!');
+    const me=el('button','sec',tr('Menu'));me.onclick=toMenu;
+    B.append(sb,rt,cc,me);c.append(B);
+    return k=>{if(k==='Enter'||k==='Space'){sb.click();return true}}})}
 
 function finishGame(bankrupt=false){
   saveBest();saveGame(true);
@@ -1832,10 +2218,10 @@ function finishGame(bankrupt=false){
     row(tr('Decisions made'),Object.keys(G.policies).length+' / '+POLICIES.length);
     c.append(L);
     self.OSLO_RETRO?.appendBeat(c,el,'simcity','',G.pop,false,'innb.');
-    const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
+    const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),cc=el('button','sec',tr('City code')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='simplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
-    ng.onclick=()=>start(1900,G.diff);me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('simcity','SimCity: Oslo',G.pop),me);c.append(B);
+    ng.onclick=()=>start(1900,G.diff);cc.onclick=()=>copyText(encodeCityCode(),'City code copied!');me.onclick=toMenu;
+    B.append(ct,ng,cc,shareBtn('simcity','SimCity: Oslo',G.pop),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 // ---- Entry points
@@ -1857,21 +2243,74 @@ function menu(){
     const goSpan=el('span','',tr('Start 1900'));
     dSel.onchange=()=>{pickDiff=dSel.value};ySel.onchange=()=>{pickYear=+ySel.value;goSpan.textContent='Start '+pickYear};
     opts.append(dSel,ySel);c.append(opts);
+
+    // 2x2 historical Oslo scenarios grid
+    const sLbl=el('p','dim',tr('Historical scenarios'));sLbl.style.cssText='margin:8px 0 4px;font-weight:700;font-size:12px;text-align:center';c.append(sLbl);
+    const sGrid=el('div','');sGrid.id='simScenGrid';
+    sGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:0 0 8px';
+    for(const sc of SCENARIOS){
+      const won=!!rec.scenarios?.[sc.id]?.won;
+      const b=el('button','sec','');b.type='button';b.dataset.scen=sc.id;
+      b.style.cssText='text-align:left;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-size:11.5px;line-height:1.25;border-color:'+(won?'#ffd23c':'rgba(255,255,255,.28)');
+      const tt=el('b','',`${sc.icon} ${tr(sc.title)}${won?' 🏆':''}`);
+      const ds=el('small','',tr(sc.shortDesc));ds.style.cssText='opacity:.82;font-weight:400';
+      b.append(tt,ds);b.onclick=()=>startScenario(sc.id);sGrid.append(b)}
+    c.append(sGrid);
+
+    // Inline shareable city code loader (uses <input type="text"> so main.js skips shortcuts while typing)
+    const codeBox=el('div','');codeBox.id='simMenuCodeBox';codeBox.style.cssText='display:none;margin:6px 0;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center';
+    const cInp=el('input','');cInp.id='simMenuCodeIn';cInp.type='text';cInp.placeholder=tr('Paste OSLO1-... code or link');
+    cInp.style.cssText='flex:1 1 200px;min-width:160px;padding:6px 8px;font-family:monospace;font-size:11.5px;border-radius:4px;border:1px solid #94a3b8;background:#fff;color:#111';
+    const cErr=el('small','');cErr.style.cssText='width:100%;text-align:center;color:#ff7a59;display:none';
+    const doLoad=()=>{
+      const res=importCityCode(cInp.value);
+      if(!res.ok){cErr.textContent=res.err;cErr.style.display='block';self.Sound?.buzz?.();return}
+      cErr.style.display='none';card(null);ensureUI();S.mode='simplay';st.hold=true;
+      G.uiEl.style.display='flex';G.resize?.();setHash('simcity');renderHud();drawMap();
+      pushAlert('City loaded!','Shared city imported from code — ready to build!',null,null,'info')};
+    cInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doLoad()}};
+    const cGo=el('button','pri',tr('Load city'));cGo.type='button';cGo.onclick=doLoad;
+    codeBox.append(cInp,cGo,cErr);c.append(codeBox);
+
     self.OSLO_RETRO?.appendBeat(c,el,'simcity','',0,false,'innb.');
-    const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
+    const B=el('div','btns'),go=el('button','pri'),cc=el('button','sec',tr('City code')),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),goSpan);go.onclick=()=>start(pickYear,pickDiff);
+    cc.type='button';cc.onclick=()=>{const on=codeBox.style.display==='flex';codeBox.style.display=on?'none':'flex';if(!on)cInp.focus()};
     if(sv){
       const res=el('button','sec',tr('Continue')+' ('+sv.year+', '+fmtNum(sv.pop)+')');
       res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='simplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawMap()}};
       B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('simcity','SimCity: Oslo',rec.best||0),me);c.append(B);
-    return k=>{if(k==='Enter'||k==='Space'){start(pickYear,pickDiff);return true}}})}
+    B.append(go,cc,shareBtn('simcity','SimCity: Oslo',rec.best||0),me);c.append(B);
+    return k=>{const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return false;if(k==='Enter'||k==='Space'){start(pickYear,pickDiff);return true}}})}
 
 function start(startYear=1900,diff='normal'){
   if(!st.ready)return;
   card(null);ensureUI();initCity(startYear,diff);S.mode='simplay';st.hold=true;
   G.uiEl.style.display='flex';G.resize?.();fitView();renderHud();renderAlert()}
+
+function startScenario(id){
+  const sc=scenarioById(id);if(!sc||!st.ready)return false;
+  card(null);ensureUI();sc.setup();
+  G.scenario=sc.id;G.scenDone=null;G.olympicWon=false;
+  G.hist=[{y:G.year,pop:G.pop,cash:G.cash,val:G.avgVal,app:G.approval}];
+  S.mode='simplay';st.hold=true;setHash('simcity/'+sc.id);
+  G.uiEl.style.display='flex';G.resize?.();renderHud();renderAlert();drawMap();return true}
+
+function openHash(ev){
+  if(!st.ready)return;
+  const qp=new URLSearchParams((location.hash.split('?')[1]||''));
+  const code=qp.get('city');
+  if(code){
+    const res=importCityCode(code);
+    if(res.ok){
+      card(null);ensureUI();S.mode='simplay';st.hold=true;
+      G.uiEl.style.display='flex';G.resize?.();setHash('simcity');renderHud();drawMap();
+      pushAlert('City loaded!','Shared city imported from code — ready to build!',null,null,'info');
+      return}
+    say(res.err,2800);menu();return}
+  if(ev&&scenarioById(ev)){startScenario(ev);return}
+  menu()}
 
 function tick(dt){
   if(S.mode!=='simplay')return;
@@ -1899,7 +2338,7 @@ const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?(m
 const key=k=>{
   if(S.mode!=='simplay')return false;
   if(k==='Escape'){if(G.modal){closeModal();return true}if(G.tool!=='inspect'){selectTool('inspect');return true}return false}
-  if(G.modal)return false;
+  if(G.modal)return true;
   const pan=420/Math.max(0.04,G.zoom);
   if(k==='Space'){if(G.speed>0){G.prevSpeed=G.speed;G.speed=0}else{G.speed=G.prevSpeed>0?G.prevSpeed:1}renderHud();return true}
   if(k==='Digit1'){G.speed=0;renderHud();return true}
@@ -1913,6 +2352,7 @@ const key=k=>{
   if(k==='KeyC'){G.badgePol=0;G.councilTab='policies';G.modal='council';renderModal();renderHud();return true}
   if(k==='KeyG'){G.badgePol=0;G.councilTab='goals';G.modal='council';renderModal();renderHud();return true}
   if(k==='KeyK'){G.modal='disasters';renderModal();return true}
+  if(k==='KeyL'){G.modal='code';renderModal();return true}
   if(k==='ArrowLeft'||k==='KeyA'){G.panX-=pan;return true}
   if(k==='ArrowRight'||k==='KeyD'){G.panX+=pan;return true}
   if(k==='ArrowUp'||k==='KeyW'){G.panY+=pan;return true}
@@ -1922,4 +2362,4 @@ const key=k=>{
   return false};
 
 if($('bSimCity'))$('bSimCity').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,GW,GH,CS,GOALS,advisorTip,active,flying,menu,start,loadGame,saveGame,hasSave,enactPolicy,triggerDisaster,applyTool,selectTool,monthlyTick,recalcCity,air:()=>null,tick,frame,hud:()=>S.mode==='simplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#1d5fd0';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.alert=null}}}
+return{G,ENTRY,GW,GH,CS,GOALS,SCENARIOS,advisorTip,active,flying,menu,start,startScenario,openHash,encodeCityCode,decodeCityCode,importCityCode,cityShareUrl,loadGame,saveGame,hasSave,enactPolicy,triggerDisaster,applyTool,selectTool,monthlyTick,recalcCity,air:()=>null,tick,frame,hud:()=>S.mode==='simplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#1d5fd0';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.alert=null}}}
