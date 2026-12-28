@@ -68,6 +68,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `sim.js` | Player, vehicles, traffic and pedestrians |
 | `transit.js` | Metro, tram, bus, train and harbour ferry lines and timetable (`tools/city/ferries.js` builds the ferries, `tools/city/trains/` the trains) |
 | `race.js`, `courier.js`, `ambulance.js`, `fire.js`, `flight.js` | The rules of each game, and the menu |
+| `kollenhopp.js`, `kollen/` | A hidden game: the ski jump at Holmenkollen. It is on purpose not in the menu or on the map, and can only be opened with R close to the hill. `kollen/` is a page of its own, fetched when it is opened, and the only place that uses a library (three.js). Not in the apps |
 | `heli.js` | The helicopter at houses with a helipad: taking off, flying and landing |
 | `sound.js`, `lang.js` | Procedural Web Audio sound, and Norwegian / English switcher |
 | `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game on the home screen of a phone, and the copy that works without a network. On your own computer the copy is off, unless the address ends with `?app`. `tools/icons/icon.py` draws the icons |

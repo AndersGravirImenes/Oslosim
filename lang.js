@@ -808,6 +808,7 @@ const D={
   'Iconic rooftop bar (floor 20+)':'Ikonisk takbar (etasje 20+)',
   'Zoom in':'Zoom inn',
   'Zoom out':'Zoom ut',
+  'Ski jump at Holmenkollen':'Skihopp i Holmenkollen','The ski jump needs a network':'Skihoppet trenger nett',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};
