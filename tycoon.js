@@ -176,11 +176,11 @@ const pairKey=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 // Historical rolling stock inspired by real Oslo trams & T-bane
 const TRAINS=[
   {id:'elek',name:'Elektrikken (1894)',year:1894,cost:32000,spd:26,hill:.48,cap:2,maint:2200,col:'#2b7de9',elec:true},
-  {id:'teak',name:'HKB Teakvogn (1898)',year:1898,cost:48000,spd:34,hill:.78,cap:3,maint:3000,col:'#c97a2b',elec:true},
-  {id:'tryv',name:'Tryvann-ekspressen (1912)',year:1912,cost:68000,spd:42,hill:.88,cap:4,maint:4200,col:'#a62626',elec:true},
+  {id:'teak',name:'HKB teak car (1898)',year:1898,cost:48000,spd:34,hill:.78,cap:3,maint:3000,col:'#c97a2b',elec:true},
+  {id:'tryv',name:'Tryvann Express (1912)',year:1912,cost:68000,spd:42,hill:.88,cap:4,maint:4200,col:'#a62626',elec:true},
   {id:'gull',name:'Gullfisk (1928)',year:1928,cost:92000,spd:54,hill:.92,cap:5,maint:5600,col:'#0c7db5',elec:true},
-  {id:'hoka',name:'HøKa-trikk (1952)',year:1952,cost:125000,spd:60,hill:.95,cap:6,maint:7200,col:'#197a54',elec:true},
-  {id:'t1000',name:'T1000 Rød T-bane (1966)',year:1966,cost:165000,spd:74,hill:1.0,cap:8,maint:9500,col:'#c8102e',elec:true},
+  {id:'hoka',name:'HøKa tram (1952)',year:1952,cost:125000,spd:60,hill:.95,cap:6,maint:7200,col:'#197a54',elec:true},
+  {id:'t1000',name:'T1000 red T-bane (1966)',year:1966,cost:165000,spd:74,hill:1.0,cap:8,maint:9500,col:'#c8102e',elec:true},
   {id:'mx3',name:'MX3000 (2006)',year:2006,cost:220000,spd:88,hill:1.0,cap:10,maint:12000,col:'#2c3e50',elec:true}
 ];
 
@@ -320,9 +320,9 @@ function trainDinerBonus(t){
 const GOALS=[
   {id:'besserud',title:'Holmenkollbanen (1898)',desc:'Connect Majorstuen to Besserud',reward:'+kr 35 000',
    done:()=>!!G.eventsSeen.besserud,prog:()=>findPath('maj','bes')?1:G.stations.filter(s=>s.id==='fro'||s.id==='sle'||s.id==='bes').filter(s=>s.owned).length/3},
-  {id:'frogner',title:'Frognerseteren (1916)',desc:'Climb all the way to 468 moh.',reward:'+kr 50 000',
+  {id:'frogner',title:'Frognerseteren (1916)',desc:'Climb all the way to 468 m a.s.l.',reward:'+kr 50 000',
    done:()=>!!G.eventsSeen.frogner,prog:()=>findPath('maj','frs')?1:stById('hko')?.owned?0.7:stById('bes')?.owned?0.45:0},
-  {id:'tunnel',title:'Underground tunnel (1928)',desc:'Build Majorstuen → Nationaltheatret',reward:'+18 aksjer',
+  {id:'tunnel',title:'Underground tunnel (1928)',desc:'Build Majorstuen → Nationaltheatret',reward:'+18 shares',
    done:()=>!!G.eventsSeen.tunnel,prog:()=>trackBetween('maj','nat')?1:0},
   {id:'eastwest',title:'East meets West',desc:'Connect Majorstuen with Tøyen or Oslo S',reward:'+kr 100 000',
    done:()=>!!G.eventsSeen.eastwest,prog:()=>(findPath('maj','toy')||findPath('maj','jbt'))?1:stById('nat')?.owned?0.5:0},
@@ -330,7 +330,7 @@ const GOALS=[
    done:()=>!!G.eventsSeen.st12,prog:()=>Math.min(1,G.stations.filter(s=>s.owned).length/12)},
   {id:'st20',title:'Metro pioneer',desc:'Connect 20 stations across Stor-Oslo',reward:'+kr 250 000',
    done:()=>!!G.eventsSeen.st20,prog:()=>Math.min(1,G.stations.filter(s=>s.owned).length/20)},
-  {id:'baron',title:'Railroad Baron',desc:'Reach net worth of kr 2 500 000',reward:'Tittel',
+  {id:'baron',title:'Railroad Baron',desc:'Reach net worth of kr 2 500 000',reward:'Title',
    done:()=>netWorth()>=2500000,prog:()=>Math.min(1,netWorth()/2500000)}
 ];
 
@@ -419,9 +419,9 @@ function initGame(startYear=1896,diff='normal',silent=false){
     G.trains.push(mkTrain(sp,['maj','jbt']));
     G.hist=[{y:startYear,stock:135,nw:netWorth(),rev:0,profit:0}]}
   if(!silent){
-    if(startYear===1896)showNews('17. februar 1896','A/S Holmenkolbanen stiftet!','Halvor Emil Heyerdahl og Albert Fenger-Krog har stiftet selskapet! Bygg din første elektriske forstadsbane fra Majorstuen opp til Slemdal og Holmenkollen (Besserud).');
-    else if(startYear===1925)showNews('1. januar 1925','Velkommen til Oslo!','Holmenkollbanen går alt til Holmenkollen. Nå venter Frognerseteren (468 moh.) og undergrunnstunnelen til Nationaltheatret!');
-    else showNews('1960 · T-bane-æraen','Byen vokser østover!','Majorstuen er koblet til sentrum. Bygg ut hele T-banenettet til Groruddalen, Ryen, Bergkrystallen og Sognsvann!')}}
+    if(startYear===1896)showNews('17 February 1896','A/S Holmenkolbanen founded!','Halvor Emil Heyerdahl and Albert Fenger-Krog have founded the company! Build your first electric suburban line from Majorstuen up to Slemdal and Holmenkollen (Besserud).');
+    else if(startYear===1925)showNews('1 January 1925','Welcome to Oslo!','Holmenkollbanen already runs to Holmenkollen. Next up: Frognerseteren (468 m a.s.l.) and the underground tunnel to Nationaltheatret!');
+    else showNews('1960 · The T-bane era','The city grows eastwards!','Majorstuen is linked to the center. Build the whole T-bane network to Groruddalen, Ryen, Bergkrystallen and Sognsvann!')}}
 
 function seedLink(aid,bid){
   const a=stById(aid),b=stById(bid);if(!a||!b||trackBetween(aid,bid))return;
@@ -457,7 +457,7 @@ function buildTrack(a,b){
   if(G.trains.length===0){
     const spec=availableTrains()[0];
     G.trains.push(mkTrain(spec,[a.id,b.id]));
-    say(tr('First train launched!')+' '+spec.name,2400);self.Sound?.whistle?.()}
+    say(tr('First train launched!')+' '+tr(spec.name),2400);self.Sound?.whistle?.()}
   checkMilestones();
   return true}
 
@@ -577,6 +577,7 @@ function popup(x,y,text,col){
   if(G.popups.length>24)G.popups.shift();
   G.popups.push({x,y,text,col,life:1.7,t:0})}
 
+// written in English, and translated when shown
 function showNews(date,title,body){
   G.prevSpeed=G.speed||1;G.speed=0;
   G.news={date,title,body};
@@ -590,27 +591,27 @@ function checkMilestones(){
     G.eventsSeen.besserud=true;G.cash+=35000;G.revYr+=35000;G.yrLog.bonus+=35000;
     if(G.trains.length===1)G.trains[0].route=['maj','bes'];
     self.Sound?.fanfare?.();
-    showNews('31. mai 1898','Holmenkollbanen åpner!','Fra Majorstuen til Besserud (Holmenkollen) — Norges første elektriske forstadsbane er i drift! Aksjonærene jubler: +kr 35 000 i tilskudd.')}
+    showNews('31 May 1898','Holmenkollbanen opens!','From Majorstuen to Besserud (Holmenkollen) — Norway\'s first electric suburban line is running! The shareholders cheer: +kr 35 000 in grants.')}
   if(!G.eventsSeen.frogner&&findPath('maj','frs')){
     G.eventsSeen.frogner=true;G.cash+=50000;G.revYr+=50000;G.yrLog.bonus+=50000;
     self.Sound?.fanfare?.();
-    showNews('16. mai 1916','Frognerseteren nådd!','Banen klatrer hele veien til 469 moh.! Skiturister og tømmertransport gir +kr 50 000 i bonus.')}
+    showNews('16 May 1916','Frognerseteren reached!','The line climbs all the way to 469 m a.s.l.! Skiers and timber bring a bonus of +kr 50 000.')}
   if(!G.eventsSeen.tunnel&&has('maj','nat')){
     G.eventsSeen.tunnel=true;G.stock+=18;
     self.Sound?.fanfare?.();
-    showNews('28. juni 1928','Nordens første undergrunnsbane!','Tunnelen mellom Majorstuen og Nationaltheatret er åpnet! Raset ved Valkyrie plass gjorde den kostbar, men passasjertallet eksploderer.')}
+    showNews('28 June 1928','The first underground in the Nordics!','The tunnel between Majorstuen and Nationaltheatret is open! The collapse at Valkyrie plass made it costly, but passenger numbers are soaring.')}
   if(!G.eventsSeen.eastwest&&(findPath('maj','toy')||findPath('maj','jbt'))){
     G.eventsSeen.eastwest=true;G.cash+=100000;G.revYr+=100000;G.yrLog.bonus+=100000;
     self.Sound?.fanfare?.();
-    showNews('T-banen kobles sammen!','Øst møter vest gjennom sentrum!','Et historisk gjennombrudd for Oslo: +kr 100 000 i statlig investeringsstøtte!')}
+    showNews('The T-bane is joined up!','East meets west through the center!','A historic breakthrough for Oslo: +kr 100 000 in state investment support!')}
   if(!G.eventsSeen.st12&&ownedCnt>=12){
     G.eventsSeen.st12=true;G.cash+=150000;G.revYr+=150000;G.yrLog.bonus+=150000;
     self.Sound?.fanfare?.();
-    showNews('Knutepunkt Oslo','12 stasjoner tilkoblet!','Oslos banenett binder bydelene sammen! +kr 150 000 i utvidelsesbonus.')}
+    showNews('Oslo, the hub','12 stations connected!','Your network ties the districts of Oslo together! +kr 150 000 in expansion bonus.')}
   if(!G.eventsSeen.st20&&ownedCnt>=20){
     G.eventsSeen.st20=true;G.cash+=250000;G.revYr+=250000;G.yrLog.bonus+=250000;
     self.Sound?.fanfare?.();
-    showNews('Stor-Oslo samlet!','20 stasjoner i drift!','Du har skapt et av Europas tetteste forstadsbanenett! +kr 250 000 i jubileumstilskudd.')}}
+    showNews('Greater Oslo united!','20 stations in service!','You have built one of the densest suburban networks in Europe! +kr 250 000 in jubilee grants.')}}
 
 function stepRivals(){
   for(const r of G.rivals){
@@ -662,38 +663,38 @@ function monthlyTick(){
     // Historic timeline events
     if(G.year===1912&&!G.eventsSeen.y1912){
       G.eventsSeen.y1912=true;
-      showNews('1912 · Konkurranse','A/S Akersbanene starter!','En ny rival satser på Smestad, Røa og Sognsvann. Du kan kjøpe aksjer i både Akersbanene og Sporveisselskapet i Børs & Bank!')}
+      showNews('1912 · Competition','A/S Akersbanene starts up!','A new rival heads for Smestad, Røa and Sognsvann. You can buy shares in both Akersbanene and Sporveisselskabet in Stock & Bank!')}
     if(G.year===1917&&!G.eventsSeen.y1917){
       G.eventsSeen.y1917=true;
-      showNews('1917 · Sørøst','A/S Ekebergbanen åpner!','En tredje rival bygger trikkelinje opp til Ekebergåsen. Følg utviklingen på aksjemarkedet!')}
+      showNews('1917 · Southeast','A/S Ekebergbanen opens!','A third rival builds a tram line up to Ekebergåsen. Keep an eye on the stock market!')}
     if(G.year===1925&&!G.eventsSeen.y1925){
       G.eventsSeen.y1925=true;
-      showNews('1. januar 1925 · Byskifte!','Kristiania blir Oslo!','Hovedstaden tar tilbake sitt gamle navn! Kartet oppdateres til det nye bykartet over Oslo, og Østbanen blir Jernbanetorget.')}
+      showNews('1 January 1925 · New name!','Kristiania becomes Oslo!','The capital takes back its old name! The map changes to the new city map of Oslo, and Østbanen becomes Jernbanetorget.')}
     if(G.year===1928&&!G.eventsSeen.y1928&&!G.eventsSeen.tunnel){
       G.eventsSeen.y1928=true;
-      showNews('1928 · Ny æra','Gullfisken er her!','Nye moderne vogner er klare til kjøp. Klarer du å bygge undergrunnstunnelen Majorstuen → Nationaltheatret?')}
+      showNews('1928 · New era','Gullfisken, the Goldfish tram, is here!','New modern cars are ready to buy. Can you build the underground tunnel Majorstuen → Nationaltheatret?')}
     if(G.year===1933&&!G.eventsSeen.y1933&&G.debt>0){
       G.eventsSeen.y1933=true;
-      showNews('1933 · Høyesterett','Erstatningskrav etter tunnelbyggingen','Bygningsskader ved Valkyrie plass koster dyrt — hold gjelden nede eller utsted en obligasjon i Børs & Bank!')}
+      showNews('1933 · Supreme Court','Damages after the tunnel works','Damage to buildings at Valkyrie plass is expensive — keep your debt down or issue a bond in Stock & Bank!')}
     if(G.year===1952&&!G.eventsSeen.y1952){
       G.eventsSeen.y1952=true;
-      showNews('Februar 1952 · Vinter-OL!','OL i Oslo — Holmenkollen koker!','Tusenvis strømmer til bakken! Passasjerinntektene til Besserud, Holmenkollen og Frognerseteren er doblet hele året, og HøKa-trikken er klar!')}
+      showNews('February 1952 · Winter Olympics!','Olympics in Oslo — Holmenkollen is roaring!','Thousands flock to the hill! Passenger income to Besserud, Holmenkollen and Frognerseteren is doubled all year, and the HøKa tram is ready!')}
     if(G.year===1960&&!G.eventsSeen.y1960){
       G.eventsSeen.y1960=true;
-      showNews('1960 · Ny kartæra','Byen vokser østover!','Kartet skifter til 1960-tallets byplankart. Nye drabantbyer vokser fram rundt Helsfyr, Ryen og Lambertseter!')}
+      showNews('1960 · New map era','The city grows eastwards!','The map changes to the city plan of the 1960s. New suburbs grow up around Helsfyr, Ryen and Lambertseter!')}
     if(G.year===1966&&!G.eventsSeen.y1966){
       G.eventsSeen.y1966=true;
-      showNews('1966 · T-banen åpner!','T1000 Rød T-bane tilgjengelig','Nye, raske T-banesett er klare for hele Oslo-nettet — fra Frognerseteren til Bergkrystallen!')}
+      showNews('1966 · The T-bane opens!','T1000 red T-bane available','New, fast T-bane trains are ready for the whole Oslo network — from Frognerseteren to Bergkrystallen!')}
     if(G.year===2006&&!G.eventsSeen.y2006){
       G.eventsSeen.y2006=true;
-      showNews('2006 · Modernisering','MX3000 settes i trafikk','Moderne høykapasitetstog er nå tilgjengelig. Du har snart bygget hele Oslos skinnehistorie!')}
+      showNews('2006 · Modernisation','MX3000 enters service','Modern high-capacity trains are now available. You have almost built the whole rail history of Oslo!')}
     if(G.year>=1995&&!G.eventsSeen.win&&G.tracks.length>=12){
       G.eventsSeen.win=true;saveBest();self.Sound?.fanfare?.();
-      showNews('1995 · Jubileum','Øst og vest er samlet!','A/S Holmenkolbanen har skrevet historie! Fortsett å bygge eller trykk Oversikt for å avslutte og se rankingen din.')}
+      showNews('1995 · Jubilee','East and west are one!','A/S Holmenkolbanen has made history! Keep building, or press Summary to finish and see your rank.')}
     // Debt warning / bankruptcy protection
     if(G.cash<-250000&&!G.warnDebt){
       G.warnDebt=true;
-      showNews('Banken advarer!','Likviditetskrise i selskapet!','Kassen er dypt i minus. Selg rivalaksjer, utsted obligasjon eller selg ulønnsomme tog før banken krever konkurs ved −kr 500 000!')}
+      showNews('The bank warns you!','The company is short of cash!','You are deep in the red. Sell rival shares, issue a bond or sell trains that lose money before the bank declares bankruptcy at −kr 500 000!')}
     else if(G.cash<-500000){
       finishGame(true);return}
     saveBest();saveGame(true)}
@@ -813,7 +814,7 @@ function drawGradeProfile(ctx,a,b,mx,my,E){
   ctx.textAlign='left';ctx.fillText(Math.round(zs[0])+'m',px+6,py+ph+2);
   ctx.textAlign='right';ctx.fillText(Math.round(zs[n])+'m',px+pw-6,py+ph+2);
   const grade=Math.round((Math.abs(zs[n]-zs[0])/Math.max(100,hyp(b.x-a.x,b.y-a.y)))*1000)/10;
-  ctx.textAlign='center';ctx.fillStyle=grade>=5?'#ff7a6a':'#37d67a';ctx.fillText(grade.toFixed(1)+'% stigning',px+pw/2,py+ph+2);
+  ctx.textAlign='center';ctx.fillStyle=grade>=5?'#ff7a6a':'#37d67a';ctx.fillText(grade.toFixed(1)+tr('% grade'),px+pw/2,py+ph+2);
   ctx.restore()}
 
 function drawMap(){
@@ -998,7 +999,10 @@ function fitView(){
   drawMap()}
 
 function ensureUI(){
-  if(G.uiEl)return;
+  // the buttons keep the language they were made in, so a new language means new buttons
+  const lang=self.OSLO_LANG?.lang;
+  if(G.uiEl){if(G.uiLang===lang)return;G.uiEl.remove();G.drag=null}
+  G.uiLang=lang;
   const wrap=el('div','');wrap.id='tycWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#1e1912;color:#f7eed6;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='tycTop';
@@ -1015,11 +1019,11 @@ function ensureUI(){
   const mid=el('div','');mid.style.cssText='position:relative;flex:1;overflow:hidden;touch-action:none';
   const cv=el('canvas','');cv.id='tycCanvas';cv.style.cssText='width:100%;height:100%;display:block;cursor:crosshair';
   const zc=el('div','');zc.style.cssText='position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px';
-  for(const[lbl,fn,tt]of[['+',()=>{G.zoom=clamp(G.zoom*1.28,0.032,0.34)},'Zoom inn'],['−',()=>{G.zoom=clamp(G.zoom/1.28,0.032,0.34)},'Zoom ut'],['⌖',fitView,'Sentrer kart']]){
+  for(const[lbl,fn,tt]of[['+',()=>{G.zoom=clamp(G.zoom*1.28,0.032,0.34)},tr('Zoom in')],['−',()=>{G.zoom=clamp(G.zoom/1.28,0.032,0.34)},tr('Zoom out')],['⌖',fitView,tr('Center map')]]){
     const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='min-height:34px;width:34px;padding:0;font-size:17px;background:rgba(36,28,18,.88);border-color:#c9a24b';
     b.onclick=fn;zc.append(b)}
   const cart=el('button','');cart.id='tycCartouche';cart.type='button';
-  cart.title='Klikk for å se andre kartæraer (Auto / 1896 / 1925 / 1960 / 1995)';
+  cart.title=tr('Click to see other map eras (Auto / 1896 / 1925 / 1960 / 1995)');
   cart.style.cssText='position:absolute;left:16px;top:16px;text-align:left;padding:7px 12px;border-radius:4px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);line-height:1.2;z-index:3';
   cart.onclick=()=>{const cur=curEraIdx(),nxt=(cur+1)%4,base=eraForYear(G.year);G.eraPin=nxt===base?-1:nxt;buildTerrain(curEraIdx());renderHud();drawMap()};
   const mod=el('div','');mod.id='tycModal';
@@ -1040,7 +1044,7 @@ function ensureUI(){
   wrap.append(top,mid,bot);document.body.append(wrap);
   G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
   const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawMap()};
-  addEventListener('resize',()=>{if(active())resize()});G.resize=resize;
+  if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
   cv.addEventListener('pointerdown',e=>{
     const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
     G.drag={sx,sy,px:G.panX,py:G.panY,moved:false}});
@@ -1140,8 +1144,8 @@ function renderModal(){
   if(G.news){
     m.style.display='block';
     const hd=el('div','');hd.style.cssText='border-bottom:2px solid #211a11;padding-bottom:6px;margin-bottom:8px;text-align:center';
-    hd.append(el('small','','AFTENPOSTEN · '+G.news.date),el('h3','',G.news.title));
-    m.append(hd,el('p','',G.news.body));
+    hd.append(el('small','','AFTENPOSTEN · '+tr(G.news.date)),el('h3','',tr(G.news.title)));
+    m.append(hd,el('p','',tr(G.news.body)));
     const ok=el('button','pri',tr('OK'));ok.style.cssText='margin-top:12px;width:100%';ok.onclick=closeModal;m.append(ok);return}
   if(!G.modal){m.style.display='none';return}
   m.style.display='block';
@@ -1158,7 +1162,7 @@ function renderModal(){
         const rtTxt=(t.route||[]).map(id=>stById(id)?stName(stById(id)):id).join(' → ');
         const carTxt=(t.cars||[]).map(k=>CAR_TYPES[k]?.short||'?').join('')||'—';
         const top=el('div','');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px';
-        const inf=el('div','');inf.innerHTML=`<b>${t.name}</b> <small style="opacity:.8">[${carTxt}]</small>${t.wait?' <span style="color:#b52a20;font-weight:700">● Venter</span>':''}<br><small>${rtTxt} · ${tr('Capacity')} ${trainCap(t)} · ${tr('Earned')} ${fmtKr(t.rev||0)} · ${tr('Maint')}/år ${fmtKr(trainMaint(t))}</small>`;
+        const inf=el('div','');inf.innerHTML=`<b>${tr(TRAINS.find(q=>q.id===t.spec)?.name||t.name)}</b> <small style="opacity:.8">[${carTxt}]</small>${t.wait?' <span style="color:#b52a20;font-weight:700">● '+tr('Waiting')+'</span>':''}<br><small>${rtTxt} · ${tr('Capacity')} ${trainCap(t)} · ${tr('Earned')} ${fmtKr(t.rev||0)} · ${tr('Maint')}${tr('/yr')} ${fmtKr(trainMaint(t))}</small>`;
         const acts=el('div','');acts.style.cssText='display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end';
         acts.append(smBtn(G.selTrainId===t.id?tr('Close'):tr('Edit'),()=>{G.selTrainId=G.selTrainId===t.id?null:t.id;renderModal()}));
         const sell=smBtn(tr('Sell'),()=>{
@@ -1197,7 +1201,7 @@ function renderModal(){
           const newer=availableTrains().filter(sp=>sp.spd>t.spd);
           if(newer.length){
             const best=newer[newer.length-1],upCost=Math.max(12000,Math.round((best.cost-t.cost*0.5)/1000)*1000);
-            ed.append(smBtn(tr('Upgrade to')+' '+best.name+' ('+fmtKr(upCost)+')',()=>{
+            ed.append(smBtn(tr('Upgrade to')+' '+tr(best.name)+' ('+fmtKr(upCost)+')',()=>{
               if(G.cash<upCost){say(tr('Not enough cash'),1500);return}
               G.cash-=upCost;G.expYr+=upCost;G.yrLog.build+=upCost;
               t.spec=best.id;t.name=best.name;t.spd=best.spd;t.hill=best.hill;t.baseCap=best.cap;t.cap=best.cap;t.maint=best.maint;t.cost=best.cost;t.col=best.col;t.elec=!!best.elec;
@@ -1214,7 +1218,7 @@ function renderModal(){
     row.append(el('span','',tr('Route')+':'),sA,el('span','','↔'),sB);m.append(row);
     for(const sp of availableTrains()){
       const d=el('div','');d.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(90,66,34,.25);gap:8px';
-      const info=el('div','');info.innerHTML=`<b>${sp.name}</b><br><small>${tr('Speed')} ${sp.spd} · ${tr('Capacity')} ${sp.cap} · ${tr('Hill power')} ${Math.round(sp.hill*100)}% · ${tr('Maint')}/år ${fmtKr(sp.maint)}</small>`;
+      const info=el('div','');info.innerHTML=`<b>${tr(sp.name)}</b><br><small>${tr('Speed')} ${sp.spd} · ${tr('Capacity')} ${sp.cap} · ${tr('Hill power')} ${Math.round(sp.hill*100)}% · ${tr('Maint')}${tr('/yr')} ${fmtKr(sp.maint)}</small>`;
       const b=smBtn(fmtKr(sp.cost),()=>{
         if(G.cash<sp.cost){say(tr('Not enough cash'),1600);self.Sound?.buzz?.();return}
         if(sA.value===sB.value||!findPath(sA.value,sB.value)){say(tr('Pick two connected stations'),1800);return}
@@ -1261,13 +1265,13 @@ function renderModal(){
       for(const r of G.rivals)if(r.active){
         const d=el('div','');d.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(90,66,34,.25);gap:8px';
         const cost1=r.sharePrice*250,ctrl=r.shares>=Math.ceil(r.total/2);
-        const inf=el('div','');inf.innerHTML=`<b style="color:${r.col}">${r.name}</b>${ctrl?' <span style="color:#1b7a46;font-size:11px;font-weight:700">★ KONTROLL</span>':''}<br><small>${r.sharePrice} kr · ${tr('Owned')}: ${r.shares}/${r.total} (${Math.round(r.shares/r.total*100)}%)</small>`;
+        const inf=el('div','');inf.innerHTML=`<b style="color:${r.col}">${r.name}</b>${ctrl?' <span style="color:#1b7a46;font-size:11px;font-weight:700">★ '+tr('CONTROL')+'</span>':''}<br><small>${r.sharePrice} kr · ${tr('Owned')}: ${r.shares}/${r.total} (${Math.round(r.shares/r.total*100)}%)</small>`;
         const grp=el('div','');grp.style.cssText='display:flex;gap:4px';
         grp.append(smBtn(tr('Buy')+' ('+fmtKr(cost1)+')',()=>{
           if(r.shares>=r.total){say(tr('All shares owned!'),1400);return}
           if(G.cash<cost1){say(tr('Not enough cash'),1400);return}
           G.cash-=cost1;r.shares++;
-          if(r.shares===Math.ceil(r.total/2)){self.Sound?.fanfare?.();showNews('Børskupp!','Overtakelse av '+r.name+'!','Du eier nå over halvparten av aksjene og mottar årlig utbytte fra selskapet!')}
+          if(r.shares===Math.ceil(r.total/2)){self.Sound?.fanfare?.();showNews('Stock market coup!','Takeover of '+r.name+'!','You now own more than half the shares and get a yearly dividend from the company!')}
           else self.Sound?.tap?.();
           renderModal();renderHud()},true));
         grp.append(smBtn(tr('Sell'),()=>{if(r.shares<=0)return;G.cash+=cost1;r.shares--;self.Sound?.safe?.();renderModal();renderHud()}));
@@ -1282,12 +1286,12 @@ function renderModal(){
     for(const g of GOALS){
       const ok=g.done(),pr=Math.round(clamp(g.prog(),0,1)*100);
       const row=el('div','');row.style.cssText='padding:7px 0;border-bottom:1px solid rgba(90,66,34,.22)';
-      row.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>${ok?'✅ ':'○ '}${tr(g.title)}</b><small style="color:#1b7a46;font-weight:700">${g.reward}</small></div><small style="opacity:.82">${tr(g.desc)}</small><div style="height:5px;background:rgba(90,66,34,.18);border-radius:3px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${ok?100:pr}%;background:${ok?'#1b7a46':'#c9a24b'}"></div></div>`;
+      row.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>${ok?'✅ ':'○ '}${tr(g.title)}</b><small style="color:#1b7a46;font-weight:700">${tr(g.reward)}</small></div><small style="opacity:.82">${tr(g.desc)}</small><div style="height:5px;background:rgba(90,66,34,.18);border-radius:3px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${ok?100:pr}%;background:${ok?'#1b7a46':'#c9a24b'}"></div></div>`;
       m.append(row)}}
 
   else if(G.modal?.station){
-    const s=G.modal.station,nm=stName(s);hdr(nm+(nm!==s.name?' / '+s.name:'')+' ('+Math.round(s.z)+' moh.)');
-    const tierN=['','Holdeplass','Stasjon','Knutepunkt'][s.tier]||tr('Unbuilt');
+    const s=G.modal.station,nm=stName(s);hdr(nm+(nm!==s.name?' / '+s.name:'')+' ('+Math.round(s.z)+' '+tr('m a.s.l.')+')');
+    const tierN=tr(['','Halt','Station','Hub'][s.tier]||'Unbuilt');
     m.append(el('p','',`${tr('Status')}: `));m.lastChild.innerHTML=`${tr('Status')}: <b>${tierN}</b>`;
     const prod=s.gen.map(k=>tr(CARGO[k].n)).join(', ');
     const dem=(s.dem||[]).map(k=>tr(CARGO[k].n)).join(', ');
