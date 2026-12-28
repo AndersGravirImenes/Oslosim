@@ -146,6 +146,12 @@ function checkDaily(game,ev,score){
   say('🔥 '+tr('Daily challenge complete!')+' ('+tr('Streak')+': '+dm.streak+')',3200);
   return true}
 
-const api={parseHash,syncBeatFromHash,setHash,clearBeat,beatFor,outward,shareUrl,shareLink,shareBtn,appendBeat,gauge,daily,checkDaily,get beat(){return beatState}};
+// A canvas as sharp as the screen. The games keep reckoning in the page's own pixels, cv.W and cv.H. Twice is enough for the eye, and three times would cost a phone more than it shows
+function fit(cv,w,h){
+  const r=w?{width:w,height:h}:cv.getBoundingClientRect(),d=Math.min(2,Math.max(1,self.devicePixelRatio||1));
+  cv.W=Math.max(1,Math.floor(r.width));cv.H=Math.max(1,Math.floor(r.height));
+  cv.width=Math.round(cv.W*d);cv.height=Math.round(cv.H*d);cv.getContext('2d').setTransform(cv.width/cv.W,0,0,cv.height/cv.H,0,0)}
+
+const api={fit,parseHash,syncBeatFromHash,setHash,clearBeat,beatFor,outward,shareUrl,shareLink,shareBtn,appendBeat,gauge,daily,checkDaily,get beat(){return beatState}};
 if(typeof self!=='undefined')self.OSLO_RETRO=api;
 return api})();

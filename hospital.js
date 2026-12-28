@@ -235,13 +235,13 @@ function paAnnounce(title,body,kind='info'){
 function g2s(gx,gy){
   const cv=G.cv;if(!cv)return[0,0];
   const zm=G.zoom;
-  return[cv.width*0.5+(gx-gy)*TW*0.5*zm-G.camX*zm,cv.height*0.5+(gx+gy)*TH*0.5*zm-G.camY*zm]}
+  return[cv.W*0.5+(gx-gy)*TW*0.5*zm-G.camX*zm,cv.H*0.5+(gx+gy)*TH*0.5*zm-G.camY*zm]}
 
 function screenToGrid(sx,sy){
   const cv=G.cv;if(!cv)return{x:0,y:0};
   const zm=G.zoom;
-  const rx=(sx-cv.width*0.5)/zm+G.camX;
-  const ry=(sy-cv.height*0.5)/zm+G.camY;
+  const rx=(sx-cv.W*0.5)/zm+G.camX;
+  const ry=(sy-cv.H*0.5)/zm+G.camY;
   const gx=(rx/(TW*0.5)+ry/(TH*0.5))*0.5;
   const gy=(ry/(TH*0.5)-rx/(TW*0.5))*0.5;
   return{x:Math.round(gx),y:Math.round(gy)}}
@@ -763,7 +763,7 @@ function drawDiamond(ctx,px,py,hw,hh,fill,stroke=null){
 
 function drawFloor(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  const W=cv.width,H=cv.height,zm=G.zoom,hw=TW/2*zm,hh=TH/2*zm;
+  const W=cv.W,H=cv.H,zm=G.zoom,hw=TW/2*zm,hh=TH/2*zm;
   const bg=ctx.createLinearGradient(0,0,0,H);
   bg.addColorStop(0,'#1e293b');bg.addColorStop(1,'#0f172a');
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
@@ -905,11 +905,11 @@ function ensureUI(){
         #hoScenBar::-webkit-scrollbar,#hoSubTools::-webkit-scrollbar,#hoMainTools::-webkit-scrollbar{display:none}
         #hoBot{gap:3px;padding:3px 6px 26px}
         #hoSubTools,#hoMainTools{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;scrollbar-width:none}
-        #hoSubTools button,#hoMainTools button{flex:0 0 auto;min-height:28px;padding:2px 7px;font-size:11px}
+        #hoSubTools button,#hoMainTools button{flex:0 0 auto;padding:2px 7px;font-size:11px}
         #hoTop{padding:4px 6px;gap:3px 6px;font-size:11px}
       }`;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='hoWrap';
+  const wrap=el('div','gui');wrap.id='hoWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#0f172a;color:#f8fafc;font-family:Overpass,sans-serif';
 
   const top=el('div','');top.id='hoTop';
@@ -918,11 +918,11 @@ function ensureUI(){
   const spd=el('div','');spd.id='hoSpd';spd.style.cssText='display:flex;gap:3px';
   for(const[v,lbl]of[[0,'❚❚'],[1,'1×'],[2,'2×'],[4,'4×']]){
     const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';
-    b.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#38bdf8';
+    b.style.cssText='padding:2px 7px;font-size:11.5px;border-color:#38bdf8';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
-  const cdb=el('button','sec',tr('Code'));cdb.id='hoCodeBtn';cdb.type='button';cdb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#38bdf8';cdb.onclick=()=>{G.modal='hosp';G.modalTab='code';renderModal()};
-  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#38bdf8';svb.onclick=()=>saveGame(false);
-  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
+  const cdb=el('button','sec',tr('Code'));cdb.id='hoCodeBtn';cdb.type='button';cdb.style.cssText='padding:2px 8px;font-size:11.5px;border-color:#38bdf8';cdb.onclick=()=>{G.modal='hosp';G.modalTab='code';renderModal()};
+  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='padding:2px 8px;font-size:11.5px;border-color:#38bdf8';svb.onclick=()=>saveGame(false);
+  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
   top.append(hud,spd,cdb,svb,mb);
 
   const scenBar=el('div','');scenBar.id='hoScenBar';
@@ -934,7 +934,7 @@ function ensureUI(){
   const al=el('div','');al.id='hoAlert';
   const zc=el('div','');zc.style.cssText='position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;z-index:3';
   for(const[lbl,fn,tt]of[['+',()=>{G.zoom=clamp(G.zoom*1.2,0.45,1.7);drawFloor()},tr('Zoom in')],['−',()=>{G.zoom=clamp(G.zoom/1.2,0.45,1.7);drawFloor()},tr('Zoom out')],['⌖',()=>{G.camX=0;G.camY=255;G.zoom=0.9;drawFloor()},tr('Center hospital')]]){
-    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='min-height:32px;width:32px;padding:0;font-size:16px;background:rgba(15,41,58,.9);border-color:#38bdf8';
+    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='padding:0;font-size:16px;background:rgba(15,41,58,.9);border-color:#38bdf8';
     b.onclick=fn;zc.append(b)}
   const mod=el('div','');mod.id='hoModal';
   mod.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,calc(100% - 24px));max-height:calc(100% - 28px);overflow-y:auto;background:#f0f9ff;color:#0f172a;border:4px double #0284c7;border-radius:8px;padding:14px 16px;box-shadow:0 16px 48px rgba(0,0,0,.65);display:none;z-index:5';
@@ -945,7 +945,7 @@ function ensureUI(){
   const bot=el('div','');bot.id='hoBot';
   const subRow=el('div','');subRow.id='hoSubTools';
   const mainRow=el('div','');mainRow.id='hoMainTools';
-  const mkB=(id,lbl,fn,col='#38bdf8')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`min-height:30px;padding:2px 8px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
+  const mkB=(id,lbl,fn,col='#38bdf8')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`padding:2px 8px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
   mainRow.append(mkB('hoTInspect','🔍 '+tr('Inspect'),()=>selectTool('inspect')));
   for(const[ck,cl]of TOOL_CATS){
     mainRow.append(mkB('hoCat_'+ck,tr(cl),()=>{G.toolCat=ck;const f=TOOL_CATS.find(x=>x[0]===ck)?.[2]?.[0];if(f)selectTool(f);renderSubTools();renderHud()}))}
@@ -958,10 +958,10 @@ function ensureUI(){
   );
   bot.append(subRow,mainRow);
   wrap.append(top,scenBar,mid,bot);document.body.append(wrap);
-  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
+  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
   renderSubTools();renderAlert();renderEventModal();
 
-  const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawFloor()};
+  const resize=()=>{self.OSLO_RETRO.fit(cv);if(active())drawFloor()};
   if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
 
   cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -995,7 +995,7 @@ function renderSubTools(){
     const b=el('button','sec',`${T.icon} ${tr(T.n)} (${T.cost>=1000?Math.round(T.cost/1000)+'k':T.cost})`);
     b.id='hoTool_'+tk;b.type='button';b.title=tr(T.desc);
     const on=G.tool===tk;
-    b.style.cssText=`min-height:28px;padding:2px 8px;font-size:11px;border-color:#38bdf8;${on?'background:#38bdf8;color:#0f172a;font-weight:800':''}`;
+    b.style.cssText=`padding:2px 8px;font-size:11px;border-color:#38bdf8;${on?'background:#38bdf8;color:#0f172a;font-weight:800':''}`;
     b.onclick=()=>selectTool(tk);row.append(b)}}
 
 function renderScenarioBar(){
@@ -1020,7 +1020,7 @@ function renderAlert(){
   const txt=el('div','');txt.style.cssText='flex:1;min-width:0;line-height:1.25;font-size:11.5px';
   txt.innerHTML=`<small style="opacity:.7;font-weight:700">📢 ${G.alert.date}</small> <b>${tr(G.alert.title)}</b><br><span>${tr(G.alert.body)}</span>`;
   bar.append(txt);
-  const x=el('button','sec','✕');x.type='button';x.style.cssText='min-height:26px;width:26px;padding:0;background:transparent;color:#0f172a;border:1px solid #94a3b8';
+  const x=el('button','sec','✕');x.type='button';x.style.cssText='padding:0;background:transparent;color:#0f172a;border:1px solid #94a3b8';
   x.onclick=()=>{G.alert=null;bar.style.display='none'};bar.append(x)}
 
 function renderEventModal(){
@@ -1047,7 +1047,7 @@ function renderInspector(){
   if(!G.sel||G.modal||G.eventModal){box.style.display='none';return}
   box.style.display='block';box.textContent='';
   const close=()=>{G.sel=null;box.style.display='none'};
-  const hd=(ttl)=>{const h=el('div','');h.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px';const x=el('button','sec','✕');x.type='button';x.style.cssText='min-height:20px;padding:0 5px;font-size:11px';x.onclick=close;h.append(el('b','',ttl),x);box.append(h)};
+  const hd=(ttl)=>{const h=el('div','');h.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px';const x=el('button','sec','✕');x.type='button';x.style.cssText='padding:0 5px;font-size:11px';x.onclick=close;h.append(el('b','',ttl),x);box.append(h)};
   if(G.sel.kind==='patient'){
     const p=G.patients.find(q=>q.id===G.sel.id);if(!p){close();return}
     hd(`🧑 ${p.name}`);
@@ -1056,7 +1056,7 @@ function renderInspector(){
   const R=ROOMS[rm.type];hd(`🏥 ${tr(R.n)}`);
   box.insertAdjacentHTML('beforeend',`${tr('Condition')}: <b>${Math.round(rm.cond)}%</b> · ${tr('Uses')}: ${rm.uses}<br>${tr('Staff')}: <b>${rm.staffId?'✅':R.staff?tr('Needed'):'—'}</b>`);
   if(rm.cond<95){
-    const b=el('button','sec','🔧 '+tr('Repair')+' (kr 400)');b.type='button';b.style.cssText='margin-top:6px;min-height:24px;padding:2px 7px;font-size:11px';
+    const b=el('button','sec','🔧 '+tr('Repair')+' (kr 400)');b.type='button';b.style.cssText='margin-top:6px;padding:2px 7px;font-size:11px';
     b.onclick=()=>{if(G.cash>=400){G.cash-=400;rm.cond=100;renderInspector();renderHud()}};box.append(b)}}
 
 function renderHud(){
@@ -1079,7 +1079,7 @@ function renderModal(){
   const m=$('hoModal');if(!m)return;m.textContent='';
   if(!G.modal){m.style.display='none';return}
   m.style.display='block';
-  const btn=(l,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',l);b.type='button';b.style.cssText='min-height:28px;padding:2px 9px;font-size:12px'+(pri?'':';color:#0f172a;border-color:#0284c7;background:transparent');b.onclick=fn;return b};
+  const btn=(l,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',l);b.type='button';b.style.cssText='padding:2px 9px;font-size:12px'+(pri?'':';color:#0f172a;border-color:#0284c7;background:transparent');b.onclick=fn;return b};
   const hdr=el('div','');hdr.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0284c7;padding-bottom:6px;margin-bottom:8px';
   hdr.append(el('h3','',tr('Hospital management')),btn('✕',closeModal));m.append(hdr);
   const tabs=el('div','');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px';
