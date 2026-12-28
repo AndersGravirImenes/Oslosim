@@ -3,22 +3,22 @@ const OSLO_ERAS=(()=>{
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const BOUNDS={x0:-6600,x1:4800,y0:-5400,y1:8300};
 const ERAS=[
-  {id:0,from:1896,label:'KART OVER KRISTIANIA',sub:'Litografisk kart · 1896–1924',font:"Georgia,'Times New Roman',serif",
+  {id:0,from:1896,label:'MAP OF KRISTIANIA',sub:'Lithographic map · 1896–1924',font:"Georgia,'Times New Roman',serif",
    fjord:[56,94,122],edge:'#244257',bg:'#d9c89f',grid:'rgba(88,68,38,.14)',river:'#467696',
    bands:[[1.5,232,216,178],[40,222,204,162],[110,205,190,142],[210,185,172,122],[320,166,154,108],[430,148,136,96]],
    cStep:35,cDark:[46,42,36],grain:10,cityCol:'rgba(148,96,64,.22)',cityEdge:'rgba(98,58,36,.22)',
    treeCol:'rgba(62,88,52,.62)',railOuter:'#2c2116',railInner:'#e8c87a',lblBg:'rgba(244,234,208,.94)',lblFg:'#23190f',lblBd:'#5a4222',serif:true,ripple:true},
-  {id:1,from:1925,label:'BYKART OVER OSLO',sub:'Mellomkrigskart · 1925–1959',font:"'Trebuchet MS',Georgia,serif",
+  {id:1,from:1925,label:'CITY MAP OF OSLO',sub:'Interwar map · 1925–1959',font:"'Trebuchet MS',Georgia,serif",
    fjord:[84,132,164],edge:'#3b6482',bg:'#dcd8be',grid:'rgba(80,76,60,.10)',river:'#5a94ba',
    bands:[[1.5,239,232,208],[40,226,222,194],[110,205,212,172],[210,184,198,150],[320,168,184,134],[430,152,168,120]],
    cStep:45,cDark:[30,26,22],grain:4,cityCol:'rgba(182,128,100,.22)',cityEdge:'rgba(120,76,58,.18)',
    treeCol:'rgba(64,112,68,.46)',railOuter:'#23201b',railInner:'#f2ca4e',lblBg:'rgba(248,244,230,.94)',lblFg:'#1e1b16',lblBd:'#5a5244',serif:true,ripple:false},
-  {id:2,from:1960,label:'OSLO T-BANE & BYKART',sub:'Byplankart · 1960–1994',font:'Overpass,sans-serif',
+  {id:2,from:1960,label:'OSLO T-BANE & CITY MAP',sub:'City planning map · 1960–1994',font:'Overpass,sans-serif',
    fjord:[116,162,196],edge:'#6a96b8',bg:'#e6e8df',grid:'rgba(60,72,84,.08)',river:'#7ab0d6',
    bands:[[1.5,240,240,232],[40,228,232,216],[110,210,222,196],[210,194,210,178],[320,180,198,164],[430,168,186,152]],
    cStep:60,cDark:[18,16,14],grain:0,cityCol:'rgba(182,176,166,.26)',cityEdge:'rgba(128,124,116,.14)',
    treeCol:'rgba(84,132,86,.30)',railOuter:'#1f262e',railInner:'#ec700c',lblBg:'rgba(255,255,255,.94)',lblFg:'#182028',lblBd:'#42505e',serif:false,ripple:false},
-  {id:3,from:1995,label:'STOR-OSLO',sub:'Moderne kart · 1995–',font:'Overpass,sans-serif',
+  {id:3,from:1995,label:'GREATER OSLO',sub:'Modern map · 1995–',font:'Overpass,sans-serif',
    fjord:[124,180,222],edge:'#5d9ac8',bg:'#edf0ec',grid:'rgba(40,60,80,.06)',river:'#6eb4e8',
    bands:[[1.5,244,246,242],[40,234,240,228],[110,218,230,210],[210,202,220,194],[320,190,210,182],[430,180,200,172]],
    cStep:80,cDark:[12,10,8],grain:0,cityCol:'rgba(196,202,208,.30)',cityEdge:'rgba(150,158,166,.12)',
@@ -1100,9 +1100,9 @@ function renderHud(){
   for(const[id,k]of[['tycTTrack','track'],['tycTDbl','double'],['tycTInfo','info']]){
     const b=$(id);if(b){const on=G.tool===k;b.style.background=on?'#ffd23c':'';b.style.color=on?'#16181c':''}}
   const ct=$('tycCartouche');if(ct){
-    const E=curEra(),pin=G.eraPin>=0?' (forhåndsvisning)':'';
+    const E=curEra(),pin=G.eraPin>=0?' ('+tr('preview')+')':'';
     ct.style.background=E.lblBg;ct.style.color=E.lblFg;ct.style.border=`2px solid ${E.lblBd}`;ct.style.fontFamily=E.font;
-    ct.innerHTML=`<b style="display:block;font-size:12px;letter-spacing:.06em">${E.label}</b><small style="opacity:.82;font-size:10.5px">${E.sub}${pin}</small>`}}
+    ct.innerHTML=`<b style="display:block;font-size:12px;letter-spacing:.06em">${tr(E.label)}</b><small style="opacity:.82;font-size:10.5px">${tr(E.sub)}${pin}</small>`}}
 
 function closeModal(){
   G.news=null;G.modal=null;

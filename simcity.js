@@ -277,8 +277,9 @@ function popup(wx,wy,text,col='#ffd23c'){
   if(G.popups.length>24)G.popups.shift();
   G.popups.push({x:wx,y:wy,text,col,life:1.7,t:0})}
 
+const newsDate=n=>n.date.replace(/^[A-Z][a-z]{2}(?= )/,m=>tr(m));
 function pushAlert(title,body,wx=null,wy=null,kind='info'){
-  const date=`${tr(MONTHS[G.month-1])} ${G.year}`;
+  const date=`${MONTHS[G.month-1]} ${G.year}`; // all in English here, and translated when shown
   const entry={date,title,body,wx,wy,kind};
   G.alert=entry;G.alertT=14;
   G.newsLog.unshift(entry);if(G.newsLog.length>20)G.newsLog.pop();
@@ -494,9 +495,9 @@ function initCity(startYear=1900,diff='normal'){
   recalcCity();
   G.hist=[{y:startYear,pop:G.pop,cash:G.cash,val:G.avgVal,app:G.approval}];
   rebuildCars();
-  const welcome=startYear===1900?['Velkommen til Kristiania (1900)','Bygg ut bolig, handel, industri, vann og strøm rundt Sentrum og Akerselva!']:
-    startYear===1960?['Oslo 1960 · Drabantby-æraen','T-banen er i gang fra Majorstuen til Helsfyr. Åpne Bystyret for drabantbyprogram og OL-søknad!']:
-    ['Stor-Oslo 1995 · Fjordbyen','Bomringen er på plass og byen vokser. Klar for bilfritt sentrum og Operahuset i Bjørvika?'];
+  const welcome=startYear===1900?['Welcome to Kristiania (1900)','Build homes, shops, industry, water and power around Sentrum and Akerselva!']:
+    startYear===1960?['Oslo 1960 · The suburb era','The T-bane runs from Majorstuen to Helsfyr. Open Council for the suburb programme and the Olympic bid!']:
+    ['Greater Oslo 1995 · Fjordbyen','The toll ring is in place and the city is growing. Ready for a car-free center and an opera house in Bjørvika?'];
   pushAlert(welcome[0],welcome[1],wxOf(sx),wyOf(sy),'info');
   fitView()}
 
@@ -799,7 +800,7 @@ function monthlyTick(){
     // Bankruptcy safety
     if(G.cash<-50000&&!G.warnDebt){
       G.warnDebt=true;
-      pushAlert('Kommuneøkonomi i krise!','Kassen er dypt i minus. Hev skattesats, ta opp kommunelån i Budsjett eller senk utgifter før byen settes under administrasjon ved −kr 120 000!',null,null,'fire')}
+      pushAlert('City finances in crisis!','The city is deep in the red. Raise taxes, issue a bond in Budget or cut costs before the state takes over at −kr 120 000!',null,null,'fire')}
     else if(G.cash<-120000&&!G.ended){
       finishGame(true);return}
     saveGame(true)}
@@ -813,13 +814,13 @@ function checkGoals(){
     G.goalsDone[gl.id]=true;
     if(gl.grant){G.cash+=gl.grant;G.yrLog.tourism+=gl.grant}
     self.Sound?.fanfare?.();
-    pushAlert('Milepæl: '+tr(gl.title),tr(gl.desc)+(gl.grant?' · '+gl.reward:''),null,null,'info')}}
+    pushAlert('Milestone: '+gl.title,gl.desc+(gl.grant?' · '+gl.reward:''),null,null,'info')}}
 
 function checkPolicyMilestones(){
   for(const p of POLICIES){
     if(G.year>=p.year&&G.policies[p.id]===undefined&&!G.policySeen[p.id]){
       G.policySeen[p.id]=true;G.badgePol++;
-      pushAlert('Bystyret: '+tr(p.title),tr(p.sub)+' — '+tr('Open Council to decide!'),null,null,'info')}}}
+      pushAlert('Council: '+p.title,p.sub+' — Open Council to decide!',null,null,'info')}}}
 
 function triggerDisaster(kind){
   buildGeo();
@@ -827,13 +828,13 @@ function triggerDisaster(kind){
   if(kind==='fire'){
     const cands=[];
     for(let k=0;k<N;k++)if(g.type[k]>=T_R&&g.type[k]<=T_I&&g.lvl[k]>0)cands.push(k);
-    if(!cands.length){pushAlert('Brannalarm (falsk)','Ingen bygninger å brenne ennå!',null,null,'info');return}
+    if(!cands.length){pushAlert('Fire alarm (false)','No buildings to burn yet!',null,null,'info');return}
     const pick=cands[(Math.random()*cands.length)|0],gx=pick%GW,gy=(pick/GW)|0;
     const wx=wxOf(gx),wy=wyOf(gy),dist=districtAt(wx,wy);
     g.fire[pick]=95;
     for(const[dx,dy]of[[1,0],[0,1]]){
       const nx=gx+dx,ny=gy+dy;if(inB(nx,ny)&&g.type[idx(nx,ny)]>=T_R&&g.type[idx(nx,ny)]<=T_I)g.fire[idx(nx,ny)]=80}
-    pushAlert('Storbrann i '+dist+'!',`Brann sprer seg i ${dist} (som i 1858/1900). Bruk brannstasjon eller riv/slukk feltet for å stoppe flammene!`,wx,wy,'fire')}
+    pushAlert('Major fire in '+dist+'!',`Fire is spreading in ${dist} (as in 1858 and 1900). Use a fire station or bulldoze the tile to stop the flames!`,wx,wy,'fire')}
   else if(kind==='flood'){
     G.floodYrs=0.45;let fPos=null;
     for(let k=0;k<N;k++){
@@ -846,14 +847,14 @@ function triggerDisaster(kind){
         if(!shielded){g.flood[k]=95;if(!fPos)fPos=[wxOf(gx),wyOf(gy)]}}}
     if(!fPos)fPos=[560,1150];
     G.floodFocus=fPos;
-    pushAlert('Flom langs Akerselva!','Vannføringen har gått over sine bredder langs Akerselva. Parker langs elva fungerer som flomvern!',fPos[0],fPos[1],'flood')}
+    pushAlert('Flood along Akerselva!','Akerselva has burst its banks. Parks along the river hold back the flood!',fPos[0],fPos[1],'flood')}
   else if(kind==='snow'){
     G.snowYrs=0.38;
     initSnowFlakes();
-    pushAlert('Ekstremvær: Snøkaos i Oslo!','Veitrafikken står fast og korkingen dobles i flere måneder. T-banen kjører som normalt!',G.panX,G.panY,'snow')}
+    pushAlert('Extreme weather: Snow chaos in Oslo!','Road traffic is stuck and congestion doubles for months. The T-bane runs as normal!',G.panX,G.panY,'snow')}
   else if(kind==='blackout'){
     G.blackoutYrs=0.32;
-    pushAlert('Strømbrudd rammer hovedstaden!','Transformatorfeil halverer strømkapasiteten. Vannkraft og fjernvarme hjelper nettet å holde seg oppe!',wxOf(gxOf(-520)),wyOf(gyOf(280)),'blackout')}
+    pushAlert('Blackout hits the capital!','A transformer fault halves the power supply. Hydro and district heating help keep the grid up!',wxOf(gxOf(-520)),wyOf(gyOf(280)),'blackout')}
   recalcCity()}
 
 function initSnowFlakes(){
@@ -932,31 +933,31 @@ function enactPolicy(id,choice){
   const P=POLICIES.find(p=>p.id===id);if(!P)return;
   if(P.toggle){
     G.policies[id]=!G.policies[id];G.policySeen[id]=true;
-    pushAlert(tr(P.title)+(G.policies[id]?': ON':': OFF'),tr(P.sub)+' '+tr(G.policies[id]?'activated!':'deactivated.'),null,null,'info');
+    pushAlert(P.title+(G.policies[id]?': ON':': OFF'),P.sub+' '+(G.policies[id]?'activated!':'deactivated.'),null,null,'info');
     self.Sound?.safe?.();recalcCity();renderModal();renderHud();return}
   if(G.policies[id]!==undefined)return;
   const opt=P.a.k===choice?P.a:P.b;
   if(opt.cost&&G.cash<opt.cost){say(tr('Not enough cash'),1600);self.Sound?.buzz?.();return}
   if(opt.cost){G.cash-=opt.cost;G.yrLog.build+=opt.cost}
   G.policies[id]=choice;G.policySeen[id]=true;
-  if(id==='aker1948'&&choice==='merge'){G.cash+=25000;pushAlert('Oslo og Aker slått sammen!','+kr 25 000 i statstilskudd og kraftig drabantbyvekst venter!',null,null,'info')}
+  if(id==='aker1948'&&choice==='merge'){G.cash+=25000;pushAlert('Oslo and Aker merged!','+kr 25 000 in state grants, and strong suburban growth ahead!',null,null,'info')}
   else if(id==='drabant1960'&&choice==='obos'){
     const[hx,hy]=findDry(2855,307),[lx,ly]=findDry(3900,-4450);
     seedTile(hx,hy,T_TSTATION,0,BIT_METRO|BIT_PIPE|BIT_PLINE);
     seedTile(lx,ly,T_TSTATION,0,BIT_METRO|BIT_PIPE|BIT_PLINE);
     seedLine(hx,hy,lx,ly,(x,y)=>{if(inB(x,y))G.grid.flags[idx(x,y)]|=BIT_METRO|BIT_PIPE|BIT_PLINE});
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy)seedTile(lx+dx,ly+dy,T_R,1);
-    pushAlert('Drabantbyutbyggingen vedtatt!','OBOS bygger ut Lambertseter & Helsfyr med nye T-banelinjer og høyblokker!',wxOf(lx),wyOf(ly),'info')}
+    pushAlert('Suburb programme approved!','OBOS builds Lambertseter & Helsfyr with new T-bane lines and high-rises!',wxOf(lx),wyOf(ly),'info')}
   else if(id==='opera2000'&&choice==='opera'){
     const[ox,oy]=setLandmark(4);
     G.grid.flags[idx(ox,oy)]|=BIT_PLINE|BIT_PIPE;
-    pushAlert('Operahuset åpner i Bjørvika!','Fjordbyen er født! Marmortaket løfter tomteverdien langs fjorden og trekker turister.',LM_POS[4][0],LM_POS[4][1],'info')}
+    pushAlert('The opera house opens in Bjørvika!','Fjordbyen is born! The marble roof lifts land value along the fjord and draws tourists.',LM_POS[4][0],LM_POS[4][1],'info')}
   else if(id==='olympic'&&choice==='bid'){
     setLandmark(5);
     const healthy=G.pwrCap>G.pwrUse&&G.activeStations>=2&&G.approval>=55;
-    if(healthy){G.olympicYrs=3;pushAlert('OL til Oslo — Jubel!','Holmenkollbakken er klar og verden strømmer til byen! +35 % handel & kr 12 000/år i 3 år.',LM_POS[5][0],LM_POS[5][1],'info')}
-    else{G.cash-=8000;pushAlert('OL-søknad: Budsjettsprekk!','Aftenposten kritiserer manglende strøm/T-bane og oppslutning. Ekstraregning: −kr 8 000.',LM_POS[5][0],LM_POS[5][1],'fire')}}
-  else pushAlert(tr(P.title)+': '+tr(opt.lbl),tr(opt.desc),null,null,'info');
+    if(healthy){G.olympicYrs=3;pushAlert('Olympics for Oslo — Joy!','Holmenkollbakken is ready and the world is coming! +35% commerce & kr 12 000/yr for 3 years.',LM_POS[5][0],LM_POS[5][1],'info')}
+    else{G.cash-=8000;pushAlert('Olympic bid: Over budget!','Aftenposten criticises the lack of power, T-bane and support. Extra bill: −kr 8 000.',LM_POS[5][0],LM_POS[5][1],'fire')}}
+  else pushAlert(P.title+': '+opt.lbl,opt.desc,null,null,'info');
   self.Sound?.fanfare?.();recalcCity();renderModal();renderHud()}
 
 // ---- Tiny ambient cars on roads
@@ -1001,11 +1002,11 @@ function drawBox25(ctx,x,y,w,h,topCol,frontCol,sideCol,roofCol){
 
 function drawOverlayLegend(ctx,x,y,ov){
   const cfg={
-    power:['Strømnett',[['rgba(255,210,60,.85)','Strøm OK'],['rgba(230,57,70,.85)','Uten strøm']]],
-    water:['Vann & rør',[['rgba(56,182,255,.85)','Vann OK'],['#00b4d8','Hovedrør']]],
-    metro:['T-bane',[['#ec700c','Tunnel'],['#ff4500','Tog']]],
-    value:['Tomteverdi',[['rgb(255,60,60)','Lav'],['rgb(20,215,60)','Høy']]],
-    poll:['Miljø / utslipp',[['rgba(165,82,22,.32)','Lav'],['rgba(165,82,22,.82)','Høy']]]
+    power:['Power grid',[['rgba(255,210,60,.85)','Power OK'],['rgba(230,57,70,.85)','No power']]],
+    water:['Water & pipes',[['rgba(56,182,255,.85)','Water OK'],['#00b4d8','Main pipe']]],
+    metro:['T-bane',[['#ec700c','Tunnel'],['#ff4500','Trains']]],
+    value:['Land value',[['rgb(255,60,60)','Low'],['rgb(20,215,60)','High']]],
+    poll:['Environment / emissions',[['rgba(165,82,22,.32)','Low'],['rgba(165,82,22,.82)','High']]]
   }[ov];
   if(!cfg)return;
   ctx.save();
@@ -1444,8 +1445,8 @@ function renderAlert(){
   bar.style.borderColor=col;
   bar.innerHTML='';
   const txt=el('div','');txt.style.cssText='flex:1;min-width:140px;line-height:1.25';
-  const hd=el('b','',`AFTENPOSTEN · ${a.date}: ${a.title}`);hd.style.cssText='display:block;font-size:12px;color:#111';
-  const bd=el('small','',a.body);bd.style.cssText='display:block;font-size:11.5px;color:#333';
+  const hd=el('b','',`AFTENPOSTEN · ${newsDate(a)}: ${tr(a.title)}`);hd.style.cssText='display:block;font-size:12px;color:#111';
+  const bd=el('small','',tr(a.body));bd.style.cssText='display:block;font-size:11.5px;color:#333';
   txt.append(hd,bd);
   bar.append(txt);
   if(a.wx!==null&&a.wy!==null){
@@ -1464,7 +1465,7 @@ function renderInspector(){
   buildGeo();
   const k=G.inspIdx,gx=k%GW,gy=(k/GW)|0,wx=wxOf(gx),wy=wyOf(gy),g=G.grid;
   const dist=districtAt(wx,wy),t=g.type[k],lm=t===T_LANDMARK?LM[g.lvl[k]]:null;
-  const names={[T_EMPTY]:GEO.waterKind[k]===1?'Oslofjorden':GEO.waterKind[k]===2?'Akerselva / Water':tr('Open land'),
+  const names={[T_EMPTY]:GEO.waterKind[k]===1?'Oslofjorden':GEO.waterKind[k]===2?tr('Akerselva / Water'):tr('Open land'),
     [T_R]:tr('Residential')+' · '+tr('Lvl')+' '+g.lvl[k],[T_C]:tr('Commercial')+' · '+tr('Lvl')+' '+g.lvl[k],
     [T_I]:tr('Industrial')+' · '+tr('Lvl')+' '+g.lvl[k],[T_ROAD]:(g.flags[k]&BIT_BRIDGE)?tr('Bridge road'):tr('Road'),
     [T_PARK]:tr('Park'),[T_COAL]:tr('Coal plant'),[T_HYDRO]:tr('Hydro plant'),[T_GREEN]:tr('Solar/District'),
@@ -1478,11 +1479,14 @@ function renderInspector(){
   x.onclick=()=>{G.inspIdx=-1;box.style.display='none'};hd.append(x);
   box.append(hd);
   const sub=el('div','');sub.style.cssText='font-size:11.5px;opacity:.9;line-height:1.4';
-  sub.innerHTML=`${dist} · ${Math.round(GEO.elev[k])} moh.<br>${tr('Land value')}: <b>${g.val[k]}</b> · ${tr('Pollution')}: <b>${g.poll[k]}</b><br>${tr('Power')}: ${g.pwr[k]?'⚡ OK':'—'} · ${tr('Water')}: ${g.wat[k]?'💧 OK':'—'}`+(g.flags[k]&BIT_METRO?' · <b>T-bane</b>':'')+(g.pop[k]?`<br>${t===T_R?tr('Residents'):tr('Jobs')}: <b>${g.pop[k]}</b>`:'')+(g.fire[k]>0?`<br><b style="color:#ff5a4a">🔥 ${tr('On fire!')}</b>`:'')+(g.flood[k]>0?`<br><b style="color:#38b6ff">🌊 ${tr('Flooded!')}</b>`:'');
+  sub.innerHTML=`${dist} · ${Math.round(GEO.elev[k])} ${tr('m a.s.l.')}<br>${tr('Land value')}: <b>${g.val[k]}</b> · ${tr('Pollution')}: <b>${g.poll[k]}</b><br>${tr('Power')}: ${g.pwr[k]?'⚡ OK':'—'} · ${tr('Water')}: ${g.wat[k]?'💧 OK':'—'}`+(g.flags[k]&BIT_METRO?' · <b>T-bane</b>':'')+(g.pop[k]?`<br>${t===T_R?tr('Residents'):tr('Jobs')}: <b>${g.pop[k]}</b>`:'')+(g.fire[k]>0?`<br><b style="color:#ff5a4a">🔥 ${tr('On fire!')}</b>`:'')+(g.flood[k]>0?`<br><b style="color:#38b6ff">🌊 ${tr('Flooded!')}</b>`:'');
   box.append(sub)}
 
 function ensureUI(){
-  if(G.uiEl)return;
+  // the buttons keep the language they were made in, so a new language means new buttons
+  const lang=self.OSLO_LANG?.lang;
+  if(G.uiEl){if(G.uiLang===lang)return;G.uiEl.remove();G.pointers.clear();G.drag=null}
+  G.uiLang=lang;
   if(!$('simCityCss')){
     const css=el('style','');css.id='simCityCss';
     css.textContent=`
@@ -1510,7 +1514,7 @@ function ensureUI(){
   const top=el('div','');top.id='simTop';
   top.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 10px;background:linear-gradient(180deg,#2c3e50,#1a252f);border-bottom:2px solid #5d9ac8;font-size:12px;z-index:3';
   const hud=el('div','');hud.id='simStats';hud.style.cssText='display:flex;flex-wrap:wrap;gap:3px 10px;flex:1 1 280px;align-items:center;font-variant-numeric:tabular-nums';
-  const rciWrap=el('div','');rciWrap.id='simRci';rciWrap.title='RCI demand: Bolig / Handel / Industri';
+  const rciWrap=el('div','');rciWrap.id='simRci';rciWrap.title=tr('RCI demand: Homes / Commerce / Industry');
   rciWrap.style.cssText='display:flex;align-items:flex-end;gap:2px;height:26px;padding:2px 5px;background:#0f172a;border:1px solid #475569;border-radius:4px;cursor:help';
   for(const[id,col,lbl]of[['simRciR','#37d67a','R'],['simRciC','#3b82f6','C'],['simRciI','#eab308','I']]){
     const b=el('div','');b.style.cssText='width:8px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative';
@@ -1532,7 +1536,7 @@ function ensureUI(){
 
   // Era cartouche (top-left)
   const cart=el('button','');cart.id='simCartouche';cart.type='button';
-  cart.title='Klikk for å se andre kartæraer (Auto / 1896 / 1925 / 1960 / 1995)';
+  cart.title=tr('Click to see other map eras (Auto / 1896 / 1925 / 1960 / 1995)');
   cart.style.cssText='position:absolute;left:12px;top:12px;text-align:left;padding:6px 10px;border-radius:4px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);line-height:1.15;z-index:3';
   cart.onclick=()=>{const cur=curEraIdx(),nxt=(cur+1)%4,base=eraForYear(G.year);G.eraPin=nxt===base?-1:nxt;self.OSLO_ERAS.getTerrain(world,curEraIdx());renderHud();drawMap()};
 
@@ -1548,7 +1552,7 @@ function ensureUI(){
 
   // Zoom controls (top-right)
   const zc=el('div','');zc.style.cssText='position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;z-index:3';
-  for(const[lbl,fn,tt]of[['+',()=>{G.zoom=clamp(G.zoom*1.28,0.045,0.48);drawMap()},'Zoom inn'],['−',()=>{G.zoom=clamp(G.zoom/1.28,0.045,0.48);drawMap()},'Zoom ut'],['⌖',fitView,'Sentrer kart']]){
+  for(const[lbl,fn,tt]of[['+',()=>{G.zoom=clamp(G.zoom*1.28,0.045,0.48);drawMap()},tr('Zoom in')],['−',()=>{G.zoom=clamp(G.zoom/1.28,0.045,0.48);drawMap()},tr('Zoom out')],['⌖',fitView,tr('Center map')]]){
     const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='min-height:32px;width:32px;padding:0;font-size:16px;background:rgba(20,28,36,.86);border-color:#5d9ac8';
     b.onclick=fn;zc.append(b)}
 
@@ -1579,10 +1583,10 @@ function ensureUI(){
   bot.append(subRow,mainRow);
   wrap.append(top,mid,bot);document.body.append(wrap);
   G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
-  renderSubTools();
+  renderSubTools();renderAlert();
 
   const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawMap()};
-  addEventListener('resize',()=>{if(active())resize()});G.resize=resize;
+  if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
 
   // Bresenham line interpolation so fast build-tool drags never leave gaps
   const paintLine=(x0,y0,x1,y1)=>{
@@ -1684,9 +1688,9 @@ function renderHud(){
     const b=$('simCat_'+ck);if(b){const on=G.toolCat===ck&&G.tool!=='inspect'&&G.tool!=='doze';b.style.background=on?'#3b82f6':'';b.style.color=on?'#fff':''}}
   const cb=$('simMCouncil');if(cb)cb.textContent=tr('Council')+(G.badgePol>0?' ●'+G.badgePol:'');
   const ct=$('simCartouche');if(ct){
-    const E=curEra(),pin=G.eraPin>=0?' (forhåndsvisning)':'';
+    const E=curEra(),pin=G.eraPin>=0?' ('+tr('preview')+')':'';
     ct.style.background=E.lblBg;ct.style.color=E.lblFg;ct.style.border=`2px solid ${E.lblBd}`;ct.style.fontFamily=E.font;
-    ct.innerHTML=`<b style="display:block;font-size:11px;letter-spacing:.05em">${E.label}</b><small style="opacity:.82;font-size:10px">${E.sub}${pin}</small>`}
+    ct.innerHTML=`<b style="display:block;font-size:11px;letter-spacing:.05em">${tr(E.label)}</b><small style="opacity:.82;font-size:10px">${tr(E.sub)}${pin}</small>`}
   renderInspector()}
 
 function closeModal(){G.modal=null;const m=$('simModal');if(m)m.style.display='none';renderHud()}
@@ -1776,7 +1780,7 @@ function renderModal(){
       const box=el('div','');box.style.cssText='padding:8px;margin-bottom:7px;background:rgba(51,65,85,.08);border:1px solid rgba(51,65,85,.28);border-radius:6px';
       const cur=G.policies[P.id];
       const hd=el('div','');hd.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px';
-      hd.append(el('b','',tr(P.title)),el('small','',cur?(P.toggle?'● ON':'✅ '+tr('Decided')):(G.year>=P.year?'★ '+tr('Ready'):P.year)));
+      hd.append(el('b','',tr(P.title)),el('small','',cur?(P.toggle?'● '+tr('ON'):'✅ '+tr('Decided')):(G.year>=P.year?'★ '+tr('Ready'):P.year)));
       box.append(hd);
       const sd=el('small','',tr(P.sub));sd.style.cssText='display:block;opacity:.8;margin-bottom:5px';box.append(sd);
       if(P.toggle){
@@ -1808,7 +1812,7 @@ function renderModal(){
     if(!G.newsLog.length)m.append(el('p','',tr('No bulletins yet.')));
     for(const n of G.newsLog.slice(0,8)){
       const r=el('div','');r.style.cssText='padding:5px 0;border-bottom:1px solid rgba(51,65,85,.2);font-size:12px';
-      r.innerHTML=`<b>${n.date} — ${n.title}</b><br><small>${n.body}</small>`;m.append(r)}}}
+      r.innerHTML=`<b>${newsDate(n)} — ${tr(n.title)}</b><br><small>${tr(n.body)}</small>`;m.append(r)}}}
 
 function finishGame(bankrupt=false){
   saveBest();saveGame(true);
@@ -1829,7 +1833,7 @@ function finishGame(bankrupt=false){
     c.append(L);
     self.OSLO_RETRO?.appendBeat(c,el,'simcity','',G.pop,false,'innb.');
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
-    ct.onclick=()=>{card(null);S.mode='simplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
+    ct.onclick=()=>{card(null);G.ended=false;S.mode='simplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>start(1900,G.diff);me.onclick=toMenu;
     B.append(ct,ng,shareBtn('simcity','SimCity: Oslo',G.pop),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
