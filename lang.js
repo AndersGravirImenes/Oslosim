@@ -169,6 +169,7 @@ const D={
   'Short (4 buoys)':'Kort (4 bøyer)','Long (6 buoys)':'Lang (6 bøyer)','Hit all 4 buoys':'Ta alle 4 bøyene',
   'Fjord race (short)':'Fjordløp (kort)','Fjord race (long)':'Fjordløp (lang)','First race finished!':'Første løp fullført!',
   'Sled race':'Akeløp','Slide down Holmenkollen in winter through 5 slalom gates':'Ak ned Holmenkollen på vinteren gjennom 5 porter',
+  'Sled race! Point the stick down the hill':'Akeløp! Pek spaken nedover bakken',
   'Sled race! Carve downhill through all 5 gates with A/D':'Akeløp! Styr ned bakken gjennom alle 5 portene med A/D',
   'Best fjord race (short)':'Beste fjordløp (kort)','Best fjord race (long)':'Beste fjordløp (lang)','Best sled races':'Beste akeløp',
   'Play bat-and-ball on the lawn in Frogner Park':'Spill slåball på plenen i Frognerparken',

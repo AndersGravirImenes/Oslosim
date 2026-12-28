@@ -14,7 +14,7 @@ const fmtT=t=>t.toFixed(2)+' s';
 const PHONE=matchMedia('(pointer:coarse)').matches,behind=()=>PHONE&&/^(penalty|pkbrief|pkdone)$/.test(S.mode);
 // the pitch lies flat at the height of the highest ground under the stadium (as in ullevaal.js): everyone stands on the grass
 const ulFloor=()=>{let m=-1e9;for(const u of[-76,0,76])for(const v of[-54,0,54]){const p=UL.toW(u,v);m=Math.max(m,O.world.hg(p.x,p.y))}return m+.15},ulZ=(p,fl=ulFloor())=>Math.max(.35,fl+.32-O.world.hg(p.x,p.y));
-function air(){if(!behind())return null;const up=innerHeight>innerWidth,p=up?UL.toW(43,-1):UL.toW(46.5,0);return{x:p.x,y:p.y,h:up?33:26,zc:ulFloor()+1.8,yaw:Math.atan2(UL.b,UL.a),tilt:.78,low:80}}
+function air(){if(!behind())return null;const up=innerHeight>innerWidth,p=up?UL.toW(43,-1):UL.toW(46.5,0);return{x:p.x,y:p.y,h:up?33:26,zc:ulFloor()+1.8,yaw:Math.atan2(UL.b,UL.a),tilt:.78,low:80,solid:true}}
 
 // ---- Bislett 100 m sprint
 function spBrief(){
@@ -74,7 +74,9 @@ function pkStart(){
   card(null);S.mode='penalty';st.hold=true;
   Object.assign(G,{mode:'penalty',shot:0,goals:0,aim:0,phase:'aim',ball:{u:41,v:0,z:.22,vu:0,vv:0,vz:0},gk:{v:0,tgt:0,dir:1}});
   pl.reset();pl.x=UL_SPOT.x-UL.a*1.8;pl.y=UL_SPOT.y-UL.b*1.8;pl.a=Math.atan2(UL.b,UL.a);pl.z=.35;pl.jump=true;
-  self.Sound?.tap?.();say(tr('Aim with A/D, press Space to shoot!'),2800)}
+  self.Sound?.tap?.();
+  // on a phone the message would lie over the ball, and the score box says the same
+  if(!PHONE)say(tr('Aim with A/D, press Space to shoot!'),2800)}
 
 function pkShoot(){
   if(S.mode!=='penalty'||G.phase!=='aim')return false;

@@ -50,9 +50,16 @@ const nearBoat=(r=9.5)=>BOATS.filter(b=>Math.hypot(b.x-pl.x,b.y-pl.y)<r).sort((a
 const nearSled=(r=5.5)=>world.snow<.35?null:SLEDS.filter(s=>Math.hypot(s.x-pl.x,s.y-pl.y)<r).sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]||null;
 const canHockey=()=>!HK.on&&!race.on&&world.snow>=.35&&!pl.car&&!pl.ride&&inRink(pl.x,pl.y);
 
+// in the race there is no way off the sled but the menu: the clock would go on without it
+const sledRace=()=>!!sled&&race.on&&race.kind==='sled';
+// a stick points where to go on the screen, as for bikes in main.js. Keys turn and give gas as seen from the sled or boat
+function drive(a){
+  const X=inp.right-inp.left,Y=inp.up-inp.down;if(!O.touch.x&&!O.touch.y)return[Y,-X];
+  const l=Math.hypot(X,Y),df=wrap(Math.atan2(Y,X)-a);return l>.25?[l*(Math.abs(df)>2.2?.5:1),clamp(df*1.8,-1,1)]:[0,0]}
+
 function word(){
   if(boat)return'Step ashore';
-  if(sled)return'Get off sled';
+  if(sled)return sledRace()?'':'Get off sled';
   if(!pl.car&&!pl.ride){
     if(nearBoat())return nearBoat().kind==='kayak'?'Paddle kayak':'Drive boat';
     if(nearSled())return'Ride sled';
@@ -61,7 +68,7 @@ function word(){
 
 function hint(){
   if(boat)return'E  '+tr('Step ashore');
-  if(sled)return'E  '+tr('Get off sled');
+  if(sled)return sledRace()?'':'E  '+tr('Get off sled');
   if(!pl.car&&!pl.ride){
     const b=nearBoat();if(b)return'E  '+tr(b.kind==='kayak'?'Paddle the kayak':'Take the boat');
     const s=nearSled();if(s)return'E  '+tr('Take the sled');
@@ -77,6 +84,7 @@ function use(){
       const a=boat.a+i*Math.PI/8,X=boat.x+Math.cos(a)*r,Y=boat.y+Math.sin(a)*r;
       if(world.mat(X,Y)!==9&&world.mat(X,Y)!==200){pl.x=X;pl.y=Y;pl.z=0;pl.vx=pl.vy=0;pl.swim=false;boat.vx=boat.vy=0;boat=null;say(tr('Back on dry land'),1800);return true}}
     pl.swim=true;pl.z=0;pl.x=boat.x-Math.sin(boat.a)*2;pl.y=boat.y+Math.cos(boat.a)*2;boat.vx=boat.vy=0;boat=null;say(tr('Swimming in the fjord'),1800);return true}
+  if(sledRace())return true;
   if(sled){sled.vx=sled.vy=0;sled=null;pl.z=0;say(tr('Off the sled'),1400);return true}
   if(pl.car||pl.ride)return false;
   const b=nearBoat();
@@ -88,7 +96,7 @@ function use(){
 
 function step(dt){
   if(boat){
-    const kay=boat.kind==='kayak',gas=inp.up-inp.down,turn=inp.left-inp.right,maxV=kay?6.2:11.5,acc=kay?3.8:6.5;
+    const kay=boat.kind==='kayak',[gas,turn]=drive(boat.a),maxV=kay?6.2:11.5,acc=kay?3.8:6.5;
     boat.om+=(turn*(kay?1.7:1.25)-boat.om)*Math.min(1,dt*5);boat.a+=boat.om*dt;
     const ca=Math.cos(boat.a),sa=Math.sin(boat.a);
     let vf=boat.vx*ca+boat.vy*sa,vl=-boat.vx*sa+boat.vy*ca;
@@ -110,7 +118,7 @@ function step(dt){
     return true}
   if(sled){
     if(world.snow<.2){sled.vx=sled.vy=0;sled=null;return false}
-    const turn=inp.left-inp.right,gas=inp.up-inp.down;
+    const[gas,turn]=drive(sled.a);
     sled.om+=(turn*2.2-sled.om)*Math.min(1,dt*6);sled.a+=sled.om*dt;
     const ca=Math.cos(sled.a),sa=Math.sin(sled.a);
     let vf=sled.vx*ca+sled.vy*sa,vl=-sled.vx*sa+sled.vy*ca;
@@ -279,10 +287,11 @@ function startSledRace(S,mem,keep,enter,panel){
   Object.assign(race,{on:true,kind:'sled',route:'sled',gates:SLED_GATES,i:0,t:0});
   if(S){S.mode='sled';S.wp=[];S.wi=0}
   enter?.();document.body.classList.remove('race');panel?.(null);st.hold=false;
-  self.Sound?.whoosh?.();say(tr('Sled race! Carve downhill through all 5 gates with A/D'),3800)}
+  self.Sound?.whoosh?.();say(tr(matchMedia('(pointer:coarse)').matches?'Sled race! Point the stick down the hill':'Sled race! Carve downhill through all 5 gates with A/D'),3800)}
 
 function raceTick(dt,S,mem,keep,card,toMenu){
   if(!race.on)return;
+  if(race.kind==='sled'&&st.wx!==3){st.wx=3;st.snow=true;O.showLayer?.()} // without snow the sled is gone
   race.t+=dt;const b=race.gates[race.i];if(!b)return;
   if(Math.hypot(b.x-pl.x,b.y-pl.y)<b.r){
     race.i++;
