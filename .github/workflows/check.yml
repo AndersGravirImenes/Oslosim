@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: The code can be read
-        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/treecheck.js tools/city/islands.js; do node --check "$f"; done
+        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/draws.js tools/tests/treecheck.js tools/city/islands.js; do node --check "$f"; done
       - name: Tram, metro, bus, ferry and train lines
         run: |
           node tools/tests/transit.js
@@ -37,10 +37,21 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:8787/status && break; sleep 1; done
           curl -sf http://localhost:8787/status
           node --test test/server.test.js
+  # opens the game in Chrome, which is on the machine already. The checks above only read the code, and a game that was all black has passed them
+  draws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: The city is drawn, on a computer and on a phone
+        run: node tools/tests/draws.js
   # oslosim.no is published from main when somebody presses the button and the checks have passed. The address itself is in the repository's Pages settings
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'akselfridstrom-dotcom/Oslosim'
-    needs: check
+    needs: [check, draws]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

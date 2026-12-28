@@ -17,7 +17,7 @@ New here? Pick one of the [good first issues](https://github.com/akselfridstrom-
 1. Fork this repository, and make a branch.
 2. Run it: `python3 -m http.server 8000`, and open http://localhost:8000. There is no build step.
 3. Make one change at a time.
-4. Check it: `node tools/tests/transit.js` and `node tools/tests/house.js` (and `node tools/tests/treecheck.js` if you changed trees, streets or tiles). You need Node 22 or later.
+4. Check it: `node tools/tests/transit.js` and `node tools/tests/house.js` (and `node tools/tests/treecheck.js` if you changed trees, streets or tiles, and `node tools/tests/draws.js`, which needs Chrome, if you changed how the game draws or starts). You need Node 22 or later.
 5. Try it in the game, and open a pull request. Say what you changed and what you looked at. A picture helps.
 
 The checks run by themselves on every pull request, and somebody looks at it before it goes out. Merging into `main` does not change oslosim.no. That happens when one of us publishes: Actions → Check → Run workflow, on `main`, or `gh workflow run check.yml --ref main`. Working with an AI is fine. It should read `CLAUDE.md` first, and you should have tried the result yourself.

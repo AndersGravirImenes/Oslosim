@@ -92,7 +92,7 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `tools/city/bridges/dig.py` | Digs out a road where the height scan had left the bank under a bridge, and makes what crosses it a bridge: Drammensveien under the railway at Skøyen, and Ring 3 at Holmenveien and Gjerdrums vei. Run after the scripts that make heights, map tiles, streets and lines |
 | `tools/extract/`, `tools/city/` | Scripts that made `data/` from the sources below |
 | `CONTRIBUTING.md`, `CLAUDE.md` | How to help, for people and for AI agents |
-| `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro, bus, ferry and train lines. `node tools/tests/trains.js` checks that no two trains touch. `node tools/tests/house.js` checks the rules for player houses. `node tools/tests/treecheck.js` checks tree placement |
+| `tools/tests/` | Automated play tests. `node tools/tests/transit.js` checks the tram, metro, bus, ferry and train lines. `node tools/tests/trains.js` checks that no two trains touch. `node tools/tests/house.js` checks the rules for player houses. `node tools/tests/draws.js` opens the game in Chrome and checks that the city is drawn (about a minute). `node tools/tests/treecheck.js` checks tree placement |
 
 The scripts in `tools/` are working scripts, kept as they were used. They expect folders under `/home/claude/` (`build`, `city`, `site3`) and the raw downloads, which are too large to keep here: the OpenStreetMap extract of Oslo from BBBike, and Kartverket's 1 m height models (DTM1 and DOM1) from hoydedata.no. To run the game you do not need them.
 
