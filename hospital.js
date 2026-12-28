@@ -1,4 +1,4 @@
-// Hospital Chief: Ullevål Sykehus — Classic 1997 isometric hospital simulator in Oslo.
+// Hospital Boss (Sykehussjefen) — Classic 1997 isometric hospital simulator in Oslo.
 function HospitalOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -21,7 +21,7 @@ const ROOMS={
   pharmacy:{id:'pharmacy',n:'Pharmacy',w:3,h:3,cost:8000,upkeep:210,staff:'nurse',floor:'#dbeafe',wall:'#93c5fd',desc:'Cures T-bane sickness, coffee jitters & fever'},
   xray:{id:'xray',n:'X-Ray Clinic',w:3,h:3,cost:11000,upkeep:290,staff:'doctor',floor:'#e0e7ff',wall:'#a5b4fc',desc:'Confirms Birken Knee & complex diagnoses'},
   psych:{id:'psych',n:'Psychiatry',w:3,h:3,cost:9500,upkeep:240,staff:'doctor',floor:'#fef3c7',wall:'#fcd34d',desc:'Treats Oslo Cabin Envy on a comfy sofa'},
-  inflate:{id:'inflate',n:'Inflation & Cold Clinic',w:3,h:3,cost:12500,upkeep:320,staff:'doctor',floor:'#fce7f3',wall:'#f9a8d4',desc:'Pops Bloaty Head & cools Sørenga Sunstroke'},
+  inflate:{id:'inflate',n:'Inflation & Cold Clinic',w:3,h:3,cost:12500,upkeep:320,staff:'doctor',floor:'#fce7f3',wall:'#f9a8d4',desc:'Deflates Swollen Ego & cools Sørenga Sunstroke'},
   ward:{id:'ward',n:'Ullevål Ward',w:4,h:3,cost:10500,upkeep:280,staff:'nurse',floor:'#ccfbf1',wall:'#5eead4',desc:'Bed recovery for Birken Knee & trauma'},
   staffroom:{id:'staffroom',n:'Staff Room',w:3,h:3,cost:5500,upkeep:110,staff:null,floor:'#ffedd5',wall:'#fdba74',desc:'Tired doctors & nurses rest here'},
   toilets:{id:'toilets',n:'Patient Toilets',w:2,h:2,cost:3500,upkeep:80,staff:null,floor:'#f1f5f9',wall:'#cbd5e1',desc:'Keeps waiting patients comfortable'}
@@ -38,7 +38,7 @@ const ILLNESSES={
   coffee:{id:'coffee',n:'Løkka Coffee Jitters',diag:false,cure:'pharmacy',fee:950,col:'#78350f'},
   fjord:{id:'fjord',n:'Oslofjord Fever',diag:true,cure:'pharmacy',fee:1400,col:'#0284c7'},
   birken:{id:'birken',n:'Birken Knee',diag:true,cure:'ward',fee:1900,col:'#16a34a'},
-  bloaty:{id:'bloaty',n:'Bloaty Head',diag:false,cure:'inflate',fee:2400,col:'#ec4899'},
+  bloaty:{id:'bloaty',n:'Swollen Ego',diag:false,cure:'inflate',fee:2400,col:'#ec4899'},
   sorenga:{id:'sorenga',n:'Sørenga Sunstroke',diag:false,cure:'inflate',fee:1650,col:'#f59e0b'},
   cabin:{id:'cabin',n:'Oslo Cabin Envy',diag:false,cure:'psych',fee:1800,col:'#8b5cf6'}
 };
@@ -67,7 +67,7 @@ for(const[k,f]of Object.entries(FIXTURES))TOOL_INFO[k]={n:f.n,cost:f.cost,icon:f
 
 const PA_LINES=[
   'Please do not lean on the T-bane doors inside Ullevål.',
-  'Patients suffering from Bloaty Head should avoid windy corridors.',
+  'Patients suffering from Swollen Ego should avoid windy corridors.',
   'Doctors are reminded that Løkka espresso is not an anaesthetic.',
   'Will patients with Oslo Cabin Envy please stop bragging about Trysil.',
   'Handyman needed: mystery spill near the coffee machine.'
@@ -699,7 +699,7 @@ function drawFloor(){
     ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(px,py-13.5*zm,3*zm,0,7);ctx.fill();
     ctx.fillStyle=ST.hat;ctx.fillRect(px-3.5*zm,py-17*zm,7*zm,2.5*zm)}
 
-  // Patient sprites (oversized pink head for Bloaty Head!)
+  // Patient sprites (oversized pink head for Swollen Ego!)
   for(const p of G.patients){
     const[px,py]=g2s(p.x,p.y);
     ctx.fillStyle=p.shirt;ctx.fillRect(px-3*zm,py-9*zm,6*zm,8*zm);
@@ -968,7 +968,7 @@ function finishScenario(won){
     sb.onclick=()=>{G.scenario=null;G.scenDone=null;G.ended=false;card(null);S.mode='hoplay';G.speed=1;if(G.uiEl)G.uiEl.style.display='flex';setHash('hospital');G.resize?.();renderHud();drawFloor()};
     const rt=el('button','sec',tr('Retry scenario'));rt.onclick=()=>startScenario(sc.id);
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;
-    B.append(sb,rt,shareBtn('hospital','Hospital Chief: Ullevål',G.rep),me);c.append(B);
+    B.append(sb,rt,shareBtn('hospital','Hospital Boss',G.rep),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){sb.click();return true}}})}
 
 function finishGame(bankrupt=false){
@@ -977,7 +977,7 @@ function finishGame(bankrupt=false){
   const wonDaily=self.OSLO_RETRO?.checkDaily('hospital','',G.rep);
   if(!bankrupt&&(G.rep>=700||wonDaily))self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   card(c=>{
-    c.append(el('p','over','Hospital Chief: Ullevål · Y'+G.year),el('h2','',tr('Reputation')+' '+G.rep));
+    c.append(el('p','over',tr('Hospital Boss')+' · Y'+G.year),el('h2','',tr('Reputation')+' '+G.rep));
     const L=el('div','res one'),row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Cured'),G.cured);row(tr('Lost patients'),G.lost);row(tr('Cash'),fmtKr(G.cash));row(tr('Value'),fmtKr(hospitalValue()));
     c.append(L);
@@ -985,7 +985,7 @@ function finishGame(bankrupt=false){
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='hoplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>startScenario('ulleval1997');me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('hospital','Hospital Chief: Ullevål',G.rep),me);c.append(B);
+    B.append(ct,ng,shareBtn('hospital','Hospital Boss',G.rep),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 function menu(){
@@ -995,8 +995,8 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store(),sv=readSaveMeta();
   card(c=>{
-    c.append(el('p','over','Ullevål Sykehus · 1997'),el('h2','','Hospital Chief: Ullevål'));
-    c.append(el('p','',tr('Classic 1997 retro isometric hospital sim! Treat T-bane Motion Sickness, Birken Knee, Bloaty Head & Oslo Cabin Envy, keep Ullevål warm in winter, stop epidemics and pass VIP inspections.')));
+    c.append(el('p','over','Ullevål Sykehus · 1997'),el('h2','',tr('Hospital Boss')));
+    c.append(el('p','',tr('Classic 1997 retro isometric hospital sim! Treat T-bane Motion Sickness, Birken Knee, Swollen Ego & Oslo Cabin Envy, keep Ullevål warm in winter, stop epidemics and pass VIP inspections.')));
     if(rec.best>0)c.append(el('p','dim',tr('Best reputation')+': '+rec.best+' · '+tr('Cured')+': '+(rec.cured||0)));
     const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:8px 0';
     for(const sc of SCENARIOS){
@@ -1011,7 +1011,7 @@ function menu(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startScenario('ulleval1997');
     if(sv){const res=el('button','sec',tr('Continue')+' (Y'+sv.year+', '+tr('Rep.')+' '+sv.rep+')');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='hoplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawFloor()}};B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('hospital','Hospital Chief: Ullevål',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('hospital','Hospital Boss',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startScenario('ulleval1997');return true}}})}
 
 function startScenario(id){
@@ -1042,9 +1042,9 @@ function tick(dt){
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.1,.55,.88],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('hohi','E  Ullevål Hospital Sim',ENTRY.x,ENTRY.y,2.8,'stop','#0284c7')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('hohi','E  '+tr('Hospital Boss'),ENTRY.x,ENTRY.y,2.8,'stop','#0284c7')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<16?'E  Hospital Chief: Ullevål':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<16?'E  '+tr('Hospital Boss'):'';
 const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<16?'Ullevål Sim':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<16?(menu(),true):false;
 const key=k=>{

@@ -1,4 +1,4 @@
-// Oslo Harbour Line — Classic 1987 shipping tycoon & manual harbor docking simulator.
+// Harbour Boss (Havnesjefen) — Classic 1987 shipping tycoon & manual harbor docking simulator.
 function HarborOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -698,7 +698,7 @@ function finishScenario(won){
     sb.onclick=()=>{G.scenario=null;G.scenDone=null;G.ended=false;card(null);S.mode='haplay';G.speed=1;if(G.uiEl)G.uiEl.style.display='flex';setHash('harbor');G.resize?.();renderHud();drawCanvas()};
     const rt=el('button','sec',tr('Retry scenario'));rt.onclick=()=>startScenario(sc.id);
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;
-    B.append(sb,rt,shareBtn('harbor','Oslo Harbour Line',netWorth()),me);c.append(B);
+    B.append(sb,rt,shareBtn('harbor','Harbour Boss',netWorth()),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){sb.click();return true}}})}
 
 function finishGame(bankrupt=false){
@@ -707,14 +707,14 @@ function finishGame(bankrupt=false){
   const nw=netWorth(),wonDaily=self.OSLO_RETRO?.checkDaily('harbor','',nw);
   if(!bankrupt&&(nw>=1500000||wonDaily))self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   card(c=>{
-    c.append(el('p','over','Oslo Harbour Line · Y'+G.year),el('h2','',fmtKr(nw)));
+    c.append(el('p','over',tr('Harbour Boss')+' · Y'+G.year),el('h2','',fmtKr(nw)));
     const L=el('div','res one'),row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Cash'),fmtKr(G.cash));row(tr('Ships'),G.fleet.length);row(tr('Contracts'),G.contractsDone);row(tr('Manual docks'),G.manualDocks);c.append(L);
     self.OSLO_RETRO?.appendBeat(c,el,'harbor','',nw,false,'kr');
     const B=el('div','btns'),ct=el('button','pri',tr('Continue sailing')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='haplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>startScenario('filipstad1987');me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('harbor','Oslo Harbour Line',nw),me);c.append(B);
+    B.append(ct,ng,shareBtn('harbor','Harbour Boss',nw),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 function menu(){
@@ -724,7 +724,7 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store(),sv=readSaveMeta();
   card(c=>{
-    c.append(el('p','over','Filipstad · Oslo Havn · 1987'),el('h2','','Oslo Harbour Line'));
+    c.append(el('p','over','Filipstad · Oslo Havn · 1987'),el('h2','',tr('Harbour Boss')));
     c.append(el('p','',tr('Classic 1987 shipping simulator! Buy freighters & Kiel ferries, sail Oslofjorden & the North Sea, brave gales and ice, and manually dock with tugboats at Filipstad!')));
     if(rec.best>0)c.append(el('p','dim',tr('Best net worth')+': '+fmtKr(rec.best)+' · '+tr('Contracts')+': '+(rec.contracts||0)));
     const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:8px 0';
@@ -740,7 +740,7 @@ function menu(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startScenario('filipstad1987');
     if(sv){const res=el('button','sec',tr('Continue')+' (Y'+sv.year+', '+sv.ships+' ships)');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='haplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawCanvas()}};B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('harbor','Oslo Harbour Line',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('harbor','Harbour Boss',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startScenario('filipstad1987');return true}}})}
 
 function startScenario(id){
@@ -767,10 +767,10 @@ addEventListener('keyup',e=>{G.keys[e.code]=false});
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.08,.35,.75],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('hahi','E  Oslo Harbour Line',ENTRY.x,ENTRY.y,2.8,'stop','#0c3354')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('hahi','E  '+tr('Harbour Boss'),ENTRY.x,ENTRY.y,2.8,'stop','#0c3354')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  Oslo Harbour Line':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'Oslo Havn':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  '+tr('Harbour Boss'):'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'Harbour Boss':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='haplay')return false;

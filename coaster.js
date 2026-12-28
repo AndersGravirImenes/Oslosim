@@ -1158,7 +1158,7 @@ function drawTile(ctx,x,y){
     ctx.fillStyle='#8b2635';ctx.fillRect(px-16*G.zoom,py-h,4*G.zoom,h);ctx.fillRect(px+12*G.zoom,py-h,4*G.zoom,h);
     ctx.fillStyle='#c8102e';ctx.fillRect(px-18*G.zoom,py-h-6*G.zoom,36*G.zoom,9*G.zoom);
     ctx.fillStyle='#fff';ctx.font=`800 ${Math.max(7,Math.round(7*G.zoom))}px Overpass,sans-serif`;ctx.textAlign='center';
-    ctx.fillText('TUSENFRYD',px,py-h+0.5*G.zoom)}
+    ctx.fillText('SOLKOLLEN',px,py-h+0.5*G.zoom)}
   // Scenery
   const sc=G.scenery[k];
   if(sc===1){

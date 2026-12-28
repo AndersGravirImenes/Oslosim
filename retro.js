@@ -102,20 +102,20 @@ const DAILY_POOL=[
   {game:'skate',ev:'rail',name:'Skate Oslo: Harbour Rail Grind',target:600,unit:'p',low:false},
   {game:'calgames',ev:'dive',name:'Fjord Fun: Sørenga High Dive',target:450,unit:'p',low:false},
   {game:'calgames',ev:'hacky',name:'Fjord Fun: Tjuvholmen Footbag',target:300,unit:'p',low:false},
-  {game:'cannon',ev:'',name:'Akershus Kanonduell',target:750,unit:'p',low:false},
+  {game:'cannon',ev:'',name:'Fortress Duel',target:750,unit:'p',low:false},
   {game:'paperboy',ev:'',name:'Paper Route Oslo',target:600,unit:'p',low:false},
-  {game:'ullevaal',ev:'freekick',name:'Ullevaal Arcade: Free Kick',target:600,unit:'p',low:false},
-  {game:'arcade',ev:'frogger',name:'Oslo Arcade: Cross the Square',target:400,unit:'p',low:false},
-  {game:'arcade',ev:'hoops',name:'Oslo Arcade: Spektrum 3-Point Shootout',target:400,unit:'p',low:false},
+  {game:'ullevaal',ev:'freekick',name:'Penalty King: Free Kick',target:600,unit:'p',low:false},
+  {game:'arcade',ev:'frogger',name:'City Games: Cross the Square',target:400,unit:'p',low:false},
+  {game:'arcade',ev:'hoops',name:'City Games: Spektrum 3-Point Shootout',target:400,unit:'p',low:false},
   {game:'northug',ev:'',name:'Nordmarka Ski Marathon',target:1200,unit:'p',low:false},
   {game:'tycoon',ev:'',name:'Kristiania Railways 1896',target:400000,unit:'kr',low:false},
   {game:'simtower',ev:'',name:'Top Floor Oslo',target:260000,unit:'kr',low:false},
   {game:'simcity',ev:'',name:'Oslo City Planner',target:8000,unit:'pop',low:false},
   {game:'coaster',ev:'',name:'Park Boss',target:720,unit:'p',low:false},
-  {game:'hospital',ev:'',name:'Hospital Chief: Ullevål',target:720,unit:'p',low:false},
-  {game:'harbor',ev:'',name:'Oslo Harbour Line',target:1500000,unit:'kr',low:false},
-  {game:'transport',ev:'',name:'Ruter Transit: Oslo',target:1500000,unit:'kr',low:false},
-  {game:'manager',ev:'',name:'Oslo Football Manager',target:300,unit:'p',low:false}
+  {game:'hospital',ev:'',name:'Hospital Boss',target:720,unit:'p',low:false},
+  {game:'harbor',ev:'',name:'Harbour Boss',target:1500000,unit:'kr',low:false},
+  {game:'transport',ev:'',name:'Transit Boss',target:1500000,unit:'kr',low:false},
+  {game:'manager',ev:'',name:'Football Boss',target:300,unit:'p',low:false}
 ];
 
 function todayKey(offset=0){
