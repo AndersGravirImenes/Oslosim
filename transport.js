@@ -1,4 +1,4 @@
-// Ruter Transit: Oslo & Oslofjorden — Isometric multimodal transit & cargo tycoon on the real Oslo map.
+// Transit Boss (Rutesjefen) — Isometric multimodal transit & cargo tycoon on the real Oslo map.
 function RuterOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -673,7 +673,7 @@ function finishScenario(won){
     sb.onclick=()=>{G.scenario=null;G.scenDone=null;G.ended=false;card(null);S.mode='rtplay';G.speed=1;if(G.uiEl)G.uiEl.style.display='flex';setHash('transport');G.resize?.();renderHud();drawMap()};
     const rt=el('button','sec',tr('Retry scenario'));rt.onclick=()=>startScenario(sc.id);
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;
-    B.append(sb,rt,shareBtn('transport','Ruter Transit: Oslo',netWorth()),me);c.append(B);
+    B.append(sb,rt,shareBtn('transport','Transit Boss',netWorth()),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){sb.click();return true}}})}
 
 function finishGame(bankrupt=false){
@@ -682,14 +682,14 @@ function finishGame(bankrupt=false){
   const nw=netWorth(),wonDaily=self.OSLO_RETRO?.checkDaily('transport','',nw);
   if(!bankrupt&&(nw>=1500000||wonDaily))self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   card(c=>{
-    c.append(el('p','over','Ruter Transit: Oslo · '+G.year),el('h2','',fmtKr(nw)));
+    c.append(el('p','over',tr('Transit Boss')+' · '+G.year),el('h2','',fmtKr(nw)));
     const L=el('div','res one'),row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Share'),G.transitShare+'%');row(tr('Rating'),G.rating);row(tr('Cargo'),G.cargoTons+' t');row(tr('Vehicles'),G.vehicles.length);c.append(L);
     self.OSLO_RETRO?.appendBeat(c,el,'transport','',nw,false,'kr');
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='rtplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>startScenario('ruter1995');me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('transport','Ruter Transit: Oslo',nw),me);c.append(B);
+    B.append(ct,ng,shareBtn('transport','Transit Boss',nw),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 function menu(){
@@ -699,7 +699,7 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store(),sv=readSaveMeta();
   card(c=>{
-    c.append(el('p','over','Ruter & Oslofjorden · 1995'),el('h2','','Ruter Transit: Oslo'));
+    c.append(el('p','over','Ruter & Oslofjorden · 1995'),el('h2','',tr('Transit Boss')));
     c.append(el('p','',tr('Classic 1995 multimodal transit tycoon on the real Oslo map! Combine Ruter buses, trams, T-bane, Oslofjord ferries & Flytoget to beat car traffic and haul timber & fish.')));
     if(rec.best>0)c.append(el('p','dim',tr('Best net worth')+': '+fmtKr(rec.best)+' · '+tr('Share')+': '+(rec.share||0)+'%'));
     const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:8px 0';
@@ -715,7 +715,7 @@ function menu(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startScenario('ruter1995');
     if(sv){const res=el('button','sec',tr('Continue')+' ('+sv.year+', '+sv.lines+' lines)');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='rtplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawMap()}};B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('transport','Ruter Transit: Oslo',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('transport','Transit Boss',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startScenario('ruter1995');return true}}})}
 
 function startScenario(id){
@@ -742,10 +742,10 @@ function tick(dt){
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.9,.1,.1],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('rthi','E  Ruter Transit: Oslo',ENTRY.x,ENTRY.y,2.8,'stop','#e60000')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('rthi','E  '+tr('Transit Boss'),ENTRY.x,ENTRY.y,2.8,'stop','#e60000')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  Ruter Transit: Oslo':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'Ruter Tycoon':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  '+tr('Transit Boss'):'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'Transit Boss':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='rtplay')return false;

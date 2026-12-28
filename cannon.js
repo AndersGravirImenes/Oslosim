@@ -1,4 +1,4 @@
-// Akershus Kanonduell — classic Scorched Earth / Artillery 3D cannon duel on Akershus festning wall vs ships in Oslofjorden.
+// Fortress Duel (Festningsduellen) — classic Scorched Earth / Artillery 3D cannon duel on Akershus festning wall vs ships in Oslofjorden.
 function CannonDuel(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -42,14 +42,14 @@ function menu(){
   const fp=ftW(65,0);G.cx=fp.x;G.cy=fp.y;G.cz=4;G.ch=105;G.cyaw=AIM_A;G.ctilt=.76;G.camSnap=true;
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Akershus festning · Oslofjorden')),el('h2','',tr('Akershus Kanonduell')));
+    c.append(el('p','over',tr('Akershus festning · Oslofjorden')),el('h2','',tr('Fortress Duel')));
     c.append(el('p','',tr('Classic artillery duel! Adjust barrel angle and powder against the fjord wind, and sink enemy ships before they hit the fortress.')));
     self.OSLO_RETRO?.appendBeat?.(c,el,'cannon','',0,false,'p');
     if(rec.best)c.append(el('p','dim',tr('Your best score')+': '+rec.best+' p · '+rec.sunk+' '+tr('ships')));
     c.append(el('p','rules',tr('W/S angle · A/D power · Space fire cannon!')));
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start duel')));go.onclick=start;me.onclick=toMenu;
-    B.append(go,shareBtn('cannon','Akershus Kanonduell · Oslo Simulator',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('cannon','Fortress Duel · Oslo Simulator',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){start();return true}}})}
 
 function start(){
@@ -76,7 +76,7 @@ function endGame(won){
     self.OSLO_RETRO?.appendBeat?.(c,el,'cannon','',G.pts,false,'p');
     c.append(el('p','',G.sunk+' '+tr('ships sunk')+(best&&G.pts>0?' · '+tr('New personal best!'):'')));
     const B=el('div','btns'),ag=el('button','pri',tr('Play again')),me=el('button','sec',tr('Menu'));
-    ag.onclick=start;me.onclick=toMenu;B.append(ag,shareBtn('cannon','Akershus Kanonduell',G.pts),me);c.append(B);
+    ag.onclick=start;me.onclick=toMenu;B.append(ag,shareBtn('cannon','Fortress Duel',G.pts),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)start();return true}}})}
 
 function tick(dt){
@@ -118,7 +118,7 @@ function air(dt){
 
 function frame({add,who,li,see}){
   if(!active()){
-    if(see(ENTRY.x,ENTRY.y)){add(43,ENTRY.x,ENTRY.y,1,AIM_A,[.3,.32,.35],0,0,.35,0,.3);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('cnhi','E  Akershus Kanonduell',ENTRY.x,ENTRY.y,3,'stop','#c0392b')}
+    if(see(ENTRY.x,ENTRY.y)){add(43,ENTRY.x,ENTRY.y,1,AIM_A,[.3,.32,.35],0,0,.35,0,.3);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('cnhi','E  '+tr('Fortress Duel'),ENTRY.x,ENTRY.y,3,'stop','#c0392b')}
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
   add(43,FT.x,FT.y,9.5,AIM_A,[.25,.27,.30],0,0,G.ang*Math.PI/180,0,.4);
@@ -143,8 +143,8 @@ function hud(){
 function mini(c,X,Y){if(!active())return;c.save();c.fillStyle='#c0392b';for(const sh of G.ships)if(sh.alive){const p=ftW(sh.s,sh.v);c.beginPath();c.arc(X(p.x),Y(p.y),4,0,7);c.fill()}c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#c0392b';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='cnplay'?tr('Fire!'):'';
-const hint=()=>S.mode==='cnplay'?'W/S '+tr('Angle')+' · A/D '+tr('Shot power')+' · Space  '+tr('Fire!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Akershus Kanonduell':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Kanonduell':'';
+const hint=()=>S.mode==='cnplay'?'W/S '+tr('Angle')+' · A/D '+tr('Shot power')+' · Space  '+tr('Fire!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  '+tr('Fortress Duel'):'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Fortress Duel':'';
 const use=()=>S.mode==='cnplay'?fire():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='cnplay'&&k==='Space'?fire():false;
 if($('bCannon'))$('bCannon').onclick=e=>{e.currentTarget.blur();menu()};

@@ -1,4 +1,4 @@
-// Oslo Football Manager — Classic 1997 football management sim with live 2D Canvas matchday pitch.
+// Football Boss (Fotballsjefen) — Classic 1997 football management sim with live 2D Canvas matchday pitch.
 function ManagerOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -440,7 +440,7 @@ function finishSeason(){
     self.OSLO_RETRO?.appendBeat(c,el,'manager','',G.points,false,'p');
     const B=el('div','btns'),nx=el('button','pri',tr('Start Next Season')),me=el('button','sec',tr('Menu'));
     nx.onclick=()=>nextSeason();me.onclick=toMenu;
-    B.append(nx,shareBtn('manager','Oslo Football Manager',G.points),me);c.append(B);
+    B.append(nx,shareBtn('manager','Football Boss',G.points),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){nx.click();return true}}})}
 
 function nextSeason(){
@@ -776,7 +776,7 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store(),sv=readSaveMeta();
   card(c=>{
-    c.append(el('p','over','Ullevaal Stadion · 1997'),el('h2','','Oslo Football Manager'));
+    c.append(el('p','over','Ullevaal Stadion · 1997'),el('h2','',tr('Football Boss')));
     c.append(el('p','',tr('Classic 1997 football management! Take Vålerenga, Lyn, Skeid or KFUM through Eliteserien, the NM Cup final at Ullevaal and European nights with a live 2D matchday pitch!')));
     if(rec.best>0)c.append(el('p','dim',tr('Best manager points')+': '+rec.best));
     const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin:8px 0';
@@ -795,7 +795,7 @@ function menu(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startClub('vif');
     if(sv){const res=el('button','sec',tr('Continue')+' ('+sv.club+' '+sv.year+')');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='mgplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderUI()}};B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('manager','Oslo Football Manager',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('manager','Football Boss',rec.best||0),me);c.append(B);
     return k=>{if(document.activeElement?.tagName==='INPUT')return false;if(k==='Enter'||k==='Space'){startClub('vif');return true}}})}
 
 function openHash(ev){
@@ -817,10 +817,10 @@ function tick(dt){
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.1,.25,.85],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('mghi','E  CM: Oslo',ENTRY.x,ENTRY.y,2.8,'stop','#0b1f3a')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('mghi','E  '+tr('Football Boss'),ENTRY.x,ENTRY.y,2.8,'stop','#0b1f3a')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  Oslo Football Manager':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'CM: Oslo':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'E  '+tr('Football Boss'):'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?'Football Boss':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<18?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='mgplay')return false;

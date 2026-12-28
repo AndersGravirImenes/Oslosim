@@ -91,17 +91,17 @@ function menu(){
       ['Top Floor Oslo',mem.simtower?.best||0,'kr'],
       ['Oslo City Planner',mem.simcity?.best||0,'pop'],
       ['Park Boss',mem.coaster?.best||0,'p'],
-      ['Hospital Chief: Ullevål',mem.hospital?.best||0,'p'],
-      ['Oslo Harbour Line',mem.harbor?.best||0,'kr'],
-      ['Ruter Transit: Oslo',mem.transport?.best||0,'kr'],
-      ['Oslo Football Manager',mem.manager?.best||0,'p'],
+      ['Hospital Boss',mem.hospital?.best||0,'p'],
+      ['Harbour Boss',mem.harbor?.best||0,'kr'],
+      ['Transit Boss',mem.transport?.best||0,'kr'],
+      ['Football Boss',mem.manager?.best||0,'p'],
       ['Bislett Pentathlon',mem.bislett?.total||Math.max(0,...Object.values(mem.bislett||{}).filter(x=>typeof x==='number')),'p'],
       ['Skate Oslo',mem.skate?.total||Math.max(0,...Object.values(mem.skate||{}).filter(Number.isFinite)),'p'],
       ['Fjord Fun',mem.calgames?.total||Math.max(0,...Object.values(mem.calgames||{}).filter(Number.isFinite)),'p'],
-      ['Akershus Kanonduell',mem.cannon?.best||0,'p'],
+      ['Fortress Duel',mem.cannon?.best||0,'p'],
       ['Paper Route Oslo',mem.paperboy?.best||0,'p'],
-      ['Ullevaal Arcade',mem.ullevaal?.total||Math.max(0,...Object.values(mem.ullevaal||{}).filter(Number.isFinite)),'p'],
-      ['Oslo Arcade',Math.max(mem.arcade?.frogger||0,mem.arcade?.hoops||0,mem.arcade?.airhockey||0),'p']
+      ['Penalty King',mem.ullevaal?.total||Math.max(0,...Object.values(mem.ullevaal||{}).filter(Number.isFinite)),'p'],
+      ['City Games',Math.max(mem.arcade?.frogger||0,mem.arcade?.hoops||0,mem.arcade?.airhockey||0),'p']
     ].filter(x=>x[1]>0);
     const strk=mem.daily?.streak||0;
     if(retro.length||strk>0){

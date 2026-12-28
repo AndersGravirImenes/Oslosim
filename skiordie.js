@@ -5,10 +5,10 @@ const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,to
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
 const hyp=Math.hypot,clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-// ---- Verified Holmenkollen coordinate frames (see data/extra.json)
-const HK_O={x:-4766,y:6117},HK_UX=.87758,HK_UY=-.47943,HK_A=Math.atan2(HK_UY,HK_UX);
+// ---- Holmenkollen: the way down the hill and the height of the in-run, as in data/holmenkollen.json. The edge of the take-off is at u = 100.2, the start at HK_S
+const HK_O={x:-4771.1,y:6122.5},HK_UX=0.86245,HK_UY=-0.50614,HK_S=15.6,HK_A=Math.atan2(HK_UY,HK_UX);
 const hkW=(u,v)=>({x:HK_O.x+HK_UX*u-HK_UY*v,y:HK_O.y+HK_UY*u+HK_UX*v});
-const HK_KNOTS=[[0,419.16],[7,415.23],[13,411.40],[19,407.68],[25,404.07],[31,400.58],[37,397.21],[43,393.98],[49,390.88],[55,387.94],[61,385.17],[67,382.59],[73,380.21],[79,378.09],[85,376.28],[91,374.96],[96,375.10],[100.2,375.10]];
+const HK_KNOTS=[[15.6,418.35],[22.2,414.65],[28.2,410.28],[34.2,405.93],[40.2,401.60],[46.2,397.38],[52.2,393.38],[58.2,389.64],[64.2,386.24],[70.2,383.21],[76.2,380.58],[82.2,378.35],[88.2,376.52],[94.2,375.08],[100.2,374.09]];
 function hkAbsZ(u){
   if(u<=HK_KNOTS[0][0])return HK_KNOTS[0][1];
   for(let i=1;i<HK_KNOTS.length;i++){const[a,za]=HK_KNOTS[i-1],[b,zb]=HK_KNOTS[i];if(u<=b)return za+(zb-za)*(u-a)/(b-a)}
@@ -181,8 +181,8 @@ function setupEvent(ev,preview){
   resetTricks();
   if(ev==='acro'){
     G.jumpIdx=1;G.jumpScores=[];resetJump();
-    const p=hkW(2,0);pl.x=p.x;pl.y=p.y;pl.jump=true;
-    snapCam(p.x,p.y,hkAbsZ(2),40,HK_A+.26,.78)}
+    const p=hkW(HK_S,0);pl.x=p.x;pl.y=p.y;pl.jump=true;
+    snapCam(p.x,p.y,hkAbsZ(HK_S),40,HK_A+.26,.78)}
   else if(ev==='pipe'){
     G.u=124;G.v=0;G.z=0;G.vu=5.0;G.vv=0;G.vz=0;G.air=false;G.ollie=false;
     const rng=mkRng(199002);
@@ -220,7 +220,7 @@ function setupEvent(ev,preview){
     snapCam(p.x,p.y,world.hg(p.x,p.y)+2,36,DH_A,.76)}}
 
 function resetJump(){
-  G.u=2;G.v=0;G.vu=10;G.vv=0;G.vz=0;G.absZ=hkAbsZ(2);G.z=hkRelZ(2,0);
+  G.u=HK_S;G.v=0;G.vu=10;G.vv=0;G.vz=0;G.absZ=hkAbsZ(HK_S);G.z=hkRelZ(HK_S,0);
   G.phase='inrun';G.air=false;G.crash=false;G.endT=0;G.takeoffBonus=0;resetTricks()}
 
 function finishEvent(summary=''){
