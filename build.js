@@ -6,11 +6,14 @@ try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(a))mine
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine));return true}catch(e){O.say('This browser could not save the house',4000);return false}};
 const axes=h=>{const l=Math.hypot(...h.u),a=h.u[0]/l,b=h.u[1]/l;return{out:(u,v)=>[h.origin[0]+a*u-b*v,h.origin[1]+b*u+a*v],into:(x,y)=>{const p=x-h.origin[0],q=y-h.origin[1];return[p*a+q*b,q*a-p*b]}}};
 const inLot=(h,x,y)=>{const[u,v]=axes(h).into(x,y),[W,D]=h.size;return Math.abs(u)<=W/2&&v>=0&&v<=D};
-const trampoline=(x,y)=>{if(on)return false;for(const h of[...mine,...shown()]){if(!h.design?.items?.some(q=>q.k==='trampoline')||!inLot(h,x,y))continue;const[u,v]=axes(h).into(x,y);if(h.design.items.some(q=>q.k==='trampoline'&&Math.hypot(u-q.u,v-q.v)<1.85))return true}return false};
+const trampoline=(x,y)=>{if(on||real)return false;for(const h of[...mine,...shown()]){if(!h.design?.items?.some(q=>q.k==='trampoline')||!inLot(h,x,y))continue;const[u,v]=axes(h).into(x,y);if(h.design.items.some(q=>q.k==='trampoline'&&Math.hypot(u-q.u,v-q.v)<1.85))return true}return false};
 const inside=(r,x,y)=>{let c=false;for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2)if((r[i+1]>y)!==(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 // a player's house takes the place of a drawn one on the same lot
 const shown=()=>theirs.filter(t=>!mine.some(h=>h.shared===t.id||t.hide.some(p=>inLot(h,...p))||h.hide.some(p=>inLot(t,...p))));
-const all=()=>[...base.filter(b=>![...mine,...shown()].some(h=>b.hide.some(p=>inLot(h,...p))||h.hide.some(p=>b.hide.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<12)))),...[...shown(),...mine].map(House.build)];
+// two layers of the city: the usual one, with everything players have built, and Oslo as it is. A drawn house with a claim is made up too; the other drawn ones are real landmarks
+let real=false;try{real=localStorage.getItem('oslo-real')==='1'}catch(e){}
+function setReal(v){if(real===v)return;real=v;LS.set('oslo-real',v?'1':null);if(!O)return;const k=new Set();for(const h of[...shown(),...mine,...base.filter(b=>b.claim).map(b=>({...b.claim,hide:b.hide}))])for(const q of tilesOf(h))k.add(q);O.setExtra(all(),[...k]);if(v){$('guest').style.display='none';visiting=null}O.showLayer?.()}
+const all=()=>real?base.filter(b=>!b.claim):[...base.filter(b=>![...mine,...shown()].some(h=>b.hide.some(p=>inLot(h,...p))||h.hide.some(p=>b.hide.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<12)))),...[...shown(),...mine].map(House.build)];
 // ---------- the shared houses
 const HOST=self.OSLO_HOMES||'hus.oslosim.no',API=(/^localhost:/.test(HOST)?'http://':'https://')+HOST,LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const urlKid=/[?&]kids=([01])/.exec(location.search),savedKid=LS.get('oslo-build-kid');
@@ -23,14 +26,14 @@ function owned(h){my=sound(h)?h:null;if(!my)return;const l=mine.find(q=>q.shared
 // changes that an AI makes on the server show up here while the builder is open, unless there are changes here that nobody has seen yet
 let seen=0;async function follow(){if(!on||!cur?.shared||!token||busy||document.hidden||performance.now()-seen<4000)return;seen=performance.now();const h=cur;let q;try{q=(await api('GET','/me')).home}catch(e){return}if(!sound(q)||cur!==h||busy||same(q.design,my?.design||{}))return;const clean=same(h.design,h.sent||{});my=q;h.sent=q.design;if(!clean){panel();return}past.push(shot());h.design=q.design;h.level=levelOf(h);sel=-1;told='Your AI has changed the house.';keep();show(h);panel()}
 let tourIdx=0;const keyH=h=>h&&(h.shared||h.id),sameH=(a,b)=>!!(a&&b&&(a===b||keyH(a)===keyH(b)));
-function pins(){if(!O?.city)return[];return[...mine.map(h=>({h,own:true})),...shown().map(h=>({h,own:false}))].map(({h,own})=>{const[x,y]=axes(h).out(0,h.size[1]/2),n=O.city.near(x,y,75,e=>e.n>0&&e.k<=8);return{h,own,x,y,n:(own?'Your house: ':'')+(n?O.meta.names[n.e.n]:'Shared house')}})}
+function pins(){if(!O?.city||real)return[];return[...mine.map(h=>({h,own:true})),...shown().map(h=>({h,own:false}))].map(({h,own})=>{const[x,y]=axes(h).out(0,h.size[1]/2),n=O.city.near(x,y,75,e=>e.n>0&&e.k<=8);return{h,own,x,y,n:(own?'Your house: ':'')+(n?O.meta.names[n.e.n]:'Shared house')}})}
 function tour(pick,wide){const L=[...shown(),...(my?[my]:mine)];if(!L.length){O?.say('No shared houses are here yet',2600);return}
   let h=pick;if(h){const i=L.findIndex(q=>sameH(q,h));if(i>=0)tourIdx=(i+1)%L.length}else{const i=visiting?L.findIndex(q=>sameH(q,visiting)):-1;if(i>=0)tourIdx=(i+1)%L.length;h=L[tourIdx%L.length];tourIdx=(tourIdx+1)%L.length}if(on)close();guest(h,wide)}
 // a shared link ends in #hus= and the house's number: the game opens there, without the start page
 // the link to a house that is shown to everyone: the phone's own share sheet, or the clipboard where there is none
 const linkTo=id=>API+'/h/'+id,give=(id,own)=>{const url=linkTo(id);navigator.share?navigator.share({title:own?'My house in Oslo':'A house in Oslo',url}).catch(()=>{}):copy(url,'Link copied. Send it to anyone')};
 // the box beside the house is one button, which opens the choices; wide: they are open already, on the way from house to house
-function guest(h,wide=false){const key=h.shared||h.id,own=mine.includes(h)||key===my?.id,id=(key===my?.id?!my.hidden:theirs.some(t=>t.id===key))?key:null;visiting=h;const X=axes(h),[W,D]=h.size,c=X.out(0,D/2);O.hooks.free?.();O.begin();O.pl.place(...X.out(0,-3));O.city.clear();O.st.zoom=Math.max(.6,Math.min(1.6,Math.hypot(W,D)*1.25/(2*Math.tan(O.cam.fov/2)*O.st.h)));O.st.free={x:c[0],y:c[1]};const G=$('guest'),closeG=()=>{G.style.display='none';visiting=null},more=shown().length+(my?1:mine.length)>1;
+function guest(h,wide=false){setReal(false);const key=h.shared||h.id,own=mine.includes(h)||key===my?.id,id=(key===my?.id?!my.hidden:theirs.some(t=>t.id===key))?key:null;visiting=h;const X=axes(h),[W,D]=h.size,c=X.out(0,D/2);O.hooks.free?.();O.begin();O.pl.place(...X.out(0,-3));O.city.clear();O.st.zoom=Math.max(.6,Math.min(1.6,Math.hypot(W,D)*1.25/(2*Math.tan(O.cam.fov/2)*O.st.h)));O.st.free={x:c[0],y:c[1]};const G=$('guest'),closeG=()=>{G.style.display='none';visiting=null},more=shown().length+(my?1:mine.length)>1;
   const hi=own?'This is your house.':'Welcome! Somebody built this house.',short=own?'Your house':'Shared house',fold=(w,key)=>{G.textContent='';G.classList.toggle('wide',w);if(!w){const b=btn(short,()=>fold(true,true),'gopen');b.setAttribute('aria-expanded','false');G.append(b);if(key)b.focus();return}
   G.append(el('span','',hi),btn('Walk around',()=>{closeG();O.st.free=null;O.st.zoom=1;O.say('Use the arrow keys or W, A, S and D',3500)}),...(id?[btn(own?'Share my house':'Share this house',()=>give(id,own))]:[]),...(more?[btn('Next house',()=>tour(null,true))]:[]),btn('Build my own',()=>{closeG();open()},'hot'),btn('Back',()=>fold(false,true)));if(key)G.querySelector('button').focus()};fold(wide);G.style.display='flex'}
 async function load(){{const v=/^#hus=([0-9a-f]{16})$/.exec(location.hash);if(v)going={id:v[1]}}let q;try{q=await api('GET','/homes')}catch(e){going=null;door();return}logins=q.login||[];if(typeof Photo!=='undefined')Photo.set(q.fronts,q.photos);theirs=(q.homes||[]).filter(sound);if(going){going.h=theirs.find(t=>t.id===going.id);if(!going.h){going=null;O.say('That house is not here any more',4000)}else if(!O.st.playing){history.replaceState(null,'',location.pathname+location.search+'#hus='+going.id);O.pl.place(...axes(going.h).out(0,-3));O.city.clear()}}
@@ -262,7 +265,7 @@ function panel(){const B=$('build'),y=B.scrollTop,f=document.activeElement?.data
 // while a slider moves, the house follows but the panel stays as it is
 function live(k,v){cur.design=House.fit({...cur.design,[k]:v},cur.size);cur.level=levelOf(cur);show(cur,120)}
 const ph=()=>typeof Photo!=='undefined'?Photo:null;
-function open(){if(ph()?.on)ph().close();$('guest').style.display='none';if(on||!O.st.ready||O.pl.ride||O.st.air)return;on=true;cur=null;other=null;tool=null;ghost=null;drag=null;sel=-1;O.st.hold=true;O.pl.vx=O.pl.vy=0;O.st.zoom=.9;$('toast').style.opacity=0;document.body.classList.add('building');$('build').classList.toggle('kid',kid);$('build').style.display='block';O.st.free=aside(O.pl.x,O.pl.y);$('lot').style.display='block';panel()}
+function open(){if(ph()?.on)ph().close();$('guest').style.display='none';if(on||!O.st.ready||O.pl.ride||O.st.air)return;setReal(false);on=true;cur=null;other=null;tool=null;ghost=null;drag=null;sel=-1;O.st.hold=true;O.pl.vx=O.pl.vy=0;O.st.zoom=.9;$('toast').style.opacity=0;document.body.classList.add('building');$('build').classList.toggle('kid',kid);$('build').style.display='block';O.st.free=aside(O.pl.x,O.pl.y);$('lot').style.display='block';panel()}
 function close(){if(!on)return;on=false;drag=null;ghost=null;const h=cur;cur=null;document.body.classList.remove('building');$('build').classList.remove('kid');$('build').style.display=$('lot').style.display='none';O.st.hold=false;O.st.free=null;O.st.zoom=1;if(h){O.pl.place(...axes(h).out(0,-3));O.city.clear();O.save()}}
 // ---------- outlines on top of the picture
 const poly=(pts,c)=>{const q=pts.map(([x,y])=>O.Gfx.project(x,y,O.world.hg(x,y)+.3));if(q.some(p=>!p))return'';return`<polygon class="${c}" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`};
@@ -316,7 +319,7 @@ async function findGardenHouse(){
 // ---------- garden play: kickable football at goals, slide on playhouse, and a friendly dog/cat following you on the lot
 const balls=new Map(),pets=new Map();let slideCd=0,gardenGoals=0,bestGoals=0;
 try{bestGoals=+(localStorage.getItem('oslo-garden-goals')||0)||0}catch(e){}
-function playTick(dt,pl){
+function playTick(dt,pl){if(real)return;
   if(on||!pl||pl.car||pl.ride||pl.swim||pl.tun)return;
   if(slideCd>0)slideCd-=dt;
   const allH=[...mine,...shown()];
@@ -358,7 +361,7 @@ function playTick(dt,pl){
       else{const t=performance.now()*.0006;tu=Math.sin(t)*(W*.22);tv=Math.min(D-2,2.5+Math.cos(t*.8)*1.8)}
       const dx=tu-pet.u,dy=tv-pet.v,d=Math.hypot(dx,dy);
       if(d>.12){const sp=Math.min(onLot?3.4:1.1,d*2.5);pet.u+=dx/d*sp*dt;pet.v+=dy/d*sp*dt;pet.a=Math.atan2(dy,dx);pet.ph+=sp*dt*5}}}}
-function playFrame(add,see){
+function playFrame(add,see){if(real)return;
   if(on)return;
   const allH=[...mine,...shown()];
   for(const h of allH){
@@ -373,5 +376,5 @@ function playFrame(add,see){
 // the login does not wait for the city
 door();
 const free=()=>O.st.playing&&!O.st.map&&!O.st.hold&&self.OSLO_RACE?.S.mode==='free';
-return{all,pins,tour,trampoline,playTick,playFrame,findGardenHouse,setBase:b=>{base=b},start,open,close,draw,tick(){follow();if(going?.h&&O.st.ready&&!O.st.playing){const h=going.h;going=null;guest(h)}else if(going&&O.st.playing)going=null;if(resume&&O.st.ready){const msg=told,w0=resume,h=mine.find(q=>q.id===resume);resume=null;if(!O.st.playing){O.hooks.free?.();O.begin()}if(w0==='photo'){told='';ph()?.open()}else open();if(on&&h)choose({own:h}).then(()=>{told=msg||(me?'You are logged in.':'');panel()})}$('bBuild').style.display=free()?'':'none';const bp=$('bPhoto');if(bp)bp.style.display=free()&&ph()?.ready?'':'none'},get on(){return on||!!ph()?.on},get kid(){return kid},get still(){return on||!!ph()?.on||!!visiting&&!!O.st.free},get cur(){return cur},get mine(){return mine},_:{guest,standsAt,ask,exif,seenFrom,metres,ground,houseAt,choose,change,clickLot,axes,outlines,lotAt,near,undo,restore,front,nudge,PRESET,surprise,setKid,playHere,findGardenHouse,tab(t){ktab=t;panel()},tool(k){tool=k;panel()}}};
+return{all,setReal,get real(){return real},pins,tour,trampoline,playTick,playFrame,findGardenHouse,setBase:b=>{base=b},start,open,close,draw,tick(){follow();if(going?.h&&O.st.ready&&!O.st.playing){const h=going.h;going=null;guest(h)}else if(going&&O.st.playing)going=null;if(resume&&O.st.ready){const msg=told,w0=resume,h=mine.find(q=>q.id===resume);resume=null;if(!O.st.playing){O.hooks.free?.();O.begin()}if(w0==='photo'){told='';ph()?.open()}else open();if(on&&h)choose({own:h}).then(()=>{told=msg||(me?'You are logged in.':'');panel()})}$('bBuild').style.display=free()?'':'none';const bp=$('bPhoto');if(bp)bp.style.display=free()&&ph()?.ready?'':'none'},get on(){return on||!!ph()?.on},get kid(){return kid},get still(){return on||!!ph()?.on||!!visiting&&!!O.st.free},get cur(){return cur},get mine(){return mine},_:{guest,standsAt,ask,exif,seenFrom,metres,ground,houseAt,choose,change,clickLot,axes,outlines,lotAt,near,undo,restore,front,nudge,PRESET,surprise,setKid,playHere,findGardenHouse,tab(t){ktab=t;panel()},tool(k){tool=k;panel()}}};
 })();

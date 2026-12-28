@@ -285,6 +285,7 @@ const D={
   'Aker Brygge (Boat)':'Aker Brygge (Båt)',
   'Eco':'Strømsparer',
   'Full':'Full',
+  'All houses':'Alle hus','Real Oslo':'Naturtro','Oslo as it is, without the houses players have built':'Oslo slik byen er, uten husene spillere har bygget','Oslo with the houses players have built':'Oslo med husene spillere har bygget',
   'Power saver on (30 FPS, cooler phone)':'Strømsparer på (30 FPS, kaldere mobil)',
   'Full quality on':'Full kvalitet på',
   'Drive a car':'Kjør bil',
