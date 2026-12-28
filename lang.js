@@ -740,6 +740,7 @@ const D={
   'Facilities':'Stasjonsbygg',
   'Game saved!':'Spill lagret!',
   'Goals':'Mål',
+  'Insolvent — The bank seized your railway!':'Konkurs — Banken tok over selskapet!',
   'Goods shed':'Godshus / Postkontor',
   '+40% mail/goods payout & faster cargo':'+40 % betaling for post/varer og raskere last',
   'Interest':'Renter',
