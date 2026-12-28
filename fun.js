@@ -22,14 +22,19 @@ const SLEDS=[
   {id:'sk1',n:'Holmenkollen',x:-4675,y:6060,a:-1.1,c:[.88,.14,.14],vx:0,vy:0,om:0},
   {id:'sk2',n:'Korketrekkeren',x:-4350,y:6380,a:-.95,c:[.14,.46,.88],vx:0,vy:0,om:0},
   {id:'sk3',n:'St. Hanshaugen',x:-486,y:1905,a:-1.55,c:[.94,.62,.1],vx:0,vy:0,om:0}];
-// Spikersuppa ice skating rink (between Nationaltheatret and Stortinget)
+// Spikersuppa ice skating rink & hockey mini-game (between Nationaltheatret and Stortinget)
 const RINK={x:-730,y:455,rx:32,ry:16,a:.34};
-const inRink=(x,y)=>{if(world.snow<.35)return false;const dx=x-RINK.x,dy=y-RINK.y,c=Math.cos(-RINK.a),s=Math.sin(-RINK.a),u=dx*c-dy*s,v=dx*s+dy*c;return(u*u)/(RINK.rx*RINK.rx)+(v*v)/(RINK.ry*RINK.ry)<=1};
+const RCA=Math.cos(RINK.a),RSA=Math.sin(RINK.a);
+const rToW=(u,v)=>({x:RINK.x+u*RCA-v*RSA,y:RINK.y+u*RSA+v*RCA});
+const rToL=(x,y)=>{const dx=x-RINK.x,dy=y-RINK.y;return{u:dx*RCA+dy*RSA,v:-dx*RSA+dy*RCA}};
+const GOALS=[{u:-25.5,...rToW(-25.5,0)},{u:25.5,...rToW(25.5,0)}];
+const puck={x:RINK.x,y:RINK.y,vx:0,vy:0,goals:0,cd:0};
+const inRink=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return(u*u)/(RINK.rx*RINK.rx)+(v*v)/(RINK.ry*RINK.ry)<=1};
 
-let boat=null,sled=null,padT=0,wasIce=false;
+let boat=null,sled=null,padT=0,wasIce=false,iceVx=0,iceVy=0;
 const on=()=>!!(boat||sled);
 const nearBoat=(r=9.5)=>BOATS.filter(b=>Math.hypot(b.x-pl.x,b.y-pl.y)<r).sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]||null;
-const nearSled=(r=5.5)=>world.snow<.35?null:SLEDS.filter(s=>Math.hypot(s.x-pl.x,s.y-pl.y)<r).sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(s.x-pl.x,s.y-pl.y))[0]||null;
+const nearSled=(r=5.5)=>world.snow<.35?null:SLEDS.filter(s=>Math.hypot(s.x-pl.x,s.y-pl.y)<r).sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]||null;
 
 function word(){
   if(boat)return'Step ashore';
@@ -99,11 +104,38 @@ function step(dt){
     else{sled.vx*=-.25;sled.vy*=-.25}
     pl.x=sled.x;pl.y=sled.y;pl.a=sled.a;pl.vx=sled.vx;pl.vy=sled.vy;pl.z=.15;
     return true}
-  // Ice skating glide on Spikersuppa when winter is on
+  // Spikersuppa winter ice skating glide & hockey puck mini-game
+  if(puck.cd>0)puck.cd-=dt;
+  if(world.snow>=.35){
+    const ps=Math.hypot(puck.vx,puck.vy);
+    if(ps>.05){
+      puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;const k=Math.exp(-.85*dt);puck.vx*=k;puck.vy*=k;
+      const loc=rToL(puck.x,puck.y),er=(loc.u*loc.u)/((RINK.rx-1.2)*(RINK.rx-1.2))+(loc.v*loc.v)/((RINK.ry-1.2)*(RINK.ry-1.2));
+      if(er>1){
+        const s=1/Math.sqrt(er),cp=rToW(loc.u*s,loc.v*s);puck.x=cp.x;puck.y=cp.y;
+        const nx=loc.u/(RINK.rx*RINK.rx),ny=loc.v/(RINK.ry*RINK.ry),nl=Math.hypot(nx,ny)||1;
+        const wnx=nx/nl*RCA-ny/nl*RSA,wny=nx/nl*RSA+ny/nl*RCA,dot=puck.vx*wnx+puck.vy*wny;
+        if(dot>0){puck.vx-=1.75*dot*wnx;puck.vy-=1.75*dot*wny;self.Sound?.tap?.()}}
+      // Check goals at either end of the rink
+      if(puck.cd<=0)for(const g of GOALS){
+        if(Math.abs(loc.u-g.u)<2.1&&Math.abs(loc.v)<3.6){
+          puck.goals++;puck.cd=1.2;puck.x=RINK.x;puck.y=RINK.y;puck.vx=puck.vy=0;
+          self.Sound?.cheer?.();say('🏒 '+tr('GOAL at Spikersuppa!')+' ('+puck.goals+')',3000);break}}}}
   const ice=!pl.car&&!pl.ride&&!pl.swim&&inRink(pl.x,pl.y);
-  if(ice&&!wasIce)say(tr('Spikersuppa ice rink! Glide on the ice'),2400);
+  if(ice&&!wasIce){iceVx=pl.vx;iceVy=pl.vy;say(tr('Spikersuppa ice rink! Skate and shoot the puck into the goals'),2800)}
   wasIce=ice;
-  if(ice){const sp=Math.hypot(pl.vx,pl.vy);if(sp>.2){pl.vx*=1+Math.min(.22,dt*1.2);pl.vy*=1+Math.min(.22,dt*1.2);if(sp>6.8){pl.vx*=6.8/sp;pl.vy*=6.8/sp}}}
+  if(ice){
+    // Low-friction ice momentum: keeps gliding and carves smoothly
+    iceVx+=(pl.vx-iceVx)*Math.min(1,dt*2.4);iceVy+=(pl.vy-iceVy)*Math.min(1,dt*2.4);
+    if(Math.hypot(pl.vx,pl.vy)<.3){const k=Math.exp(-.75*dt);iceVx*=k;iceVy*=k}
+    const isp=Math.hypot(iceVx,iceVy);if(isp>7.4){iceVx*=7.4/isp;iceVy*=7.4/isp}
+    const nx=pl.x+(iceVx-pl.vx)*dt*.72,ny=pl.y+(iceVy-pl.vy)*dt*.72;
+    if(inRink(nx,ny)&&world.mat(nx,ny)!==200){pl.x=nx;pl.y=ny;pl.vx=iceVx;pl.vy=iceVy}
+    // Kick/shoot the puck when skating into it
+    const pd=Math.hypot(puck.x-pl.x,puck.y-pl.y);
+    if(pd<1.75&&puck.cd<=0){
+      const sp=Math.hypot(pl.vx,pl.vy),dx=sp>.5?pl.vx/sp:(puck.x-pl.x)/(pd||1),dy=sp>.5?pl.vy/sp:(puck.y-pl.y)/(pd||1);
+      const pw=Math.max(8,sp*2.1+4.5);puck.vx=dx*pw;puck.vy=dy*pw;puck.cd=.18;self.Sound?.slap?.()}}
   return false}
 
 function frame(add,see,t){
@@ -117,11 +149,15 @@ function frame(add,see,t){
     if(!see(s.x,s.y))continue;
     const sl=world.slope(s.x,s.y,s.a,2);
     add(29,s.x,s.y,0,s.a,s.c,0,0,-sl,0,0)}
-  // Spikersuppa glowing ice rink marker when winter is on
+  // Spikersuppa glowing ice rink, hockey goals & sliding puck when winter is on
   if(world.snow>=.35&&see(RINK.x,RINK.y)){
     for(let i=0;i<16;i++){
-      const a=i/16*Math.PI*2,px=RINK.x+Math.cos(a)*RINK.rx*Math.cos(RINK.a)-Math.sin(a)*RINK.ry*Math.sin(RINK.a),py=RINK.y+Math.cos(a)*RINK.rx*Math.sin(RINK.a)+Math.sin(a)*RINK.ry*Math.cos(RINK.a);
-      add(12,px,py,.12,0,[.62,.86,.99],0,0,0,0,0)}}
+      const a=i/16*Math.PI*2,px=RINK.x+Math.cos(a)*RINK.rx*RCA-Math.sin(a)*RINK.ry*RSA,py=RINK.y+Math.cos(a)*RINK.rx*RSA+Math.sin(a)*RINK.ry*RCA;
+      add(12,px,py,.12,0,[.62,.86,.99],0,0,0,0,0)}
+    for(const g of GOALS)for(const pv of[-3.2,3.2]){
+      const gp=rToW(g.u,pv);add(12,gp.x,gp.y,.35,0,[.96,.22,.18],0,0,0,0,0);add(11,gp.x,gp.y,0,0,[.96,.22,.18],0)}
+    // Hockey puck at current position
+    add(12,puck.x,puck.y,.14,t*3,[.12,.14,.18],0,0,0,0,0);add(11,puck.x,puck.y,0,0,[.25,.85,1],0)}
   // Fjordløp glowing buoy gates
   if(race.on)for(let i=race.i;i<race.gates.length;i++){
     const b=race.gates[i],cur=i===race.i;if(!see(b.x,b.y))continue;
