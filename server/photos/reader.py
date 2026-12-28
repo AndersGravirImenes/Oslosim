@@ -37,13 +37,27 @@ SHAPE=('You see one photo of a building in Oslo. Answer only about the building 
     dict(floors=NUM(1,40),attic=YES,columns=NUM(1,60),whole_front=YES,windows=ONE('single','bands','curtain'),balconies=ONE('none','few','many')))
 COLOURS=('You see one photo of a building in Oslo. Answer only about the building in the middle. Colours as they would look in even daylight.\nmaterial: of the main wall.\nground: does the ground floor have another colour than the wall above? ground_hex: its colour.\ntrim: do the frames, bands or cornices have another colour than the wall? trim_hex: their colour.\nroof: is the roof surface seen? pitched, flat, or not_seen. roof_hex: its colour, or #000000 if it is not seen.',
     dict(material=ONE('render','brick','wood','stone','concrete','glass','metal'),ground=YES,ground_hex=HEX,trim=YES,trim_hex=HEX,roof=ONE('pitched','flat','not_seen'),roof_hex=HEX))
-def read(jpeg,every=False):
-    # {'style','wall'} or {'no': why}. With every, the answers to all the questions as well
+# asked on their own, these two do better than as part of the questions above: on 13 fronts with a shop all are found (8 before), and a timber house is no longer called a shop. render was never answered until it was described
+WALL=('You see one photo of a building in Oslo. Answer only about the main wall of the building in the middle.\nmaterial: wood = boards or panels of timber, also when painted. plaster = a smooth or slightly rough wall in one colour, painted or not, with no joints: the most common wall on old and new apartment houses in Oslo. brick = rows of small bricks are seen. stone = large cut blocks or natural stone with joints between them, never a smooth painted wall. concrete = bare grey concrete or large concrete panels. glass = the wall is mostly glass. metal = sheets of metal.',
+    dict(material=ONE('wood','plaster','brick','stone','concrete','glass','metal')))
+SHOP=('You see one photo of a building in Oslo. Look only at the ground floor of the building in the middle.\nshop: is there a shop, café, restaurant or other business open to the street there, seen by large display windows or a sign? Ordinary house windows, a garage, a porch, a glazed veranda or an entrance door are not a shop. If the ground floor is hidden, answer no.',
+    dict(shop=ONE('yes','no')))
+def ready(jpeg):
+    # the photo as Gemma gets it, its points, and how much lighter it was made
     im=Image.open(io.BytesIO(jpeg));im.load();im=im.convert('RGB');im.thumbnail((960,960));px=list(im.resize((120,120)).tobytes());px=[tuple(px[i:i+3]) for i in range(0,len(px),3)]
     # a dark photo may be a dark house: it is made lighter, and Gemma says if it is night
     mid=sorted(map(sum,px))[len(px)//2];g=1
     if mid<150:g=max(.4,min(1,((mid/765+.02)**.5)/.62));im=im.point([round(255*(i/255)**g) for i in range(256)]*3);px=list(im.resize((120,120)).tobytes());px=[tuple(px[i:i+3]) for i in range(0,len(px),3)]
-    o=io.BytesIO();im.save(o,'JPEG',quality=88);pic=base64.b64encode(o.getvalue()).decode()
+    o=io.BytesIO();im.save(o,'JPEG',quality=88);return base64.b64encode(o.getvalue()).decode(),px,g
+def again(pic,first,material):
+    # the wall and the shop asked on their own, and what they do to the first answer
+    w=ask(WALL[0],pic,WALL[1])['material'];shop=ask(SHOP[0],pic,SHOP[1])['shop']=='yes'
+    style='shops' if shop else 'wood' if w=='wood' and first in('plaster','shops') else 'plaster' if first=='shops' else first
+    # doubt: the first answer and the later ones do not agree, so one more photo of the building is worth it
+    return dict(style=style,material='render' if w=='plaster' else w,shop=shop,doubt=first!=style or (w=='wood')!=(material=='wood') or style=='wood' and w!='wood')
+def read(jpeg,every=False):
+    # {'style','wall'} or {'no': why}. With every, the answers to all the questions as well
+    pic,px,g=ready(jpeg)
     k=ask('What does this photo mainly show? one_building: the front of one building fills a good part of it, seen from the street; its neighbours may be seen beside it. many_buildings: a view over roofs or a street with no main building, or the main building is far away. no_building: something else, such as a person, a vehicle, a sign or a park, or the building is almost hidden behind trees. indoors. night.',pic,dict(kind=dict(type='string',enum=list(KIND))))['kind']
     if KIND.get(k,k):return{'no':KIND.get(k,'This photo could not be used')}
     # the wording is measured on 71 buildings with a known front: 65 right, against 62 for the shorter one before it. Telling Gemma the height and kind from the map did not help
@@ -56,7 +70,8 @@ def read(jpeg,every=False):
     # a painted timber house is often called plaster, but the question about the material tells them apart
     m=ask(COLOURS[0],pic,COLOURS[1]) if every or a['front']=='plaster' else {}
     r={'style':'wood' if a['front']=='plaster' and m['material']=='wood' else a['front'],'wall':'#%02x%02x%02x'%c}
-    return{**r,**ask(SHAPE[0],pic,SHAPE[1]),**m} if every else r
+    if not every:return r
+    return{**r,**ask(SHAPE[0],pic,SHAPE[1]),**m,**again(pic,r['style'],m['material'])}
 
 def free():
     # another job may need the graphics card: a Bonsai model there means hands off
