@@ -6,8 +6,9 @@ let box=null,busy=false;
 const tr=s=>self.OSLO_LANG?.t(s)||s;
 // metres from the line down the middle of the hill
 const far=()=>{const x=pl.x-TOP[0],y=pl.y-TOP[1],s=clamp(x*DIR[0]+y*DIR[1],0,LEN);return Math.hypot(x-DIR[0]*s,y-DIR[1]*s)};
-// not in the apps: they carry only the files of the city
-const here=()=>!box&&!busy&&!self.OSLO_APP&&S.mode==='free'&&st.playing&&!st.hold&&!hooks.flying?.()&&!pl.ride&&!pl.wait&&!pl.swim&&!pl.only&&!pl.down&&!(pl.busy>0)&&far()<NEAR&&Math.hypot(pl.vx,pl.vy)<9;
+// not in the phone apps: they carry only the files of the city. The version inside Claude has them all
+const APP=self.OSLO_APP&&self.OSLO_APP!=='claude';
+const here=()=>!box&&!busy&&!APP&&S.mode==='free'&&st.playing&&!st.hold&&!hooks.flying?.()&&!pl.ride&&!pl.wait&&!pl.swim&&!pl.only&&!pl.down&&!(pl.busy>0)&&far()<NEAR&&Math.hypot(pl.vx,pl.vy)<9;
 async function open(){
   busy=true;const url=self.osloUrl('kollen/index.html');let ok=false;try{ok=(await fetch(url)).ok}catch(e){}busy=false;
   if(!ok){say(tr('The ski jump needs a network'),3200);return}if(!here())return;
