@@ -40,7 +40,9 @@ COLOURS=('You see one photo of a building in Oslo. Answer only about the buildin
 def read(jpeg,every=False):
     # {'style','wall'} or {'no': why}. With every, the answers to all the questions as well
     im=Image.open(io.BytesIO(jpeg));im.load();im=im.convert('RGB');im.thumbnail((960,960));px=list(im.resize((120,120)).tobytes());px=[tuple(px[i:i+3]) for i in range(0,len(px),3)]
-    if sorted(map(sum,px))[len(px)//2]<150:return{'no':KIND['night']}
+    # a dark photo may be a dark house: it is made lighter, and Gemma says if it is night
+    mid=sorted(map(sum,px))[len(px)//2];g=1
+    if mid<150:g=max(.4,min(1,((mid/765+.02)**.5)/.62));im=im.point([round(255*(i/255)**g) for i in range(256)]*3);px=list(im.resize((120,120)).tobytes());px=[tuple(px[i:i+3]) for i in range(0,len(px),3)]
     o=io.BytesIO();im.save(o,'JPEG',quality=88);pic=base64.b64encode(o.getvalue()).decode()
     k=ask('What does this photo mainly show? one_building: the front of one building fills a good part of it, seen from the street; its neighbours may be seen beside it. many_buildings: a view over roofs or a street with no main building, or the main building is far away. no_building: something else, such as a person, a vehicle, a sign or a park, or the building is almost hidden behind trees. indoors. night.',pic,dict(kind=dict(type='string',enum=list(KIND))))['kind']
     if KIND.get(k,k):return{'no':KIND.get(k,'This photo could not be used')}
@@ -50,6 +52,7 @@ def read(jpeg,every=False):
     # Gemma names the colour, the photo says exactly which: the lighter ones of the points that are close to it, near the middle of the photo
     up=sky(px);mid=[q for i,q in enumerate(px) if i not in up and 12<=i%120<108 and 12<=i//120<100];near=sorted((q for q in mid if far(lab(q),L)<18),key=sum)
     if len(near)>len(mid)*.04:near=near[len(near)//3:];c=tuple(sorted(q[i] for q in near)[len(near)//2] for i in range(3))
+    if g<1:c=tuple(round(255*(v/255)**(1/g**.5)) for v in c) # and the colour goes half the way back
     # a painted timber house is often called plaster, but the question about the material tells them apart
     m=ask(COLOURS[0],pic,COLOURS[1]) if every or a['front']=='plaster' else {}
     r={'style':'wood' if a['front']=='plaster' and m['material']=='wood' else a['front'],'wall':'#%02x%02x%02x'%c}
