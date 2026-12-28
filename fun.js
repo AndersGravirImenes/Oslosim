@@ -34,16 +34,19 @@ world.ice=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return u>-
 const inRink=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return(u*u)/(RINK.rx*RINK.rx)+(v*v)/(RINK.ry*RINK.ry)<=1};
 
 let boat=null,sled=null,padT=0,wasIce=false,iceVx=0,iceVy=0;
+const HK={on:false,t:0,goals:0,best:0};try{HK.best=+(localStorage.getItem('oslo-hockey-best')||0)||0}catch(e){}
 const on=()=>!!(boat||sled);
 const nearBoat=(r=9.5)=>BOATS.filter(b=>Math.hypot(b.x-pl.x,b.y-pl.y)<r).sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]||null;
 const nearSled=(r=5.5)=>world.snow<.35?null:SLEDS.filter(s=>Math.hypot(s.x-pl.x,s.y-pl.y)<r).sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]||null;
+const canHockey=()=>!HK.on&&!race.on&&world.snow>=.35&&!pl.car&&!pl.ride&&inRink(pl.x,pl.y);
 
 function word(){
   if(boat)return'Step ashore';
   if(sled)return'Get off sled';
   if(!pl.car&&!pl.ride){
     if(nearBoat())return nearBoat().kind==='kayak'?'Paddle kayak':'Drive boat';
-    if(nearSled())return'Ride sled'}
+    if(nearSled())return'Ride sled';
+    if(canHockey())return'60s hockey'}
   return''}
 
 function hint(){
@@ -51,7 +54,8 @@ function hint(){
   if(sled)return'E  '+tr('Get off sled');
   if(!pl.car&&!pl.ride){
     const b=nearBoat();if(b)return'E  '+tr(b.kind==='kayak'?'Paddle the kayak':'Take the boat');
-    const s=nearSled();if(s)return'E  '+tr('Take the sled')}
+    const s=nearSled();if(s)return'E  '+tr('Take the sled');
+    if(canHockey())return'E  '+tr('Start 60s hockey challenge')}
   return''}
 
 function use(){
@@ -69,6 +73,7 @@ function use(){
   if(b){boat=b;pl.swim=false;pl.vx=pl.vy=0;pl.x=b.x;pl.y=b.y;pl.a=b.a;self.Sound?.paddle?.();say(tr(b.kind==='kayak'?'Kayak ready! W/S paddle, A/D steer, E step ashore':'Boat ready! W/S drive, A/D steer, E step ashore'),3400);return true}
   const s=nearSled();
   if(s){sled=s;pl.vx=pl.vy=0;pl.x=s.x;pl.y=s.y;pl.a=s.a;self.Sound?.whoosh?.();say(tr('Sled ready! Steer downhill with A/D, Space brakes'),3400);return true}
+  if(canHockey()){Object.assign(HK,{on:true,t:60,goals:0});puck.x=RINK.x;puck.y=RINK.y;puck.vx=puck.vy=0;self.Sound?.horn?.();say(tr('60s hockey challenge! Score as many goals as you can'),3200);return true}
   return false}
 
 function step(dt){
@@ -108,6 +113,13 @@ function step(dt){
     return true}
   // Spikersuppa winter ice skating glide & hockey puck mini-game
   if(puck.cd>0)puck.cd-=dt;
+  if(HK.on){
+    if(world.snow<.35){HK.on=false}
+    else if((HK.t-=dt)<=0){
+      HK.on=false;HK.t=0;const rec=HK.goals>HK.best;
+      if(rec){HK.best=HK.goals;try{localStorage.setItem('oslo-hockey-best',String(HK.best))}catch(e){}}
+      self.Sound?.cheer?.();
+      say('🏒 '+tr('Time up!')+' '+HK.goals+' '+(HK.goals===1?tr('goal'):tr('goals'))+(rec&&HK.goals>0?' · '+tr('New personal best!'):' ('+tr('best')+': '+HK.best+')'),4000)}}
   if(world.snow>=.35){
     const ps=Math.hypot(puck.vx,puck.vy);
     if(ps>.05){
@@ -121,8 +133,8 @@ function step(dt){
       // Check goals at either end of the rink
       if(puck.cd<=0)for(const g of GOALS){
         if(Math.abs(loc.u-g.u)<2.1&&Math.abs(loc.v)<3.6){
-          puck.goals++;puck.cd=1.2;puck.x=RINK.x;puck.y=RINK.y;puck.vx=puck.vy=0;
-          self.Sound?.cheer?.();say('🏒 '+tr('GOAL at Spikersuppa!')+' ('+puck.goals+')',3000);break}}}}
+          puck.goals++;if(HK.on)HK.goals++;puck.cd=1.2;puck.x=RINK.x;puck.y=RINK.y;puck.vx=puck.vy=0;
+          self.Sound?.cheer?.();say('🏒 '+tr('GOAL at Spikersuppa!')+' ('+(HK.on?HK.goals:puck.goals)+')',3000);break}}}}
   const ice=!pl.car&&!pl.ride&&!pl.swim&&inRink(pl.x,pl.y);
   if(ice&&!wasIce){iceVx=pl.vx;iceVy=pl.vy;say(tr('Spikersuppa ice rink! Skate and shoot the puck into the goals'),2800)}
   wasIce=ice;
@@ -151,11 +163,13 @@ function frame(add,see,t){
     if(!see(s.x,s.y))continue;
     const sl=world.slope(s.x,s.y,s.a,2);
     add(29,s.x,s.y,0,s.a,s.c,0,0,-sl,0,0)}
-  // Spikersuppa glowing ice rink, hockey goals & sliding puck when winter is on
+  // Spikersuppa festive winter lights, hockey goals & sliding puck
   if(world.snow>=.35&&see(RINK.x,RINK.y)){
-    for(let i=0;i<16;i++){
-      const a=i/16*Math.PI*2,px=RINK.x+Math.cos(a)*RINK.rx*RCA-Math.sin(a)*RINK.ry*RSA,py=RINK.y+Math.cos(a)*RINK.rx*RSA+Math.sin(a)*RINK.ry*RCA;
-      add(12,px,py,.12,0,[.62,.86,.99],0,0,0,0,0)}
+    const cols=[[1,.78,.28],[.62,.88,1],[.98,.32,.25]];
+    for(let i=0;i<20;i++){
+      const a=i/20*Math.PI*2,px=RINK.x+Math.cos(a)*RINK.rx*RCA-Math.sin(a)*RINK.ry*RSA,py=RINK.y+Math.cos(a)*RINK.rx*RSA+Math.sin(a)*RINK.ry*RCA;
+      const z=.14+(i%2?1.25:0)+Math.sin(t*2.6+i)*.08;
+      add(12,px,py,z,0,cols[i%3],0,0,0,0,0)}
     for(const g of GOALS)for(const pv of[-3.2,3.2]){
       const gp=rToW(g.u,pv);add(12,gp.x,gp.y,.35,0,[.96,.22,.18],0,0,0,0,0);add(11,gp.x,gp.y,0,0,[.96,.22,.18],0)}
     // Hockey puck at current position
@@ -247,7 +261,13 @@ function raceTick(dt,S,mem,keep,card,toMenu){
       return}
     self.Sound?.magic?.();say('✓ '+b.n+' · '+tr('Next')+': '+race.gates[race.i].n,2600)}}
 function raceHud(){
-  if(!race.on)return false;const $=i=>document.getElementById(i),b=race.gates[race.i];
+  const $=i=>document.getElementById(i);
+  if(HK.on){
+    $('rh').style.display='';$('rhLeg').textContent='🏒 '+tr('Spikersuppa hockey')+' · '+tr('best')+': '+HK.best;
+    $('rhT').textContent=fmtR(Math.max(0,HK.t));
+    $('rhS').textContent=HK.goals+' '+(HK.goals===1?tr('goal'):tr('goals'));
+    return true}
+  if(!race.on)return false;const b=race.gates[race.i];
   $('rh').style.display='';$('rhLeg').textContent=titleOf()+' · '+(race.i+1)+' / '+race.gates.length;
   $('rhT').textContent=fmtR(race.t);
   $('rhS').textContent=b?tr('Next')+': '+b.n+' · '+Math.round(Math.hypot(b.x-pl.x,b.y-pl.y))+' m':'';
@@ -275,5 +295,5 @@ function raceMap(c,X,Y){
     const w=c.measureText(t).width+16;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+14,y-12,w,24,5);c.fill();
     c.fillStyle='#fff';c.fillText(t,x+22,y+1.5)}}
 
-function stop(){boat=null;sled=null;race.on=false}
-return{BOATS,SLEDS,BUOYS,FJORD_SHORT,FJORD_LONG,SLED_GATES,RINK,inRink,on,word,hint,use,step,frame,stop,race,pickFjordRoute,startRace,startSledRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}
+function stop(){boat=null;sled=null;race.on=false;HK.on=false}
+return{BOATS,SLEDS,BUOYS,FJORD_SHORT,FJORD_LONG,SLED_GATES,RINK,HK,inRink,on,word,hint,use,step,frame,stop,race,pickFjordRoute,startRace,startSledRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}

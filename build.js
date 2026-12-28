@@ -314,7 +314,8 @@ async function findGardenHouse(){
     O.say('Tap any house on the map to build!',2800)}
   catch(e){console.error(e);O.say('Try again in a moment',2600)}finally{busyPick=false}}
 // ---------- garden play: kickable football at goals, slide on playhouse, and a friendly dog/cat following you on the lot
-const balls=new Map(),pets=new Map();let slideCd=0;
+const balls=new Map(),pets=new Map();let slideCd=0,gardenGoals=0,bestGoals=0;
+try{bestGoals=+(localStorage.getItem('oslo-garden-goals')||0)||0}catch(e){}
 function playTick(dt,pl){
   if(on||!pl||pl.car||pl.ride||pl.swim||pl.tun)return;
   if(slideCd>0)slideCd-=dt;
@@ -339,7 +340,9 @@ function playTick(dt,pl){
       // Check if ball crossed into goal mouth
       const ru=(b.u-q.u)*ca+(b.v-q.v)*sa,rv=-(b.u-q.u)*sa+(b.v-q.v)*ca;
       if(b.scored<=0&&b.cd<=0&&Math.abs(ru)<.98&&rv>.85&&rv<1.55){
-        b.scored=2.4;b.cd=2.5;b.vu*=.1;b.vv*=.1;self.Sound?.cheer?.();O.say('GOAL! ⚽',2400)}}
+        b.scored=2.4;b.cd=2.5;b.vu*=.1;b.vv*=.1;gardenGoals++;const rec=gardenGoals>bestGoals;
+        if(rec){bestGoals=gardenGoals;try{localStorage.setItem('oslo-garden-goals',String(bestGoals))}catch(e){}}
+        self.Sound?.cheer?.();O.say('GOAL! ⚽ '+gardenGoals+(rec?' · Ny rekord!':' (best: '+bestGoals+')'),2800)}}
     // Slide down the playhouse slide
     if(onLot&&slideCd<=0)for(const q of h.design.items)if(q.k==='playhouse'){
       const ca=Math.cos(q.a),sa=Math.sin(q.a),ru=(pu-q.u)*ca+(pv-q.v)*sa,rv=-(pu-q.u)*sa+(pv-q.v)*ca;

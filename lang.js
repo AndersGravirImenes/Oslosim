@@ -240,6 +240,16 @@ const D={
   'That photo is gone':'Bildet er borte',
   'GOAL at Spikersuppa!':'MÅL på Spikersuppa!',
   'Spikersuppa ice rink! Skate and shoot the puck into the goals':'Spikersuppa skøytebane! Skøyte og skyt pucken i mål',
+  'Start 60s hockey challenge':'Start 60 sek hockey',
+  '60s hockey challenge! Score as many goals as you can':'60 sek hockey! Scor så mange mål du klarer',
+  'Spikersuppa hockey':'Spikersuppa hockey',
+  'Time up!':'Tiden er ute!',
+  'goal':'mål',
+  'goals':'mål',
+  'best':'rekord',
+  'Easy':'Lett',
+  'Normal':'Normal',
+  'Fast':'Rask',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};

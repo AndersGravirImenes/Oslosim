@@ -13,13 +13,19 @@ const hyp=Math.hypot,dist=(a,b)=>hyp(a.x-b.x,a.y-b.y),addr=p=>p.st+' '+p.nr,any=
 const active=()=>/^(tbrief|tcount|taxi|tdone)$/.test(S.mode),clock=t=>t>0?fmt(t,0)==='–'?'0:00':fmt(t,0):'0:00',kr=n=>Math.round(n)+' kr';
 const tr=s=>self.OSLO_LANG?.t(s)||s;
 
+function snapRoad(p){
+  const n=city?.near?.(p.x,p.y,50,e=>e.k<=6&&!(e.f&68));
+  if(!n)return p;
+  const q=city.lane(n.e,1,n.s,-.6);
+  return q?{x:q.x,y:q.y,n:p.n}:p}
+
 function makeWaiter(){
   const useStand=Math.random()<.55||!D;
   const from=useStand?any(STANDS):any(D);
-  const pFrom=from.st?{x:from.x,y:from.y,n:addr(from)}:{x:from.x,y:from.y,n:from.n};
+  const pFrom=snapRoad(from.st?{x:from.x,y:from.y,n:addr(from)}:{x:from.x,y:from.y,n:from.n});
   let to=D?any(D):any(STANDS);
   for(let i=0;i<25&&D;i++){const c=any(D),d=dist(pFrom,c);if(d>420&&d<2400){to=c;break}}
-  const pTo=to.st?{x:to.x,y:to.y,n:addr(to)}:{x:to.x,y:to.y,n:to.n};
+  const pTo=snapRoad(to.st?{x:to.x,y:to.y,n:addr(to)}:{x:to.x,y:to.y,n:to.n});
   return{id:++seq,from:pFrom,to:pTo,ph:Math.random()*6,est:dist(pFrom,pTo)*1.35}}
 
 function brief(){

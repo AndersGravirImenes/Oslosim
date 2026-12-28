@@ -9,7 +9,8 @@ const toW=(u,v)=>({x:O0.x+u*CA-v*SA,y:O0.y+u*SA+v*CA});
 const HOME=toW(0,0),B1=toW(BASE,0),B2=toW(BASE,BASE),B3=toW(0,BASE);
 const BASES=[B1,B2,B3,HOME],BN=['1. base','2. base','3. base','Home'];
 const FIELD=[toW(16,12),toW(28,28),toW(11,26)],PITCH=toW(8.5,8.5);
-const G={on:false,phase:'pitch',pts:0,runs:0,outs:0,hits:0,bestHit:0,target:0,ball:null,pitchT:0,swingT:0,fielders:[],safeBase:-1,lastMsg:'',cd:0};
+const G={on:false,phase:'pitch',pts:0,runs:0,outs:0,hits:0,bestHit:0,target:0,ball:null,pitchT:0,swingT:0,hrT:0,diff:1,fielders:[],safeBase:-1,lastMsg:'',cd:0};
+const DIFFS=[[0,'Easy',7.6,.85],[1,'Normal',9.2,1],[2,'Fast',11.2,1.22]];
 const active=()=>S.mode==='slaball'||S.mode==='sbbrief'||S.mode==='sbdone';
 const hyp=Math.hypot,dist=(a,b)=>hyp(a.x-b.x,a.y-b.y);
 
@@ -33,6 +34,9 @@ function brief(){
     c.append(el('p','',best?tr('Your best score')+': '+best+' p':tr('Classic Norwegian bat-and-ball game right beside Monolitten!')));
     c.append(el('p','rules',tr('Press Space (or tap Hit!) when the glowing ball reaches home plate. Then sprint around 1st, 2nd, 3rd base and back Home before the fielders catch you!')));
     c.append(el('p','dim',tr('A hit past 40 m is a Home Run. Three outs ends the game.')));
+    const D=el('div','btns');
+    for(const[i,nm]of DIFFS){const b=el('button',G.diff===i?'pri':'sec',tr(nm));b.onclick=()=>{G.diff=i;brief()};D.append(b)}
+    c.append(D);
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start game')));
     go.onclick=start;me.onclick=toMenu;B.append(go,me);c.append(B);
@@ -40,7 +44,7 @@ function brief(){
 
 function start(){
   if(!st.ready)return;
-  card(null);G.on=true;G.pts=0;G.runs=0;G.outs=0;G.hits=0;G.bestHit=0;G.phase='pitch';
+  card(null);G.on=true;G.pts=0;G.runs=0;G.outs=0;G.hits=0;G.bestHit=0;G.hrT=0;G.phase='pitch';
   S.mode='slaball';st.hold=false;placeBatter();resetField();
   self.Sound?.tap?.();say(tr('Get ready! Press Space when the ball arrives'),3200)}
 
@@ -76,7 +80,7 @@ function swing(){
   G.bestHit=Math.max(G.bestHit,estDist);
   self.Sound?.crack?.();
   if(q>.82||estDist>=40){
-    G.pts+=100+estDist;G.runs++;self.Sound?.cheer?.();
+    G.pts+=100+estDist;G.runs++;G.hrT=2.4;self.Sound?.cheer?.();
     say('HOME RUN! '+estDist+' m (+'+(100+estDist)+' p)',3200);
     setTimeout(()=>{if(S.mode==='slaball')nextPitch()},1700);
     G.phase='wait'}
@@ -87,15 +91,15 @@ function swing(){
 
 function tick(dt){
   if(!G.on||S.mode!=='slaball')return;
-  if(G.swingT>0)G.swingT-=dt;
-  const b=G.ball;
+  if(G.swingT>0)G.swingT-=dt;if(G.hrT>0)G.hrT-=dt;
+  const b=G.ball,df=DIFFS[G.diff]||DIFFS[1];
   if(G.phase==='pitch'){
     if(b.state==='wait'){
       G.pitchT-=dt;
       if(G.pitchT<=0){
         const dx=HOME.x-PITCH.x,dy=HOME.y-PITCH.y,l=hyp(dx,dy)||1;
         b.state='toss';b.x=PITCH.x;b.y=PITCH.y;b.z=1.1;
-        b.vx=dx/l*9.2;b.vy=dy/l*9.2;b.vz=.6}}
+        b.vx=dx/l*df[2];b.vy=dy/l*df[2];b.vz=.6}}
     else if(b.state==='toss'){
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.z=Math.max(.3,1.1+Math.sin(Math.min(1,dist(b,PITCH)/dist(HOME,PITCH))*Math.PI)*.7);
       if(dist(b,PITCH)>dist(HOME,PITCH)+5){
@@ -115,17 +119,18 @@ function tick(dt){
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.z=1.2;
       if(dist(b,pl)<1.4){G.outs++;self.Sound?.buzz?.();nextPitch(tr('Tagged out!')+' ('+G.outs+'/3 '+tr('outs')+')');return}
       if(dist(b,BASES[G.target])<1.6&&dist(pl,BASES[G.target])>2.8){G.outs++;self.Sound?.buzz?.();nextPitch(tr('Out at base!')+' ('+G.outs+'/3 '+tr('outs')+')');return}}
-    // Fielders chase ball or throw at runner / target base
+    // Fielders chase ball or throw at runner / target base (scale up slightly with runs & difficulty)
+    const boost=Math.min(1.1,G.runs*.2);
     G.fielders.forEach((f,i)=>{
       const goal=b.state==='held'&&b.holder===i?pl:b;
       const dx=goal.x-f.x,dy=goal.y-f.y,d=hyp(dx,dy)||1;
-      const sp=b.state==='held'&&b.holder===i?4.2:i===0?4.9:4.5;
+      const sp=((b.state==='held'&&b.holder===i?4.2:i===0?4.9:4.5)+boost)*df[3];
       if(d>.4){f.x+=dx/d*sp*dt;f.y+=dy/d*sp*dt;f.a=Math.atan2(dy,dx);f.ph+=sp*dt*3.2}
       if(b.state!=='held'&&b.state!=='throw'&&b.z<2.0&&d<1.4){
         b.state='held';b.holder=i;f.has=true;
         const t=dist(pl,BASES[G.target])<dist(pl,f)?BASES[G.target]:pl;
         const tx=t.x-f.x,ty=t.y-f.y,tl=hyp(tx,ty)||1;
-        b.vx=tx/tl*14.5;b.vy=ty/tl*14.5;b.state='throw';self.Sound?.tap?.()}
+        b.vx=tx/tl*14.5*df[3];b.vy=ty/tl*14.5*df[3];b.state='throw';self.Sound?.tap?.()}
       if(b.state==='held'&&b.holder===i&&dist(f,pl)<1.5){
         G.outs++;self.Sound?.buzz?.();nextPitch(tr('Tagged out!')+' ('+G.outs+'/3 '+tr('outs')+')')}});
     // Check base progress
@@ -151,6 +156,11 @@ function frame({add,who,li,see}){
   for(let i=0;i<4;i++){
     const a=BASES[i],b=BASES[(i+1)%4];
     for(const f of[.33,.67]){const px=a.x+(b.x-a.x)*f,py=a.y+(b.y-a.y)*f;if(see(px,py))add(12,px,py,.04,0,[.92,.94,.96],0,0,0,0,0)}}
+  // Home Run golden celebration burst!
+  if(G.hrT>0&&see(HOME.x,HOME.y)){
+    const p=1-G.hrT/2.4,rad=2+p*14;
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2+S.t*3;add(12,HOME.x+Math.cos(a)*rad,HOME.y+Math.sin(a)*rad,1+Math.sin(p*Math.PI)*4,S.t*4,[1,.84,.18],0,0,0,0,0)}
+    li.push(HOME.x-cam.x,HOME.y-cam.y,24,0,1.6,1.3,.3,0)}
   // Bases
   BASES.forEach((b,i)=>{
     if(!see(b.x,b.y))return;
@@ -166,7 +176,7 @@ function frame({add,who,li,see}){
   // Active ball (custom 3D football mesh 30)
   if(G.ball&&see(G.ball.x,G.ball.y)){
     add(30,G.ball.x,G.ball.y,Math.max(0,G.ball.z-.24),S.t*5,[1,.95,.18],0,0,0,0,0);
-    if(st.L.night>.05)li.push(G.ball.x-cam.x,G.ball.y-cam.y,10,0,1.2*st.L.night,1.1*st.L.night,.2*st.L.night,0)}
+    if(st.L.night>.05||G.hrT>0)li.push(G.ball.x-cam.x,G.ball.y-cam.y,12,0,1.4,1.2,.25,0)}
   // Fielders
   for(const f of G.fielders)if(see(f.x,f.y))who(0,f.x,f.y,0,f.a,f.c,f.ph,f.c,0,0)}
 
