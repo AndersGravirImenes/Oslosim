@@ -686,5 +686,13 @@
 {"name": "Vøyensvingen 1B", "at": [89.8, 2087.2], "style": "office", "wall": "#beaa97", "photo": "Panoramax 44a70899-446d-4d8d-b9b6-60c10ff6980c"},
 {"name": "Waldemar Thranes gate 17B", "at": [-382.4, 1645.3], "style": "plaster", "wall": "#cac1b6", "photo": "Panoramax 402037e6-20e2-44a9-8269-bf0ae39b9909"},
 {"name": "Wedels vei 6", "at": [-3131.2, 119.2], "style": "plaster", "wall": "#d5d6d2", "photo": "Panoramax a30db140-8d5e-4161-a2c8-2997677dfc93"},
-{"name": "Øvre Slottsgate 2C", "at": [-521.7, 112.9], "style": "shops", "wall": "#d5cdc2", "photo": "Panoramax 25c5ef4f-91b1-4daf-9d30-64a33dc84994"}
+{"name": "Øvre Slottsgate 2C", "at": [-521.7, 112.9], "style": "shops", "wall": "#d5cdc2", "photo": "Panoramax 25c5ef4f-91b1-4daf-9d30-64a33dc84994"},
+{"name": "White timber villa, Blindern", "at": [-1033.9, 3425.8], "style": "wood", "wall": "#ecebe7"},
+{"name": "Outbuilding by the white villa, Blindern", "at": [-1019.4, 3419.9], "style": "wood", "wall": "#e8e6e0"},
+{"name": "Cream villa north-east of the white one, Blindern", "at": [-1020.2, 3444.8], "style": "plaster", "wall": "#e6dcc4"},
+{"name": "Yellow block to the north-west, Blindern", "at": [-1081.1, 3480.7], "style": "plaster", "wall": "#c8ab6a"},
+{"name": "Yellow block to the north, Blindern", "at": [-1035.6, 3501.1], "style": "plaster", "wall": "#d4b983"},
+{"name": "White villa with a tower, St. Hanshaugen", "at": [-480.9, 1974.1], "style": "plaster", "wall": "#e6e6e3"},
+{"name": "Corner block with shops, Grünerløkka", "at": [597.0, 1931.0], "style": "shops", "wall": "#dccfb8"},
+{"name": "Modern timber house, Nordberg", "at": [-1900.1, 4927.3], "style": "wood", "wall": "#c2ab8a"}
 ]
