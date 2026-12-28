@@ -70,7 +70,9 @@ export function okPay(v, log) {
   return sum === v;
 }
 // Ambulance shifts are kept as number 25, without a route. Points come in steps of five
-export const AM = 25, FI = 26, TX = 27, BTS = 28, BTL = 29, SL = 30;
+export const AM = 25, FI = 26, TX = 27, BTS = 28, BTL = 29, SL = 30, SB = 31;
 export const okShift = v => Number.isInteger(v) && v > 0 && v <= 6000 && v % 5 === 0;
 export const okTaxi = v => Number.isInteger(v) && v > 0 && v <= 15000;
+// slåball goes on until three outs, so the ceiling is only what the game itself will show (list in race.js)
+export const okBall = v => Number.isInteger(v) && v > 0 && v < 20000;
 export const okRaceT = v => num(v) && v > 10 && v < 3600;

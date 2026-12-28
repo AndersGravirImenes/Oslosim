@@ -1,7 +1,7 @@
 // Slåball i Frognerparken: classic Norwegian bat-and-ball game on the open lawn east of Monolitten.
 // Hit the tossed ball with Space (or tap Slå!), then sprint around bases 1 → 2 → 3 → Home before the fielders tag you out.
 function Slaball(X){
-const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say}=O,$=i=>document.getElementById(i);
+const{O,S,el,card,Net,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say}=O,$=i=>document.getElementById(i);
 const tr=s=>self.OSLO_LANG?.t(s)||s;
 // Open lawn in Frognerparken just south-east of Monolitten ([-2858, 1970])
 const O0={x:-2755,y:1890},ANG=.35,CA=Math.cos(ANG),SA=Math.sin(ANG),BASE=15;
@@ -47,7 +47,7 @@ function start(){
 function end(){
   S.mode='sbdone';G.on=false;st.hold=true;
   const old=mem.slaball?.best||0,best=G.pts>old,t0=performance.now();
-  if(best){mem.slaball={best:G.pts,runs:G.runs,hit:Math.round(G.bestHit)};keep()}
+  if(best){mem.slaball={best:G.pts,runs:G.runs,hit:Math.round(G.bestHit)};keep();Net.save()}
   self.Sound?.cheer?.();
   card(c=>{
     c.append(el('p','over',tr('Game over')),el('h2','',G.pts+' p'));

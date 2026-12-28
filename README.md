@@ -30,7 +30,7 @@ Players type a name to begin. Each name's best results are saved in the player's
 - `online.js` holds the server's address. Without contact the game works as usual and sends the results later.
 - There is no login. Each browser makes a random key, and others only see a hash of it.
 - Every leg time is sent with the route that was travelled, and the server refuses times that do not fit (`server/src/check.js`).
-- Flights are checked the same way, except landing points and ambulance points, which only have a ceiling. Courier shifts come with a timestamped pickup and delivery log.
+- Flights are checked the same way, except landing points, which only have a ceiling. So do the points and times from the ambulance, fire service, taxi, fjord race, sled race and slåball, which come without a route. Courier shifts come with a timestamped pickup and delivery log.
 - To hide a name from the lists, add it to `server/src/hidden-names.json`.
 - Tests: in `server/`, run `npm install`, then `npm run dev -- --var "PAGES:http://localhost:8126"`, and `npm test` in another terminal.
 

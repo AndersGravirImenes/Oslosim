@@ -52,6 +52,12 @@ test('ambulance shifts', async () => {
   assert.deepEqual(await put(300), []); assert.deepEqual(await put(935), []); for (const bad of [-5, 0, 6005, 642, 'x', NaN]) await put(bad);
   assert.deepEqual(await put(9999), ['ambulance shift']); const c = await join(); assert.equal(c.first[a.id][0].am, 935); for (const w of [a, b, c]) w.close();
 });
+test('fire, taxi, fjord, sled and slåball', async () => {
+  const a = await join(), b = await join(), put = s => save(a, { n: 'Allsidig', ...s }), one = { fi: 300, tx: 1234, bts: 61.2, btl: 150.4, sl: 32.1, sb: 437 };
+  assert.deepEqual(await put(one), []); const m = await b.wait(m => m.board?.[a.id]); for (const k in one) assert.equal(m.board[a.id][0][k], one[k], k); assert.deepEqual(m.board[a.id][0].fl, Array(5).fill(0));
+  assert.deepEqual(await put({ sb: 200 }), []); assert.deepEqual(await put({ sb: 902 }), []); // lower: kept as it was
+  for (const bad of [0, -5, 12.5, 20000]) assert.deepEqual(await put({ sb: bad }), ['slåball']); const c = await join(); assert.equal(c.first[a.id][0].sb, 902); for (const w of [a, b, c]) w.close();
+});
 test('all ten and the total', async () => {
   const a = await join(), L = LEGS.map((_, i) => route(i)), s = L.reduce((x, g) => x + g.t, 0); for (const g of L) assert.deepEqual(await save(a, { n: 'Ola', legs: [g] }), []);
   assert.deepEqual(await save(a, { n: 'Ola', tot: s - 30 }), ['total']); assert.deepEqual(await save(a, { n: 'Ola', tot: s + 20 }), []); a.close();
