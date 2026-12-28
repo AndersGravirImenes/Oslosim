@@ -6,6 +6,8 @@ import base64,json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];DATA=ROOT/'data';LIST=Path(__file__).with_name('fronts.json')
 STYLE={'plain':0,'wood':1,'plaster':2,'office':3,'hall':4,'church':5,'shops':6} # the numbers in gfx.js
+DECOR={None:0,'none':1,'simple':2,'rich':3} # how much there is of mouldings, in the upper half of the same byte. Only for plaster and shops; without it the front looks as it always has
+code=lambda f:STYLE[f['style']]|DECOR[f.get('decor')]*(f['style'] in('plaster','shops'))<<4
 
 class Reader: # the same as in common.js
     def __init__(s,b):s.b=b;s.i=s.x=s.y=0
@@ -47,7 +49,7 @@ def buildings(b,ox,oy):
             for _ in range(sum(map(len,R))):
                 for _ in range(r.u()>>1):r.u()
         elif roof==2:r.c()
-        L.append(dict(at=at,style=st,roof=roof,wall=wall,rc=rc,h=e+rh,low=m,r=R[0]))
+        L.append(dict(at=at,style=st&15,decor=st>>4,roof=roof,wall=wall,rc=rc,h=e+rh,low=m,r=R[0]))
     return L
 
 def inside(r,x,y):
@@ -89,7 +91,7 @@ def main():
             t=dict(json.loads(files[F]))[f'{i}_{j}'];d=bytearray(base64.b64decode(t));tiles[i,j]=(d,buildings(d,X+i*TS,Y+j*TS),t,F)
         return tiles[i,j]
     for f in FL:
-        i,j=int((f['at'][0]-X)//TS),int((f['at'][1]-Y)//TS);k=min(range(len(pal)),key=lambda k:far(pal[k],f['wall']));worst=max(worst,far(pal[k],f['wall']));s=STYLE[f['style']];hit=0
+        i,j=int((f['at'][0]-X)//TS),int((f['at'][1]-Y)//TS);k=min(range(len(pal)),key=lambda k:far(pal[k],f['wall']));worst=max(worst,far(pal[k],f['wall']));s=code(f);hit=0
         # a building that reaches over an edge is kept in one tile only, so the ones around are searched too. Parts high above the street are left alone
         for a in range(max(0,i-1),min(NX,i+2)):
             for b in range(max(0,j-1),min(NY,j+2)):

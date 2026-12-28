@@ -170,7 +170,7 @@ const gone=(o,ox,oy)=>{let x=0,y=0;const n=o.length/2;for(let i=0;i<n;i++){x+=o[
 // a measured building that keeps its roof: new colours, and the walls along the lines in `cut` make way for a front made from photos
 function adapt(B,K,h,n0,k0,ox,oy){const u=B.u,f=B.f,hx=c=>{const v=parseInt(c.slice(1),16);return(v>>16|(v>>8&255)<<8|(v&255)<<16)>>>0},w=hx(h.keep[0]),r=hx(h.keep[1]);
   const near=i=>h.cut.some(([a,b,c,d])=>{const x=f[i*9]+ox-a,y=f[i*9+1]+oy-b,X=c-a,Y=d-b,l=Math.hypot(X,Y),t=(x*X+y*Y)/l;return t>-.4&&t<l+.4&&Math.abs(x*Y-y*X)/l<.4});
-  let n=k0;for(let i=k0;i<K.length;i+=3){const a=K[i],b=K[i+1],c=K[i+2];const m=u[a*9+8]>>>24;if((m<9||m===23||m===31)&&near(a)&&near(b)&&near(c))continue;K[n++]=a;K[n++]=b;K[n++]=c}K.length=n;
+  let n=k0;for(let i=k0;i<K.length;i+=3){const a=K[i],b=K[i+1],c=K[i+2];const m=u[a*9+8]>>>24&63;if((m<9||m===23||m===31)&&near(a)&&near(b)&&near(c))continue;K[n++]=a;K[n++]=b;K[n++]=c}K.length=n;
   for(let i=n0;i<B.n;i++){const k=i*9+8,m=u[k]>>>24;if(m<9)u[k]=(m<<24|w)>>>0;else if(m>=20&&m<=22||m===30)u[k]=(m<<24|r)>>>0}}
 function custom(M,I,h,ox,oy,G){
   let a=h.a*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x0=h.o[0]-ox,y0=h.o[1]-oy;const X=(u,v)=>x0+u*c-v*s,Y=(u,v)=>y0+u*s+v*c,col=h.pal.map(p=>[1,3,5].map(i=>parseInt(p.slice(i,i+2),16)));
@@ -244,15 +244,15 @@ function build(ti,tj,text){
   r.reset();
   const trees=[],lamps=[],cars=[];
   // a building whose roof was measured from the air: exact planes, steps, dormers and towers
-  function measured(st,wi,ri,mh,rings){
-    const dir=r.c()/250*Math.PI/2,lat=r.c(),o=rings[0],seed=rand(),wc=pal(wi,st),lx=Math.cos(dir),ly=Math.sin(dir),c=PAL[ri],warm=c[0]>c[2]*1.35,light=c[0]>225,Z=()=>r.u()/20-30;
+  function measured(st,wi,ri,mh,rings,deco){
+    const dir=r.c()/250*Math.PI/2,lat=r.c(),o=rings[0],seed=rand(),wc=pal(wi,st|deco<<6),lx=Math.cos(dir),ly=Math.sin(dir),c=PAL[ri],warm=c[0]>c[2]*1.35,light=c[0]>225,Z=()=>r.u()/20-30;
     let g=0,lo=1e9;for(let i=0;i<o.length;i+=2){const h=HG(o[i],o[i+1]);g+=h/(o.length/2);lo=Math.min(lo,h)}const base=mh>.3?g+mh:lo-.6;
     fill(rf,rings,1);if(mh<3)fill(ras,rings,200);if(mh<2.5)for(const q of rings)for(let i=0,k=q.length;i<k;i+=2)seg.push(q[i],q[i+1],q[(i+2)%k],q[(i+3)%k]);
     // a building partly on a bridge has walls to run into only where it stands on the ground
     if(mh>=2.5)for(const q of rings)for(let i=0,k=q.length;i<k;i+=2){const ax=q[i],ay=q[i+1],dx=q[(i+2)%k]-ax,dy=q[(i+3)%k]-ay,n=Math.ceil(Math.hypot(dx,dy)/3);for(let j=0;j<n;j++)if(Math.abs(HG(ax+dx*(j+.5)/n,ay+dy*(j+.5)/n)-base)<1.2)seg.push(ax+dx*j/n,ay+dy*j/n,ax+dx*(j+1)/n,ay+dy*(j+1)/n)}
     const tile=pal(ri,warm?20:seed<.35?20:21),flat=pal(ri,light?30:22),plain=pal(wi,23);let run=0;
     // whole facade lines, so that window bays are spaced evenly between two corners
-    const bw=st===1?2.4:st===4?4.2:st===5?4.6:2.05+.75*(seed*13%1),classic=st===1||st===2||st===4||st===5||st===6,EG=[];
+    const bw=st===1?2.4:st===4?4.2:st===5?4.6:2.05+.75*(seed*13%1),classic=deco!==1&&(st===1||st===2||st===4||st===5||st===6),big=deco===3?1.4:1,EG=[];
     for(const q of rings){const k=q.length/2,L=[];for(let i=0;i<k;i++){const j=(i+1)%k,dx=q[j*2]-q[i*2],dy=q[j*2+1]-q[i*2+1],l=Math.hypot(dx,dy)||1e-6;L.push({x:q[i*2],y:q[i*2+1],dx:dx/l,dy:dy/l,l,n:0,r:0})}
       const o=[];for(const e of L){const p=o[o.length-1];if(p&&p.dx*e.dx+p.dy*e.dy>.9995){p.l+=e.l}else o.push(e)}let r0=0;o.forEach((e,i)=>{e.r=r0;r0+=e.l;const a=o[(i+o.length-1)%o.length].l,b=o[(i+1)%o.length].l;e.n=e.l<2.4&&(a<6||b<6)?-1:Math.max(0,Math.floor((e.l-.3)/bw));EG.push(e)})}
     const wall=(ax,ay,bx,by,z0a,z0b,za,zb,col,out)=>{const l=Math.hypot(bx-ax,by-ay);if(l<.03)return;const dx=(bx-ax)/l,dy=(by-ay)/l,N=nrm(dy,-dx,0);let E=null,bd=.7;
@@ -260,11 +260,11 @@ function build(ti,tj,text){
       let u0,sd;if(E){const f=E.dx*dx+E.dy*dy>0,t=(ax-E.x)*dx+(ay-E.y)*dy;const s=f?t:t+E.l;if(E.n<0){u0=(f?E.r:-E.r-E.l)+s;sd=-1-seed}else{u0=(E.n*bw-E.l)/2+s;sd=E.n+seed}}else{const n=Math.max(0,Math.floor((l-.3)/bw));u0=(n*bw-l)/2;sd=n+seed}
       quad(K,B.v(ax,ay,z0a,u0,z0a-g,sd,za-g,N,col),B.v(bx,by,z0b,u0+l,z0b-g,sd,zb-g,N,col),B.v(bx,by,zb,u0+l,zb-g,sd,zb-g,N,col),B.v(ax,ay,za,u0,za-g,sd,za-g,N,col));
       if(out&&l>.12&&Math.max(za,zb)-base>2.6){ // cornice or parapet trim
-        const cl=classic&&Math.min(za,zb)-g>5.5,o=cl?.34:.05,i=cl?.22:.38,h=cl?.42:.22,x0=ax-dx*(cl?.3:.0),y0=ay-dy*(cl?.3:0),x1=bx+dx*(cl?.3:0),y1=by+dy*(cl?.3:0),zA=za+.07,zB=zb+.07,ex=dy,ey=-dx,c=cl?trim:cap;
+        const cl=classic&&Math.min(za,zb)-g>5.5,o=cl?.34*big:.05,i=cl?.22:.38,h=cl?.42*big:.22,x0=ax-dx*(cl?.3:.0),y0=ay-dy*(cl?.3:0),x1=bx+dx*(cl?.3:0),y1=by+dy*(cl?.3:0),zA=za+.07,zB=zb+.07,ex=dy,ey=-dx,c=cl?trim:cap;
         quad(K,B.v(x0+ex*o,y0+ey*o,zA,0,0,0,0,UP,cap),B.v(x1+ex*o,y1+ey*o,zB,l,0,0,0,UP,cap),B.v(x1-ex*i,y1-ey*i,zB,l,1,0,0,UP,cap),B.v(x0-ex*i,y0-ey*i,zA,0,1,0,0,UP,cap));
         quad(K,B.v(x0+ex*o,y0+ey*o,zA-h,0,9,0,0,N,c),B.v(x1+ex*o,y1+ey*o,zB-h,l,9,0,0,N,c),B.v(x1+ex*o,y1+ey*o,zB,l,9,0,0,N,c),B.v(x0+ex*o,y0+ey*o,zA,0,9,0,0,N,c));
         if(!cl){const M=nrm(-dy,dx,0);quad(K,B.v(x1-ex*i,y1-ey*i,zB-.4,0,9,0,0,M,c),B.v(x0-ex*i,y0-ey*i,zA-.4,l,9,0,0,M,c),B.v(x0-ex*i,y0-ey*i,zA,l,9,0,0,M,c),B.v(x1-ex*i,y1-ey*i,zB,0,9,0,0,M,c))}}};
-    const wq=PAL[wi],mxc=(a,b,t)=>a+(b-a)*t|0,trim=rgbm(mxc(wq[0],214,.45),mxc(wq[1],206,.45),mxc(wq[2],192,.45),31),cap=warm&&seed<.5?rgbm(96,72,62,31):light?rgbm(214,214,208,31):seed<.6?rgbm(118,120,120,31):rgbm(150,150,146,31);let steep=0,allA=0;
+    const wq=PAL[wi],mxc=(a,b,t)=>a+(b-a)*t|0,tk=deco===3?.75:.45,trim=rgbm(mxc(wq[0],214,tk),mxc(wq[1],206,tk),mxc(wq[2],192,tk),31),cap=warm&&seed<.5?rgbm(96,72,62,31):light?rgbm(214,214,208,31):seed<.6?rgbm(118,120,120,31):rgbm(150,150,146,31);let steep=0,allA=0;
     if(lat){const pf=[];for(let i=0;i<6;i++)pf.push(Z());let cx=0,cy=0;const k=o.length/2;for(let i=0;i<k;i++){cx+=o[i*2]/k;cy+=o[i*2+1]/k}
       const F=[1,.9,.7,.5,.3,0],sl=Math.abs(pf[0]-pf[5])>.6,rm=sl?tile:flat;
       for(let i=0;i<k;i++){const ax=o[i*2],ay=o[i*2+1],bx=o[(i*2+2)%(k*2)],by=o[(i*2+3)%(k*2)],l=Math.hypot(bx-ax,by-ay)||.01,ux=(by-ay)/l,uy=-(bx-ax)/l,d=Math.abs((cx-ax)*ux+(cy-ay)*uy)||1;wall(ax,ay,bx,by,base,base,pf[0],pf[0],wc,1);
@@ -290,12 +290,13 @@ function build(ti,tj,text){
     takeBack();let st=r.c();const roof=r.c();let wi=r.c();const ri=r.c(),e=r.u()/10,mh=r.u()/10,rh=r.u()/10,rings=[];
     for(let q=r.u();q--;)rings.push(ring());
     if(FT.length&&mh<2.5){const f=FT.find(f=>inRing(rings[0],f[0]-ox,f[1]-oy));if(f){st=f[2];wi=PAL.push(f[3])-1}}
+    const deco=st>>4;st&=15; // how much there is of mouldings: 0 not known, 1 none, 2 bands and a cornice, 3 a lot
     if(EXTRA.length&&replaced(rings[0],ox,oy,mh)||gone(rings[0],ox,oy))undo={b:B.n,k:K.length,s:seg.length,ras:ras.slice(),rf:rf.slice()};
     let sk=[],faces=[],dir=255;
-    if(roof===5){const h=home(rings[0],ti,tj,ox,oy),n0=B.n,k0=K.length;measured(st,wi,ri,mh,rings);if(h){if(h.keep)adapt(B,K,h,n0,k0,ox,oy);else{B.n=n0;K.length=k0}if(h.parts)custom(B,K,h,ox,oy,{M,I,seg})}continue}
+    if(roof===5){const h=home(rings[0],ti,tj,ox,oy),n0=B.n,k0=K.length;measured(st,wi,ri,mh,rings,deco);if(h){if(h.keep)adapt(B,K,h,n0,k0,ox,oy);else{B.n=n0;K.length=k0}if(h.parts)custom(B,K,h,ox,oy,{M,I,seg})}continue}
     if(roof===1){for(let q=r.u();q--;){r.p();sk.push([r.x/10,r.y/10,r.u()/10])}let tot=0;for(const q of rings)tot+=q.length/2;for(let i=0;i<tot;i++){const c=r.u(),f=[];for(let q=c>>1;q--;)f.push(r.u());faces.push([f,c&1])}}
     else if(roof===2)dir=r.c();
-    const o=rings[0],ar=Math.abs(area(o)),seed=rand(),wc=pal(wi,st===7?0:st),canopy=st===7;
+    const o=rings[0],ar=Math.abs(area(o)),seed=rand(),wc=pal(wi,st===7?0:st|deco<<6),canopy=st===7;
     fill(rf,rings,1);if(mh<3){fill(ras,rings,canopy?202:200)}
     let zt=()=>e,sx=0,sy=0,s0=0,s1=1,sNorm=UP;
     let lx=1,ly=0,lb=0;for(let i=0,k=o.length,j=k-2;i<k;j=i,i+=2){const dx=o[i]-o[j],dy=o[i+1]-o[j+1],l=dx*dx+dy*dy;if(l>lb){lb=l;const q=Math.sqrt(l);lx=dx/q;ly=dy/q}}
