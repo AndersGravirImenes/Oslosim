@@ -290,7 +290,7 @@ function build(ti,tj,text){
     takeBack();let st=r.c();const roof=r.c();let wi=r.c();const ri=r.c(),e=r.u()/10,mh=r.u()/10,rh=r.u()/10,rings=[];
     for(let q=r.u();q--;)rings.push(ring());
     if(FT.length&&mh<2.5){const f=FT.find(f=>inRing(rings[0],f[0]-ox,f[1]-oy));if(f){st=f[2];wi=PAL.push(f[3])-1}}
-    if(EXTRA.length&&replaced(rings[0],ox,oy)||gone(rings[0],ox,oy))undo={b:B.n,k:K.length,s:seg.length,ras:ras.slice(),rf:rf.slice()};
+    if(EXTRA.length&&replaced(rings[0],ox,oy,mh)||gone(rings[0],ox,oy))undo={b:B.n,k:K.length,s:seg.length,ras:ras.slice(),rf:rf.slice()};
     let sk=[],faces=[],dir=255;
     if(roof===5){const h=home(rings[0],ti,tj,ox,oy),n0=B.n,k0=K.length;measured(st,wi,ri,mh,rings);if(h){if(h.keep)adapt(B,K,h,n0,k0,ox,oy);else{B.n=n0;K.length=k0}if(h.parts)custom(B,K,h,ox,oy,{M,I,seg})}continue}
     if(roof===1){for(let q=r.u();q--;){r.p();sk.push([r.x/10,r.y/10,r.u()/10])}let tot=0;for(const q of rings)tot+=q.length/2;for(let i=0;i<tot;i++){const c=r.u(),f=[];for(let q=c>>1;q--;)f.push(r.u());faces.push([f,c&1])}}

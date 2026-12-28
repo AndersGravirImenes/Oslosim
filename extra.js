@@ -3,10 +3,12 @@
 let EXTRA=[];
 const extraAxes=h=>{const l=Math.hypot(h.u[0],h.u[1]),a=h.u[0]/l,b=h.u[1]/l,s=h.flip?-1:1;return{a,b,s,at:(u,v)=>[h.origin[0]+a*u-b*s*v,h.origin[1]+b*u+a*s*v]}};
 // is this ordinary building replaced by one of ours? Coordinates inside the tile
-const replaced=(ring,ox,oy)=>EXTRA.some(h=>(h.hide||[]).some(([x,y])=>inRing(ring,x-ox,y-oy))||h.name&&covers(h,ring,ox,oy));
+const replaced=(ring,ox,oy,low=0)=>EXTRA.some(h=>(h.hide||[]).some(([x,y])=>inRing(ring,x-ox,y-oy))||h.name&&(low>=2&&onLot(h,ring,ox,oy)||covers(h,ring,ox,oy)));
 // A landmark takes the place of every old building it covers most of, also the pieces nobody has put a point in with `hide`,
 // and every small piece it cuts into, such as an old tower or an annex (SMALL is in square metres).
 // Only walls that begin near the ground count, so a bridge, a roof or a stand high up hides nothing. The houses of players have no name, and hide only the one they stand for
+// What begins above the ground on the plot, such as the top of an old tower, would hang in the air when the rest is gone
+const onLot=(h,ring,ox,oy)=>{let x=0,y=0;const n=ring.length/2;for(let i=0;i<n;i++){x+=ring[i*2]/n;y+=ring[i*2+1]/n}return inRing(lotOf(h,ox,oy),x,y)};
 const COVER=.5,SMALL=400,SHAPE=new Map();
 function shapeOf(h){let q=SHAPE.get(h);if(q)return q;q=[];let R=0;const add=(d,r)=>{q.push(d);R=Math.max(R,r)};
   for(const p of h.parts||[]){const z=Array.isArray(p.z)?p.z:p.t==='roof'&&p.wall?[p.z,p.z+p.h]:null;
