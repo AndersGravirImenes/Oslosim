@@ -29,6 +29,7 @@ const RCA=Math.cos(RINK.a),RSA=Math.sin(RINK.a);
 const rToW=(u,v)=>({x:RINK.x+u*RCA-v*RSA,y:RINK.y+u*RSA+v*RCA});
 const rToL=(x,y)=>{const dx=x-RINK.x,dy=y-RINK.y;return{u:dx*RCA+dy*RSA,v:-dx*RSA+dy*RCA}};
 const GOALS=[{u:-21,...rToW(-21,0)},{u:21,...rToW(21,0)}];
+const goalies=[{u:-18.5,v:0,dir:1},{u:18.5,v:0,dir:-1}];
 const puck={x:RINK.x,y:RINK.y,vx:0,vy:0,goals:0,cd:0};
 world.ice=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return u>-36&&u<50&&Math.abs(v)<13};
 const inRink=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return(u*u)/(RINK.rx*RINK.rx)+(v*v)/(RINK.ry*RINK.ry)<=1};
@@ -111,16 +112,20 @@ function step(dt){
     else{sled.vx*=-.25;sled.vy*=-.25}
     pl.x=sled.x;pl.y=sled.y;pl.a=sled.a;pl.vx=sled.vx;pl.vy=sled.vy;pl.z=.15;
     return true}
-  // Spikersuppa winter ice skating glide & hockey puck mini-game
+  // Spikersuppa winter ice skating glide, AI goalies & hockey puck mini-game
   if(puck.cd>0)puck.cd-=dt;
   if(HK.on){
     if(world.snow<.35){HK.on=false}
     else if((HK.t-=dt)<=0){
       HK.on=false;HK.t=0;const rec=HK.goals>HK.best;
-      if(rec){HK.best=HK.goals;try{localStorage.setItem('oslo-hockey-best',String(HK.best))}catch(e){}}
+      if(rec){HK.best=HK.goals;try{localStorage.setItem('oslo-hockey-best',String(HK.best))}catch(e){}
+        const R=self.OSLO_RACE;if(R?.mem&&HK.goals>(R.mem.hockey?.best||0)){R.mem.hockey={best:HK.goals};R.keep?.();R.Net?.save?.()}}
       self.Sound?.cheer?.();
       say('🏒 '+tr('Time up!')+' '+HK.goals+' '+(HK.goals===1?tr('goal'):tr('goals'))+(rec&&HK.goals>0?' · '+tr('New personal best!'):' ('+tr('best')+': '+HK.best+')'),4000)}}
   if(world.snow>=.35){
+    // Patrol AI goalies across both goal mouths
+    const gSp=HK.on?2.9:2.1;
+    for(const gl of goalies){gl.v+=gl.dir*gSp*dt;if(Math.abs(gl.v)>3.0){gl.v=Math.sign(gl.v)*3.0;gl.dir*=-1}}
     const ps=Math.hypot(puck.vx,puck.vy);
     if(ps>.05){
       puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;const k=Math.exp(-.85*dt);puck.vx*=k;puck.vy*=k;
@@ -130,6 +135,12 @@ function step(dt){
         const nx=loc.u/(RINK.rx*RINK.rx),ny=loc.v/(RINK.ry*RINK.ry),nl=Math.hypot(nx,ny)||1;
         const wnx=nx/nl*RCA-ny/nl*RSA,wny=nx/nl*RSA+ny/nl*RCA,dot=puck.vx*wnx+puck.vy*wny;
         if(dot>0){puck.vx-=1.75*dot*wnx;puck.vy-=1.75*dot*wny;self.Sound?.tap?.()}}
+      // Goalie save deflection!
+      if(puck.cd<=0)for(const gl of goalies){
+        if(Math.abs(loc.u-gl.u)<1.25&&Math.abs(loc.v-gl.v)<1.25){
+          const du=Math.sign(loc.u-gl.u)||-Math.sign(gl.u),sp=Math.max(7,ps*.8);
+          puck.vx=du*sp*RCA;puck.vy=du*sp*RSA+(Math.random()-.5)*4;puck.cd=.28;
+          self.Sound?.tap?.();say('🧤 '+tr('Saved by goalie!'),1000);break}}
       // Check goals at either end of the rink
       if(puck.cd<=0)for(const g of GOALS){
         if(Math.abs(loc.u-g.u)<2.1&&Math.abs(loc.v)<3.6){
@@ -152,7 +163,7 @@ function step(dt){
       const pw=Math.max(8,sp*2.1+4.5);puck.vx=dx*pw;puck.vy=dy*pw;puck.cd=.18;self.Sound?.slap?.()}}
   return false}
 
-function frame(add,see,t){
+function frame(add,see,t,who){
   // Moored & moving boats/kayaks using custom 3D meshes (27 small boat, 28 kayak)
   for(const b of BOATS){
     if(!see(b.x,b.y))continue;
@@ -163,7 +174,7 @@ function frame(add,see,t){
     if(!see(s.x,s.y))continue;
     const sl=world.slope(s.x,s.y,s.a,2);
     add(29,s.x,s.y,0,s.a,s.c,0,0,-sl,0,0)}
-  // Spikersuppa festive winter lights, hockey goals & sliding puck
+  // Spikersuppa festive winter lights, hockey goals, AI goalies & sliding puck
   if(world.snow>=.35&&see(RINK.x,RINK.y)){
     const cols=[[1,.78,.28],[.62,.88,1],[.98,.32,.25]];
     for(let i=0;i<20;i++){
@@ -172,6 +183,10 @@ function frame(add,see,t){
       add(12,px,py,z,0,cols[i%3],0,0,0,0,0)}
     for(const g of GOALS)for(const pv of[-3.2,3.2]){
       const gp=rToW(g.u,pv);add(12,gp.x,gp.y,.35,0,[.96,.22,.18],0,0,0,0,0);add(11,gp.x,gp.y,0,0,[.96,.22,.18],0)}
+    for(const gl of goalies){
+      const gp=rToW(gl.u,gl.v),ga=RINK.a+(gl.u<0?0:Math.PI);
+      if(who)who(0,gp.x,gp.y,0,ga,[.95,.42,.12],t*3,[.15,.2,.28],0,0);
+      else add(12,gp.x,gp.y,.85,ga,[.95,.42,.12],0,0,0,0,0)}
     // Hockey puck at current position
     add(12,puck.x,puck.y,.14,t*3,[.12,.14,.18],0,0,0,0,0);add(11,puck.x,puck.y,0,0,[.25,.85,1],0)}
   // Fjordløp glowing buoy gates
