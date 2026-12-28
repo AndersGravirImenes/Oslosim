@@ -54,6 +54,14 @@ const MODES={
       {id:'x20',n:'Type 78 Express',from:2020,cost:490000,cap:380,spd:3.4,upkeep:15000,elec:true}]}
 };
 const MODE_KEYS=Object.keys(MODES);
+const MILESTONES=[
+  {year:1998,id:'fly98',icon:'🚄',title:'Gardermoen & Flytoget (1998)',body:'Gardermoen Airport opens! High-speed Flytoget trains are now ready.'},
+  {year:2006,id:'ring06',icon:'🚇',title:'T-bane Ring Line (2006)',body:'Ring line boosts Oslo metro demand (+12% rail capacity).'},
+  {year:2015,id:'toll15',icon:'🚗',title:'Oslo Toll Ring Expansion (2015)',body:'Higher car tolls push commuters onto Ruter transit (+6% share).'},
+  {year:2020,id:'emis20',icon:'⚡',title:'Oslo Zero-Emission Cap (2020)',body:'Diesel buses & ferries now incur kr 2 500/mo emission surcharge!'},
+  {year:2029,id:'fornebu29',icon:'🚇',title:'Fornebubanen Opens (2029)',body:'New T-bane tunnel reaches Fornebu / Lysaker! Metro mode unlocked at Fornebu.'},
+  {year:2033,id:'tunnel33',icon:'🚇',title:'New City Centre Tunnel (2033)',body:'Twin metro tunnel adds +35% central hub capacity & eases bottlenecks!'}
+];
 
 const SCENARIOS=[
   {id:'ruter1995',icon:'🚇',title:'Ruter Network Launch (1995)',startYear:1995,endYear:2005,cash:450000,
@@ -116,13 +124,15 @@ const scenarioById=id=>SCENARIOS.find(s=>s.id===id)||null;
 const vehDef=(mode,vid)=>MODES[mode]?.vehs.find(v=>v.id===vid)||MODES[mode]?.vehs[0];
 
 const G={
-  year:1995,month:0,dayT:0,speed:1,prevSpeed:1,
+  year:1995,month:0,hour:8,dayT:0,speed:1,prevSpeed:1,
   cash:450000,loan:0,fare:38,
   revMonth:0,expMonth:0,lastRev:0,lastExp:0,
-  rating:540,transitShare:18,cargoTons:0,
+  rating:540,transitShare:18,carShare:82,evCarPct:2,cargoTons:0,
+  tollLevel:1,parking:'Open',
+  milestones:[],hubQueue:{},bottlenecks:0,
   scenario:null,scenDone:null,ended:false,
   stations:{}, // hubId -> [mode,...]
-  lines:[], // {id, mode, a, b, dist, cost}
+  lines:[], // {id, mode, a, b, dist, cost, freq, service}
   vehicles:[], // {id, mode, vid, lineId, t, dir, earned}
   popups:[],
   tool:'inspect', // 'inspect' | 'station_<mode>' | 'line_<mode>'
@@ -139,6 +149,27 @@ const flying=()=>active();
 const store=()=>{if(!mem.transport)mem.transport={best:0,share:0,cargo:0,scenarios:{}};if(!mem.transport.scenarios)mem.transport.scenarios={};return mem.transport};
 const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'kr',el):el('button','sec',tr('Share'));
+
+const rushMult=()=>{const h=Math.floor(G.hour)%24;return((h>=7&&h<=9)||(h>=15&&h<=17))?1.75:(h>=23||h<=5)?0.35:1.0};
+const freqMult=f=>f==='High'?1.25:f==='Low'?0.78:1.0;
+const freqUpkeep=f=>f==='High'?1.22:f==='Low'?0.8:1.0;
+
+function syncDynamicHubs(){
+  const fn=hubById('fornebu');
+  if(!fn)return;
+  fn.modes=['bus','flytog'];
+  if(G.year>=2029||G.milestones.includes('fornebu29'))fn.modes.push('tbane')}
+
+function setLineConfig(lineId,freq,service){
+  const ln=G.lines.find(l=>l.id===lineId);if(!ln)return false;
+  if(freq==='Low'||freq==='Normal'||freq==='High')ln.freq=freq;
+  if(service==='Standard'||service==='Express'||service==='Night')ln.service=service;
+  recalcNetwork();renderHud();return true}
+
+function setPolicy(tollLevel,parking){
+  if(typeof tollLevel==='number')G.tollLevel=clamp(Math.round(tollLevel),0,2);
+  if(parking==='Open'||parking==='Restricted'||parking==='CarFree')G.parking=parking;
+  recalcNetwork();renderHud();return true}
 
 function popup(wx,wy,text,col='#ffd23c'){
   if(G.popups.length>20)G.popups.shift();
@@ -161,11 +192,41 @@ function netWorth(){
 function recalcNetwork(){
   const hubs=connectedHubCount();
   let knut=0;for(const h of HUBS)if(isKnutepunkt(h.id))knut++;
-  const capSum=G.vehicles.reduce((a,v)=>a+(vehDef(v.mode,v.vid)?.cap||50),0);
+  const ringMult=G.milestones.includes('ring06')?1.12:1.0;
+  const tunnelMult=G.milestones.includes('tunnel33')?1.35:1.0;
+  const capSum=G.vehicles.reduce((a,v)=>{
+    const base=vehDef(v.mode,v.vid)?.cap||50;
+    const ln=G.lines.find(l=>l.id===v.lineId);
+    const fm=freqMult(ln?.freq||'Normal');
+    return a+base*fm*(v.mode==='tbane'?ringMult:1)},0);
   const elecSum=G.vehicles.filter(v=>vehDef(v.mode,v.vid)?.elec).length;
   const farePen=Math.max(0,(G.fare-42)*0.7);
-  G.transitShare=clamp(Math.round(hubs*5.5+knut*6+Math.min(28,capSum/55)-farePen),5,96);
-  G.rating=clamp(Math.round(360+G.transitShare*5.4+knut*32+elecSum*12-Math.max(0,G.fare-48)*4),100,1000);
+  const tollBonus=G.tollLevel*4;
+  const parkBonus=G.parking==='CarFree'?9:G.parking==='Restricted'?4:0;
+  const milBonus=G.milestones.includes('toll15')?6:0;
+  G.transitShare=clamp(Math.round(hubs*5.5+knut*6+Math.min(28,capSum/55)+tollBonus+parkBonus+milBonus-farePen),5,96);
+  G.carShare=clamp(100-G.transitShare,4,95);
+  G.evCarPct=clamp(Math.round((G.year-2010)*5.5),2,88);
+  // Hub queue loads & rush-hour bottlenecks
+  const rm=rushMult();
+  G.hubQueue={};G.bottlenecks=0;
+  for(const h of HUBS){
+    const myLines=G.lines.filter(l=>l.a===h.id||l.b===h.id);
+    if(!myLines.length)continue;
+    let supply=0;
+    for(const l of myLines){
+      const fm=freqMult(l.freq||'Normal');
+      for(const v of G.vehicles){
+        if(v.lineId!==l.id)continue;
+        supply+=(vehDef(v.mode,v.vid)?.cap||50)*fm*(v.mode==='tbane'?ringMult:1)}}
+    const central=(h.id==='jbt'||h.id==='maj')?tunnelMult:1.0;
+    const kpBonus=isKnutepunkt(h.id)?1.25:1.0;
+    const demand=h.pop*rm;
+    const load=clamp(Math.round(demand/Math.max(18,supply*central*kpBonus)*100),0,200);
+    G.hubQueue[h.id]=load;
+    if(load>100)G.bottlenecks++}
+  const policyPen=((G.tollLevel===2?10:0)+(G.parking==='CarFree'?18:0))*(G.transitShare<40?1:0);
+  G.rating=clamp(Math.round(360+G.transitShare*5.4+knut*32+elecSum*12-G.bottlenecks*15-policyPen-Math.max(0,G.fare-48)*4),100,1000);
   const rec=store(),nw=netWorth();
   if(nw>rec.best)rec.best=nw;
   if(G.transitShare>rec.share)rec.share=G.transitShare;
@@ -196,7 +257,7 @@ function buildLineRaw(mode,aId,bId){
   if(!a.modes.includes(mode)||!b.modes.includes(mode))return null;
   buildStationRaw(aId,mode);buildStationRaw(bId,mode);
   const d=lineDist(a,b),cost=Math.round(d*M.lineRate/1000)*1000;
-  const ln={id:uid('ln'),mode,a:aId,b:bId,dist:d,cost};
+  const ln={id:uid('ln'),mode,a:aId,b:bId,dist:d,cost,freq:'Normal',service:'Standard'};
   G.lines.push(ln);return ln}
 function buildLine(mode,aId,bId){
   const M=MODES[mode],a=hubById(aId),b=hubById(bId);
@@ -230,9 +291,13 @@ function sellVehicle(id){
   recalcNetwork();renderHud();return true}
 
 function initGame(startYear,cash,scenId){
-  G.year=startYear;G.month=0;G.dayT=0;G.speed=1;G.prevSpeed=1;
+  G.year=startYear;G.month=0;G.hour=8;G.dayT=0;G.speed=1;G.prevSpeed=1;
   G.cash=cash;G.loan=0;G.fare=38;G.revMonth=0;G.expMonth=0;G.lastRev=0;G.lastExp=0;
-  G.rating=540;G.transitShare=18;G.cargoTons=0;
+  G.rating=540;G.transitShare=18;G.carShare=82;G.evCarPct=2;G.cargoTons=0;
+  G.tollLevel=1;G.parking='Open';
+  G.milestones=MILESTONES.filter(m=>m.year<=startYear).map(m=>m.id);
+  G.hubQueue={};G.bottlenecks=0;
+  syncDynamicHubs();
   G.scenario=scenId;G.scenDone=null;G.ended=false;
   G.stations={};G.lines=[];G.vehicles=[];G.popups=[];
   G.tool='inspect';G.lineStart=null;G.modal=null;G.alert=null;
@@ -240,18 +305,21 @@ function initGame(startYear,cash,scenId){
   recalcNetwork()}
 
 function stepVehicles(dt){
+  const h=Math.floor(G.hour)%24,isNight=h>=23||h<=5;
   for(const v of G.vehicles){
     const ln=G.lines.find(l=>l.id===v.lineId);if(!ln)continue;
     const vd=vehDef(v.mode,v.vid),a=hubById(ln.a),b=hubById(ln.b);
-    const rate=(vd.spd*2400)/Math.max(1200,ln.dist);
+    const fm=freqMult(ln.freq||'Normal'),sm=ln.service==='Express'?1.3:1.0;
+    const rate=(vd.spd*2400*fm*sm)/Math.max(1200,ln.dist);
     v.t+=dt*rate*v.dir;
     if(v.t>=1||v.t<=0){
       v.t=clamp(v.t,0,1);v.dir*=-1;
       const arr=v.dir===-1?b:a;
-      // Fare + multimodal Knutepunkt bonus + cargo haul bonus
+      // Fare + multimodal Knutepunkt bonus + Express/Night service + cargo haul bonus
       const knut=isKnutepunkt(a.id)||isKnutepunkt(b.id)?1.25:1.0;
       const fareMult=clamp(1.25-(G.fare-38)*0.015,0.5,1.4);
-      let pay=Math.round((vd.cap*0.65)*G.fare*0.42*knut*fareMult+(ln.dist/1000)*1600);
+      const svcMult=ln.service==='Express'?1.15:ln.service==='Night'?(isNight?1.15:0.85):(isNight?0.45:1.0);
+      let pay=Math.round((vd.cap*0.65)*G.fare*0.42*knut*fareMult*svcMult+(ln.dist/1000)*1600);
       if(a.ind||b.ind){
         const tons=Math.round(vd.cap*0.28);G.cargoTons+=tons;pay+=tons*185}
       G.cash+=pay;G.revMonth+=pay;v.earned+=pay;
@@ -259,10 +327,20 @@ function stepVehicles(dt){
 
 function stepMonth(){
   G.month++;if(G.month>=12){G.month=0;G.year++}
+  // Check historical Oslo milestones
+  for(const m of MILESTONES){
+    if(m.year<=G.year&&!G.milestones.includes(m.id)){
+      G.milestones.push(m.id);
+      syncDynamicHubs();
+      pushAlert(m.title,m.body,m.id==='emis20'?'warn':'info')}}
+  const emisOn=G.milestones.includes('emis20');
   let exp=Math.round(G.loan*0.007);
-  for(const v of G.vehicles)exp+=vehDef(v.mode,v.vid)?.upkeep||3000;
-  // Municipal green transit subsidy!
-  const subsidy=Math.round(G.transitShare*420);
+  for(const v of G.vehicles){
+    const vd=vehDef(v.mode,v.vid),ln=G.lines.find(l=>l.id===v.lineId);
+    exp+=Math.round((vd?.upkeep||3000)*freqUpkeep(ln?.freq||'Normal'));
+    if(emisOn&&!vd?.elec)exp+=2500}
+  // Municipal green transit subsidy + toll ring revenue!
+  const subsidy=Math.round(G.transitShare*420)+(G.tollLevel>0?G.tollLevel*14000:0);
   G.cash+=subsidy-exp;G.revMonth+=subsidy;G.expMonth+=exp;
   G.lastRev=G.revMonth;G.lastExp=G.expMonth;G.revMonth=0;G.expMonth=0;
   recalcNetwork();
@@ -279,25 +357,32 @@ function stepMonth(){
 function saveGame(quiet=false){
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify({
-      v:1,year:G.year,month:G.month,cash:Math.round(G.cash),loan:Math.round(G.loan),
-      fare:G.fare,cargoTons:G.cargoTons,scenario:G.scenario,scenDone:G.scenDone,
-      stations:G.stations,lines:G.lines,vehicles:G.vehicles.map(v=>({...v})),
+      v:2,year:G.year,month:G.month,hour:G.hour,cash:Math.round(G.cash),loan:Math.round(G.loan),
+      fare:G.fare,cargoTons:G.cargoTons,tollLevel:G.tollLevel,parking:G.parking,
+      milestones:G.milestones,scenario:G.scenario,scenDone:G.scenDone,
+      stations:G.stations,lines:G.lines.map(l=>({...l,freq:l.freq||'Normal',service:l.service||'Standard'})),
+      vehicles:G.vehicles.map(v=>({...v})),
       panX:Math.round(G.panX),panY:Math.round(G.panY),zoom:G.zoom
     }));
     recalcNetwork();keep();
     if(!quiet){say(tr('Network saved!'),1400);self.Sound?.safe?.()}
   }catch(e){if(!quiet)say(tr('Could not save locally'),1800)}}
 function readSaveMeta(){
-  try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return s&&s.v===1&&s.lines?{year:s.year,lines:s.lines.length,cash:s.cash||0}:null}catch(e){return null}}
+  try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return s&&(s.v===1||s.v===2)&&s.lines?{year:s.year,lines:s.lines.length,cash:s.cash||0}:null}catch(e){return null}}
 const hasSave=()=>!!readSaveMeta();
 function loadGame(){
   try{
-    const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!sv||sv.v!==1||!sv.lines)return false;
-    G.year=sv.year||1995;G.month=sv.month||0;G.cash=sv.cash??450000;G.loan=sv.loan||0;
+    const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!sv||(sv.v!==1&&sv.v!==2)||!sv.lines)return false;
+    G.year=sv.year||1995;G.month=sv.month||0;G.hour=sv.hour??8;G.cash=sv.cash??450000;G.loan=sv.loan||0;
     G.fare=sv.fare??38;G.cargoTons=sv.cargoTons||0;
+    G.tollLevel=sv.tollLevel??1;G.parking=sv.parking||'Open';
+    G.milestones=Array.isArray(sv.milestones)?sv.milestones:MILESTONES.filter(m=>m.year<=G.year).map(m=>m.id);
+    syncDynamicHubs();
     G.scenario=sv.scenario&&scenarioById(sv.scenario)?sv.scenario:null;
     G.scenDone=sv.scenDone==='won'||sv.scenDone==='lost'?sv.scenDone:null;G.ended=false;
-    G.stations=sv.stations||{};G.lines=sv.lines||[];G.vehicles=sv.vehicles||[];
+    G.stations=sv.stations||{};
+    G.lines=(sv.lines||[]).map(l=>({...l,freq:l.freq||'Normal',service:l.service||'Standard'}));
+    G.vehicles=sv.vehicles||[];
     G.panX=sv.panX??0;G.panY=sv.panY??500;G.zoom=clamp(sv.zoom||0.082,0.035,0.32);
     G.tool='inspect';G.lineStart=null;G.modal=null;G.alert=null;G.speed=1;
     recalcNetwork();return true;
@@ -339,11 +424,31 @@ function drawMap(){
     const[sx,sy]=w2s(a.x+(b.x-a.x)*v.t,a.y+(b.y-a.y)*v.t);
     ctx.fillStyle=M.col;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.arc(sx,sy,5.5,0,7);ctx.fill();ctx.stroke()}
-  // Hubs
+  // Competing private car traffic along Ring 1 & E18 (EVs vs ICE cars)
+  const carN=Math.max(2,Math.round(G.carShare/8));
+  const corrs=[[[-2200,900],[2600,300]],[[-4500,-1400],[500,-300]]];
+  for(let ci=0;ci<corrs.length;ci++){
+    const[[ax,ay],[bx,by]]=corrs[ci];
+    const[sx0,sy0]=w2s(ax,ay),[sx1,sy1]=w2s(bx,by);
+    ctx.strokeStyle='rgba(148,163,184,.28)';ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.moveTo(sx0,sy0);ctx.lineTo(sx1,sy1);ctx.stroke();
+    for(let i=0;i<carN;i++){
+      const dir=i%2===0?1:-1,raw=(G.animT*(0.08+0.02*(i%3))+i/carN)%1;
+      const t=dir===1?raw:1-raw;
+      const[cx,cy]=w2s(ax+(bx-ax)*t,ay+(by-ay)*t);
+      const isEv=((i*37+ci*13)%100)<G.evCarPct;
+      ctx.fillStyle=isEv?'#38bdf8':'#f59e0b';
+      ctx.beginPath();ctx.arc(cx,cy+(dir*2.5),2.6,0,7);ctx.fill()}}
+  // Hubs & bottleneck warnings
   for(const h of HUBS){
     const[sx,sy]=w2s(h.x,h.y);
     const sts=G.stations[h.id]||[],kp=sts.length>=2,sel=G.lineStart===h.id;
-    ctx.fillStyle=sel?'#ffd23c':kp?'#37d67a':h.ind?'#f59e0b':sts.length?'#fff':'#334155';
+    const qLoad=G.hubQueue[h.id]||0;
+    if(qLoad>100){
+      const pulse=11+Math.sin(G.animT*6)*4;
+      ctx.strokeStyle='rgba(239,68,68,.88)';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(sx,sy,pulse,0,7);ctx.stroke()}
+    ctx.fillStyle=sel?'#ffd23c':qLoad>100?'#ef4444':kp?'#37d67a':h.ind?'#f59e0b':sts.length?'#fff':'#334155';
     ctx.strokeStyle=sel?'#c8102e':'#0f172a';ctx.lineWidth=sel?3:2;
     ctx.beginPath();ctx.arc(sx,sy,kp?9:7,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(15,23,42,.84)';
@@ -351,7 +456,7 @@ function drawMap(){
     ctx.font=`700 ${W<520?9.5:11}px Overpass,sans-serif`;ctx.textAlign='center';
     const lw=ctx.measureText(lbl).width+8;
     ctx.fillRect(sx-lw/2,sy+10,lw,15);
-    ctx.fillStyle=kp?'#86efac':'#fff';ctx.fillText(lbl,sx,sy+21)}
+    ctx.fillStyle=qLoad>100?'#fca5a5':kp?'#86efac':'#fff';ctx.fillText(lbl,sx,sy+21)}
   // Popups
   ctx.font='800 12px Overpass,sans-serif';ctx.textAlign='center';
   for(const pp of G.popups){
@@ -424,6 +529,7 @@ function ensureUI(){
     mkB('rtMFleet','🚊 '+tr('Fleet & Lines'),()=>{G.modal='rt';G.modalTab='fleet';renderModal()},'#38bdf8'),
     mkB('rtMFin','💰 '+tr('Finance'),()=>{G.modal='rt';G.modalTab='finance';renderModal()},'#37d67a'),
     mkB('rtMHubs','📍 '+tr('Hubs'),()=>{G.modal='rt';G.modalTab='hubs';renderModal()},'#f59e0b'),
+    mkB('rtMPolicy','🏛 '+tr('Policy'),()=>{G.modal='rt';G.modalTab='policy';renderModal()},'#a78bfa'),
     mkB('rtMDone',tr('Summary'),()=>finishGame(false),'#cbd5e1')
   );
   wrap.append(top,scenBar,mid,bot);document.body.append(wrap);
@@ -476,11 +582,16 @@ function renderAlert(){
 function renderHud(){
   const hud=$('rtStats');if(!hud)return;hud.textContent='';
   const chip=(l,v,c)=>{const s=el('span','');s.style.whiteSpace='nowrap';s.innerHTML=`<small style="opacity:.75">${l}</small> <b style="color:${c||'#ffd23c'}">${v}</b>`;hud.append(s)};
+  const hh=String(Math.floor(G.hour)%24).padStart(2,'0'),rm=rushMult();
+  const ckCol=rm>1?'#f87171':rm<0.5?'#94a3b8':'#e2e8f0';
+  const ckTag=rm>1?' '+tr('RUSH'):rm<0.5?' '+tr('NIGHT'):'';
   chip('',`${tr(MONTHS[G.month])} ${G.year}`,'#fff');
+  chip('⏰',`${hh}:00${ckTag}`,ckCol);
   chip(tr('Cash'),fmtKr(G.cash),G.cash>=0?'#37d67a':'#f87171');
   chip(tr('Share'),G.transitShare+'%','#38bdf8');
   chip(tr('Rating'),G.rating,'#86efac');
   chip(tr('Cargo'),G.cargoTons+'t','#fbbf24');
+  if(G.bottlenecks>0)chip('⚠',G.bottlenecks,'#ef4444');
   for(const b of document.querySelectorAll('#rtSpd button')){const on=+b.dataset.spd===G.speed;b.style.background=on?'#ffd23c':'';b.style.color=on?'#0f172a':''}
   const insp=$('rtTInspect');if(insp){insp.style.background=G.tool==='inspect'?'#ffd23c':'';insp.style.color=G.tool==='inspect'?'#0f172a':''}
   for(const mk of MODE_KEYS){const b=$('rtLine_'+mk);if(b){const on=G.tool==='line_'+mk;b.style.background=on?MODES[mk].col:'';b.style.color=on?'#fff':''}}
@@ -495,17 +606,25 @@ function renderModal(){
   const hdr=el('div','');hdr.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e60000;padding-bottom:6px;margin-bottom:8px';
   hdr.append(el('h3','',tr('Ruter Operations')),btn('✕',closeModal));m.append(hdr);
   const tabs=el('div','');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px';
-  for(const[k,l]of[['fleet',tr('Fleet & Lines')],['finance',tr('Finance')],['hubs',tr('Hubs')]])tabs.append(btn(l,()=>{G.modalTab=k;renderModal()},G.modalTab===k));
+  for(const[k,l]of[['fleet',tr('Fleet & Lines')],['finance',tr('Finance')],['hubs',tr('Hubs')],['policy',tr('Policy & Timeline')]])tabs.append(btn(l,()=>{G.modalTab=k;renderModal()},G.modalTab===k));
   m.append(tabs);
   if(G.modalTab==='fleet'){
     if(!G.lines.length){m.append(el('p','',tr('Click a mode button and click two Oslo hubs to build a line.')));return}
     for(const l of G.lines){
       const M=MODES[l.mode],cnt=G.vehicles.filter(v=>v.lineId===l.id).length;
       const latest=M.vehs.filter(v=>v.from<=G.year).pop()||M.vehs[0];
-      const row=el('div','');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.12);font-size:12px';
-      row.innerHTML=`<div><b>${M.icon} ${hubById(l.a).n.split(' / ')[0]} ↔ ${hubById(l.b).n.split(' / ')[0]}</b><br><small>${tr(M.n)} · ${cnt} veh. · ${tr(latest.n)} (${fmtKr(latest.cost)})</small></div>`;
-      row.append(btn('+ '+tr('Buy'),()=>{buyVehicle(l.mode,latest.id,l.id);renderModal()},true));
-      m.append(row)}}
+      const row=el('div','');row.style.cssText='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.12);font-size:12px';
+      const info=el('div','');info.style.cssText='flex:1 1 200px';
+      info.innerHTML=`<b>${M.icon} ${hubById(l.a).n.split(' / ')[0]} ↔ ${hubById(l.b).n.split(' / ')[0]}</b><br><small>${tr(M.n)} · ${cnt} veh. · ${tr(latest.n)} (${fmtKr(latest.cost)})</small>`;
+      const ctrls=el('div','');ctrls.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:center';
+      const fSel=el('select','');fSel.style.cssText='font-size:11px;padding:2px';
+      for(const f of['Low','Normal','High']){const o=el('option','',tr(f));o.value=f;if((l.freq||'Normal')===f)o.selected=true;fSel.append(o)}
+      fSel.onchange=()=>setLineConfig(l.id,fSel.value,l.service||'Standard');
+      const sSel=el('select','');sSel.style.cssText='font-size:11px;padding:2px';
+      for(const sv of['Standard','Express','Night']){const o=el('option','',tr(sv));o.value=sv;if((l.service||'Standard')===sv)o.selected=true;sSel.append(o)}
+      sSel.onchange=()=>setLineConfig(l.id,l.freq||'Normal',sSel.value);
+      ctrls.append(fSel,sSel,btn('+ '+tr('Buy'),()=>{buyVehicle(l.mode,latest.id,l.id);renderModal()},true));
+      row.append(info,ctrls);m.append(row)}}
   else if(G.modalTab==='finance'){
     m.insertAdjacentHTML('beforeend',`<div style="font-size:12.5px;margin-bottom:8px"><b>${tr('Cash')}:</b> ${fmtKr(G.cash)} · <b>${tr('Loan')}:</b> ${fmtKr(G.loan)} / kr 1 500 000<br><b>${tr('Net worth')}:</b> ${fmtKr(netWorth())} · <b>${tr('Last month')}:</b> +${fmtKr(G.lastRev)} / −${fmtKr(G.lastExp)}</div>`);
     const fr=el('div','');fr.style.cssText='display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px';
@@ -516,11 +635,31 @@ function renderModal(){
     lr.append(btn(tr('Borrow')+' +150k',()=>{if(G.loan<1500000){G.loan+=150000;G.cash+=150000;renderModal();renderHud()}},true),
       btn(tr('Repay')+' −150k',()=>{if(G.loan>=150000&&G.cash>=150000){G.loan-=150000;G.cash-=150000;renderModal();renderHud()}}));
     m.append(lr)}
+  else if(G.modalTab==='policy'){
+    const bar=el('div','');bar.style.cssText='margin-bottom:10px;font-size:12px';
+    bar.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>🚌 <b>${tr('Transit Share')}: ${G.transitShare}%</b></span><span>🚗 <b>${tr('Car Share')}: ${G.carShare}%</b> (${G.evCarPct}% EV)</span></div><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;border:1px solid #334155"><div style="width:${G.transitShare}%;background:#0ea5e9"></div><div style="width:${G.carShare}%;background:#f59e0b"></div></div>`;
+    m.append(bar);
+    const trRow=el('div','');trRow.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px;font-size:12px';
+    trRow.append(el('b','',tr('Toll Ring')+':'));
+    for(const[lvl,lbl]of[[0,tr('Low')],[1,tr('Standard')],[2,tr('High')]])trRow.append(btn(lbl,()=>{setPolicy(lvl,G.parking);renderModal()},G.tollLevel===lvl));
+    m.append(trRow);
+    const pkRow=el('div','');pkRow.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:10px;font-size:12px';
+    pkRow.append(el('b','',tr('Parking')+':'));
+    for(const[pk,lbl]of[['Open',tr('Open')],['Restricted',tr('Restricted')],['CarFree',tr('Car-Free')]])pkRow.append(btn(lbl,()=>{setPolicy(G.tollLevel,pk);renderModal()},G.parking===pk));
+    m.append(pkRow);
+    const h=el('h4','',tr('Oslo Timeline'));h.style.cssText='margin:6px 0 4px;font-size:12.5px';m.append(h);
+    for(const ml of MILESTONES){
+      const on=G.milestones.includes(ml.id)||ml.year<=G.year;
+      const r=el('div','');r.style.cssText=`display:flex;justify-content:space-between;gap:6px;padding:4px 6px;margin-bottom:3px;border-radius:4px;font-size:11.5px;background:${on?'rgba(16,185,129,.14)':'rgba(15,23,42,.06)'}`;
+      r.innerHTML=`<span>${on?'✅':'⏳'} ${ml.icon} <b>${tr(ml.title)}</b><br><small style="opacity:.8">${tr(ml.body)}</small></span><b style="white-space:nowrap">${ml.year}</b>`;
+      m.append(r)}}
   else{
     for(const h of HUBS){
       const sts=(G.stations[h.id]||[]).map(m=>MODES[m].icon).join(' ')||'—';
+      const q=G.hubQueue[h.id];
+      const qStr=q!==undefined?` · <small style="color:${q>100?'#dc2626':'#475569'}">${q}%</small>`:'';
       const r=el('div','');r.style.cssText='display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.1);font-size:12px';
-      r.append(el('span','',`${isKnutepunkt(h.id)?'⭐ ':''}${h.n}`),el('b','',sts));
+      r.innerHTML=`<span>${isKnutepunkt(h.id)?'⭐ ':''}${h.n}${qStr}</span><b>${sts}</b>`;
       m.append(r)}}}
 
 function finishScenario(won){
@@ -594,6 +733,7 @@ function tick(dt){
   if(G.alertT>0&&(G.alertT-=dt)<=0){G.alert=null;renderAlert()}
   if(G.speed>0&&!G.modal){
     const sDt=Math.min(0.15,dt)*G.speed;
+    G.hour=(G.hour+sDt*0.85)%24;
     G.dayT+=sDt;while(G.dayT>=4.5){G.dayT-=4.5;stepMonth()}
     stepVehicles(sDt)}
   if((G.hudT-=dt)<=0){G.hudT=0.35;renderHud()}
@@ -620,4 +760,4 @@ const key=k=>{
   return false};
 
 if($('bRuter'))$('bRuter').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,HUBS,MODES,SCENARIOS,active,flying,menu,start:startScenario,startScenario,openHash,buildStation,buildLine,buyVehicle,sellVehicle,stepMonth,stepVehicles,netWorth,recalcNetwork,saveGame,loadGame,hasSave,air:()=>null,tick,frame,hud:()=>S.mode==='rtplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#e60000';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.alert=null}}}
+return{G,ENTRY,HUBS,MODES,SCENARIOS,MILESTONES,active,flying,menu,start:startScenario,startScenario,openHash,buildStation,buildLine,buyVehicle,sellVehicle,setLineConfig,setPolicy,stepMonth,stepVehicles,netWorth,recalcNetwork,saveGame,loadGame,hasSave,air:()=>null,tick,frame,hud:()=>S.mode==='rtplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#e60000';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.alert=null}}}

@@ -21,9 +21,23 @@ const PORTS=[
   {id:'gothenburg',n:'Gothenburg',nx:0.68,ny:0.44,fjord:false},
   {id:'copenhagen',n:'Copenhagen',nx:0.78,ny:0.64,fjord:false},
   {id:'hamburg',n:'Hamburg',nx:0.54,ny:0.86,fjord:false},
+  {id:'kiel',n:'Kiel',nx:0.62,ny:0.82,fjord:false},
   {id:'rotterdam',n:'Rotterdam',nx:0.26,ny:0.84,fjord:false}
 ];
 const portById=id=>PORTS.find(p=>p.id===id)||PORTS[0];
+const MANUAL_PORTS=['oslo','bergen','gothenburg','kiel','rotterdam'];
+const HARBOR_MAPS={
+  oslo:{id:'oslo',title:'FILIPSTAD / AKER BRYGGE',start:{x:115,y:295,ang:-0.28},berth:{x:595,y:135,w:92,h:44,ang:0},currX:0,currY:0,
+    obstacles:[{x:0,y:0,w:760,h:92,col:'#64748b',lbl:'FILIPSTAD / AKER BRYGGE'},{x:660,y:224,w:100,h:196,col:'#3f6212',lbl:'AKERSHUS'}]},
+  bergen:{id:'bergen',title:'BERGEN / BRYGGEN',start:{x:120,y:280,ang:-0.1},berth:{x:560,y:125,w:92,h:44,ang:0},currX:0.18,currY:0.1,
+    obstacles:[{x:0,y:0,w:760,h:84,col:'#92400e',lbl:'BRYGGEN'},{x:280,y:255,w:150,h:65,col:'#365314',lbl:'NORDNES'}]},
+  gothenburg:{id:'gothenburg',title:'GOTHENBURG PORT',start:{x:100,y:290,ang:-0.15},berth:{x:610,y:140,w:92,h:44,ang:0},currX:0.22,currY:-0.08,
+    obstacles:[{x:0,y:0,w:760,h:88,col:'#475569',lbl:'GÖTEBORG'},{x:210,y:260,w:24,h:160,col:'#64748b',lbl:''},{x:430,y:88,w:24,h:120,col:'#64748b',lbl:''}]},
+  kiel:{id:'kiel',title:'KIEL CANAL LOCKS',start:{x:105,y:215,ang:0},berth:{x:630,y:210,w:92,h:46,ang:0},currX:0.12,currY:0,
+    obstacles:[{x:0,y:0,w:760,h:118,col:'#475569',lbl:'KIEL NORTH WALL'},{x:0,y:300,w:760,h:120,col:'#475569',lbl:'KIEL SOUTH WALL'},{x:320,y:118,w:26,h:48,col:'#b45309',lbl:''},{x:320,y:254,w:26,h:48,col:'#b45309',lbl:''}]},
+  rotterdam:{id:'rotterdam',title:'ROTTERDAM EUROPORT',start:{x:100,y:310,ang:-0.3},berth:{x:585,y:135,w:96,h:44,ang:0},currX:0.32,currY:0.14,
+    obstacles:[{x:0,y:0,w:760,h:90,col:'#334155',lbl:'EUROPORT TERMINAL'},{x:290,y:220,w:170,h:42,col:'#475569',lbl:'BREAKWATER'}]}
+};
 
 const SHIPS={
   nesodd:{id:'nesodd',n:'M/F Nesoddbåten',cost:180000,cap:45,speed:26,fuelCap:120,burn:1.6,upkeep:4000,col:'#e2e8f0',trim:'#c8102e',desc:'Agile Oslofjord commuter & parcel ferry'},
@@ -32,6 +46,11 @@ const SHIPS={
   container:{id:'container',n:'M/S Bjørvika',cost:1150000,cap:520,speed:24,fuelCap:540,burn:4.8,upkeep:20000,col:'#0284c7',trim:'#ffd23c',desc:'Modern North Sea container vessel'},
   colorline:{id:'colorline',n:'M/S Kiel Fantasy',cost:1850000,cap:750,speed:28,fuelCap:720,burn:6.2,upkeep:32000,col:'#1d4ed8',trim:'#f8fafc',desc:'Iconic Oslo–Kiel cruise & cargo ferry'},
   cruise:{id:'cruise',n:'M/S Oslo Fjord',cost:2900000,cap:1100,speed:30,fuelCap:900,burn:7.5,upkeep:46000,col:'#f8fafc',trim:'#ffd23c',desc:'Flagship luxury liner & charter vessel'}
+};
+const SHIP_UPGRADES={
+  icebow:{id:'icebow',n:'Icebreaker Bow',cost:140000,icon:'🧊',desc:'−75% ice damage & full winter speed'},
+  hybrid:{id:'hybrid',n:'Hybrid-Electric Drive',cost:180000,icon:'⚡',desc:'−40% fuel burn & −20% upkeep'},
+  crane:{id:'crane',n:'Heavy Deck Cranes',cost:120000,icon:'🏗',desc:'−20% voyage time & +15% payout'}
 };
 const CARGO_TYPES=[
   {id:'timber',n:'Timber',rate:320,icon:'🪵'},
@@ -109,10 +128,12 @@ const G={
   cash:450000,loan:0,rep:62,fuelPrice:18,
   contractsDone:0,manualDocks:0,weather:'calm',iceMode:false,
   scenario:null,scenDone:null,ended:false,
-  fleet:[],contracts:[],selShipId:null,
+  fleet:[],contracts:[],charters:[],selShipId:null,
+  marketMult:{timber:1,fish:1,paper:1,containers:1,oileq:1,passengers:1},
+  salvage:null, // {x,y,reward,daysLeft}
   view:'map', // 'map' | 'dock'
   dock:null, // active docking mini-game state
-  arrival:null, // {shipId, contract}
+  arrival:null, // {shipId, shipName, payout, portId}
   eventModal:null,
   modal:null,modalTab:'market',
   alert:null,alertT:0,newsLog:[],
@@ -129,7 +150,9 @@ const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'kr',el):e
 
 function netWorth(){
   let v=G.cash-G.loan;
-  for(const s of G.fleet)v+=(SHIPS[s.type]?.cost||0)*0.82*(s.hull/100);
+  for(const s of G.fleet){
+    v+=(SHIPS[s.type]?.cost||0)*0.82*(s.hull/100);
+    if(s.upgrades)for(const[uk,on]of Object.entries(s.upgrades))if(on)v+=(SHIP_UPGRADES[uk]?.cost||0)*0.7}
   return Math.max(0,Math.round(v))}
 
 function pushAlert(title,body,kind='info'){
@@ -141,8 +164,17 @@ function pushAlert(title,body,kind='info'){
 
 function addShipRaw(type,portId='oslo'){
   const ST=SHIPS[type];if(!ST)return null;
-  const s={id:uid('sh'),type,name:ST.n+' #'+(G.fleet.length+1),port:portId,hull:100,fuel:ST.fuelCap,trip:null,earned:0,docked:true};
+  const s={id:uid('sh'),type,name:ST.n+' #'+(G.fleet.length+1),port:portId,hull:100,fuel:ST.fuelCap,trip:null,earned:0,docked:true,upgrades:{icebow:false,hybrid:false,crane:false}};
   G.fleet.push(s);if(!G.selShipId)G.selShipId=s.id;return s}
+
+function upgradeShip(shipId,upgId){
+  const s=G.fleet.find(x=>x.id===shipId),U=SHIP_UPGRADES[upgId];
+  if(!s||!U)return false;
+  if(!s.upgrades)s.upgrades={icebow:false,hybrid:false,crane:false};
+  if(s.upgrades[upgId])return true;
+  if(G.cash<U.cost){say(tr('Not enough cash'),1400);return false}
+  G.cash-=U.cost;s.upgrades[upgId]=true;
+  say(`${s.name}: ${tr(U.n)}!`,1500);renderHud();return true}
 
 function buyShip(type){
   const ST=SHIPS[type];if(!ST)return null;
@@ -178,6 +210,18 @@ function routeDist(aId,bId){
   const a=portById(aId),b=portById(bId);
   return Math.max(0.16,hyp(a.nx-b.nx,a.ny-b.ny))}
 
+function updateCommodityMarket(){
+  const m=G.month;
+  for(const cg of CARGO_TYPES){
+    let base=1.0;
+    if(m>=10||m===0){if(cg.id==='containers'||cg.id==='passengers')base=1.24}
+    if(m>=0&&m<=3&&cg.id==='fish')base=1.26;
+    if(m>=4&&m<=7&&(cg.id==='timber'||cg.id==='paper'))base=1.2;
+    if(G.weather==='gale'&&cg.id==='oileq')base=1.28;
+    const prev=G.marketMult[cg.id]||1;
+    const drift=(Math.random()-0.48)*0.18;
+    G.marketMult[cg.id]=clamp(Math.round((prev*0.4+base*0.6+drift)*100)/100,0.72,1.55)}}
+
 function rollContracts(){
   G.contracts=[];
   const activePorts=[...new Set(['oslo',...G.fleet.map(s=>s.port)])];
@@ -189,41 +233,64 @@ function rollContracts(){
     const dist=routeDist(from,to);
     const tons=Math.round((40+Math.random()*360)/10)*10;
     const hazard=dist>0.55?1.25:G.weather==='ice'?1.2:1.0;
-    const payout=Math.round(tons*cg.rate*(0.55+dist*1.4)*hazard/500)*500;
+    const mm=G.marketMult[cg.id]||1;
+    const payout=Math.round(tons*cg.rate*(0.55+dist*1.4)*hazard*mm/500)*500;
     const days=Math.max(4,Math.round(dist*24+4));
-    G.contracts.push({id:uid('ct'),from,to,cargo:cg.id,tons,payout,days,hazard:hazard>1})}}
+    G.contracts.push({id:uid('ct'),from,to,cargo:cg.id,tons,payout,days,hazard:hazard>1})}
+  // Keep up to 2 long-term recurring charters
+  G.charters=(G.charters||[]).filter(c=>c.runsLeft>0);
+  while(G.charters.length<2){
+    const from=activePorts[Math.floor(Math.random()*activePorts.length)]||'oslo';
+    const cands=PORTS.filter(p=>p.id!==from&&MANUAL_PORTS.includes(p.id));
+    const to=cands[Math.floor(Math.random()*cands.length)].id;
+    const cg=CARGO_TYPES[Math.floor(Math.random()*CARGO_TYPES.length)];
+    const dist=routeDist(from,to),tons=180;
+    const payout=Math.round(tons*cg.rate*(0.55+dist*1.4)*(G.marketMult[cg.id]||1)/500)*500;
+    G.charters.push({id:uid('ch'),from,to,cargo:cg.id,tons,payout,runsLeft:3,totalRuns:3,bonus:Math.round(payout*0.9)})}}
 
-function acceptContract(shipId,contractId){
-  const s=G.fleet.find(x=>x.id===shipId),ct=G.contracts.find(c=>c.id===contractId);
+function acceptContract(shipId,contractId,isCharter=false){
+  const s=G.fleet.find(x=>x.id===shipId);
+  const ct=(isCharter?G.charters:G.contracts).find(c=>c.id===contractId);
   if(!s||!ct||s.trip)return false;
-  const ST=SHIPS[s.type];
+  const ST=SHIPS[s.type],up=s.upgrades||{};
   if(s.port!==ct.from){say(tr('Ship must be at origin port'),1500);return false}
   const dist=routeDist(ct.from,ct.to);
-  const fuelNeed=Math.round(dist*ST.burn*18);
-  if(s.fuel<fuelNeed){
-    // Auto-check if player can refuel quickly
-    say(tr('Low bunker fuel — refuel first!'),1600);return false}
+  const fuelNeed=Math.round(dist*ST.burn*18*(up.hybrid?0.6:1));
+  if(s.fuel<fuelNeed){say(tr('Low bunker fuel — refuel first!'),1600);return false}
   const loadRatio=Math.min(1,ST.cap/ct.tons);
-  const durDays=Math.max(3,Math.round(dist*18*(24/ST.speed)));
+  const iceSlow=G.weather==='ice'&&!up.icebow?1.25:1.0;
+  const durDays=Math.max(3,Math.round(dist*18*(24/ST.speed)*iceSlow*(up.crane?0.8:1)));
   s.fuel=Math.max(0,s.fuel-fuelNeed);
   s.docked=false;
-  s.trip={from:ct.from,to:ct.to,cargo:ct.cargo,tons:ct.tons,payout:Math.round(ct.payout*Math.max(0.55,loadRatio)),daysLeft:durDays,totalDays:durDays,pct:0};
-  const ci=G.contracts.findIndex(c=>c.id===contractId);if(ci>=0)G.contracts.splice(ci,1);
+  const pay=Math.round(ct.payout*Math.max(0.55,loadRatio)*(up.crane?1.15:1));
+  s.trip={from:ct.from,to:ct.to,cargo:ct.cargo,tons:ct.tons,payout:pay,daysLeft:durDays,totalDays:durDays,pct:0,charterId:isCharter?ct.id:null};
+  if(!isCharter){const ci=G.contracts.findIndex(c=>c.id===contractId);if(ci>=0)G.contracts.splice(ci,1)}
   say(`${s.name} → ${portById(ct.to).n}`,1600);
   renderHud();return true}
+
+function dispatchSalvage(shipId=null){
+  if(!G.salvage)return false;
+  const s=shipId?G.fleet.find(x=>x.id===shipId):G.fleet.find(x=>!x.trip)||G.fleet[0];
+  if(!s)return false;
+  const dmg=s.upgrades?.icebow?6:18;
+  s.hull=Math.max(20,s.hull-dmg);
+  const rw=G.salvage.reward;G.cash+=rw;G.rep=clamp(G.rep+12,0,100);
+  pushAlert('Salvage Complete!',`${s.name} towed the vessel into Oslo! +${fmtKr(rw)}, +12 Rep (−${dmg}% hull).`,'info');
+  self.Sound?.fanfare?.();G.salvage=null;renderHud();return true}
 
 function initGame(cash,scenId,iceMode){
   G.year=1;G.month=0;G.day=1;G.dayT=0;G.speed=1;G.prevSpeed=1;
   G.cash=cash;G.loan=0;G.rep=62;G.fuelPrice=18;
   G.contractsDone=0;G.manualDocks=0;G.weather=iceMode?'ice':'calm';G.iceMode=!!iceMode;
   G.scenario=scenId;G.scenDone=null;G.ended=false;
-  G.fleet=[];G.contracts=[];G.selShipId=null;
+  G.fleet=[];G.contracts=[];G.charters=[];G.selShipId=null;G.salvage=null;
+  G.marketMult={timber:1,fish:1,paper:1,containers:1,oileq:1,passengers:1};
   G.view='map';G.dock=null;G.arrival=null;G.eventModal=null;
-  G.modal=null;G.alert=null;G.newsLog=[];G.evCooldown=38}
+  G.modal=null;G.alert=null;G.newsLog=[];G.evCooldown=38;updateCommodityMarket()}
 
 function triggerEvent(forceKind=null){
   if(G.eventModal)return false;
-  const kinds=['gale','strike','fuel','mayday'];
+  const kinds=['gale','strike','fuel','mayday','salvage'];
   const kind=forceKind||kinds[Math.floor(Math.random()*kinds.length)];
   if(kind==='gale'){
     G.weather='gale';
@@ -233,6 +300,9 @@ function triggerEvent(forceKind=null){
   else if(kind==='fuel'){
     G.fuelPrice=Math.round(clamp(G.fuelPrice+(Math.random()<0.6?10:-6),12,38));
     pushAlert('Bunker Fuel Market',`Oslo bunker fuel is now kr ${G.fuelPrice}/unit!`,'warn');return true}
+  else if(kind==='salvage'){
+    G.salvage={x:0.46,y:0.45,reward:125000,daysLeft:18};
+    G.eventModal={kind:'salvage',title:'Storm Salvage Tow!',body:'A bulk carrier lost power in Skagerrak! Dispatch tow (+kr 125 000, +12 Rep, −18% hull or −6% with Icebow) or pass?'}}
   else{
     G.eventModal={kind:'mayday',title:'Skagerrak Mayday Rescue!',body:'A fishing boat is adrift off Larvik! Divert to rescue (+kr 45 000 salvage, +8 Rep) or continue schedule?'}}
   renderEventModal();return true}
@@ -245,29 +315,36 @@ function resolveEvent(choice){
   else if(em.kind==='strike'){
     if(choice==='a'){G.cash-=22000;pushAlert('Strike settled','Cargo flows again (−kr 22 000).','info')}
     else{for(const s of G.fleet)if(s.trip){s.daysLeft+=3;s.totalDays+=3}pushAlert('Strike delay','All trips delayed 3 days.','warn')}}
+  else if(em.kind==='salvage'){
+    if(choice==='a'){dispatchSalvage()}
+    else{G.salvage=null;G.rep=clamp(G.rep-3,0,100);pushAlert('Salvage declined','Another line took the tow.','warn')}}
   else if(em.kind==='mayday'){
     if(choice==='a'){G.cash+=45000;G.rep=clamp(G.rep+8,0,100);pushAlert('Crew Rescued!','Heroic Skagerrak rescue! +kr 45 000 and +8 Reputation.','info');self.Sound?.fanfare?.()}
     else{G.rep=clamp(G.rep-4,0,100);pushAlert('Rescue declined','Coastal Radio handled the rescue.','warn')}}
   G.eventModal=null;renderEventModal();renderHud()}
 
-// ---- Manual Harbor Docking Mini-Game (Top-Down Rigid-Body Physics)
-function startDocking(shipId=null,bonusPayout=25000,practice=false){
+// ---- Manual Harbor Docking Mini-Game (5 Distinct Harbors!)
+function startDocking(shipId=null,bonusPayout=25000,practice=false,portId=null){
   const ship=G.fleet.find(s=>s.id===shipId)||G.fleet[0];
   if(!ship)return false;
+  const pid=portId&&HARBOR_MAPS[portId]?portId:HARBOR_MAPS[ship.port]?ship.port:'oslo';
+  const HM=HARBOR_MAPS[pid];
   G.arrival=null;G.modal=null;G.view='dock';
-  const hasIce=G.iceMode||G.weather==='ice'||G.month<=2||G.month>=10;
+  const hasIce=pid==='oslo'&&(G.iceMode||G.weather==='ice'||G.month<=2||G.month>=10);
   const hasFog=G.weather==='fog'||G.iceMode;
   const ice=[];
   if(hasIce)for(let i=0;i<7;i++)ice.push({x:180+i*62,y:170+((i%3)-1)*65,r:13+(i%3)*4,vx:-6-(i%2)*4,vy:(i%2?5:-5)});
   const fog=[];
   if(hasFog)for(let i=0;i<4;i++)fog.push({x:220+i*140,y:140+(i%2)*140,r:65+(i%2)*25,vx:8+(i%2)*5});
   G.dock={
-    shipId:ship.id,shipName:ship.name,bonusPayout,practice:!!practice,
-    x:115,y:295,vx:0,vy:0,ang:-0.28,omega:0,
-    throttle:0,rudder:0,hull:ship.hull,
+    shipId:ship.id,shipName:ship.name,portId:pid,mapTitle:HM.title,
+    bonusPayout,practice:!!practice,
+    x:HM.start.x,y:HM.start.y,vx:0,vy:0,ang:HM.start.ang,omega:0,
+    throttle:0,rudder:0,hull:ship.hull,icebow:!!ship.upgrades?.icebow,
     tugBow:0,tugStern:0,
     windX:(Math.random()-0.45)*0.4,windY:(Math.random()-0.5)*0.3,
-    berth:{x:595,y:135,w:92,h:44,ang:0},
+    currX:HM.currX,currY:HM.currY,obstacles:HM.obstacles,
+    berth:{...HM.berth},
     ice,fog,done:false,result:null,t:0,dmgCost:0
   };
   renderDockControls();drawCanvas();return true}
@@ -275,47 +352,46 @@ function startDocking(shipId=null,bonusPayout=25000,practice=false){
 function stepDock(dt){
   const d=G.dock;if(!d||d.done)return;
   d.t+=dt;
-  // Keyboard inputs if held
   if(G.keys.KeyW||G.keys.ArrowUp)d.throttle=clamp(d.throttle+dt*2.4,-2,2);
   if(G.keys.KeyS||G.keys.ArrowDown)d.throttle=clamp(d.throttle-dt*2.4,-2,2);
   if(G.keys.KeyA||G.keys.ArrowLeft)d.rudder=clamp(d.rudder-dt*2.8,-1,1);
   else if(G.keys.KeyD||G.keys.ArrowRight)d.rudder=clamp(d.rudder+dt*2.8,-1,1);
   else d.rudder*=Math.pow(0.18,dt);
   d.tugBow=(G.keys.KeyQ?-1:G.keys.KeyE?1:d.tugBow);
-  // Rigid-body motion in 760×420 logical harbor basin
   const thrust=d.throttle*26;
-  const fx=Math.cos(d.ang)*thrust+d.windX*9;
-  const fy=Math.sin(d.ang)*thrust+d.windY*9;
-  // Tugboat pushes bow laterally relative to heading
+  const fx=Math.cos(d.ang)*thrust+d.windX*9+d.currX*14;
+  const fy=Math.sin(d.ang)*thrust+d.windY*9+d.currY*14;
   const nx=-Math.sin(d.ang),ny=Math.cos(d.ang);
   const tugForce=d.tugBow*24;
   d.vx+=(fx+nx*tugForce)*dt;
   d.vy+=(fy+ny*tugForce)*dt;
   const fwdSpd=d.vx*Math.cos(d.ang)+d.vy*Math.sin(d.ang);
   d.omega+=(d.rudder*(0.35+Math.abs(fwdSpd)*0.025)+d.tugBow*0.42)*dt;
-  // Water drag
   d.vx*=Math.pow(0.45,dt);d.vy*=Math.pow(0.45,dt);d.omega*=Math.pow(0.25,dt);
   d.x+=d.vx*dt;d.y+=d.vy*dt;d.ang=wrap(d.ang+d.omega*dt);
-  // Drifting ice floes & fog
   for(const ic of d.ice){
     ic.x+=ic.vx*dt;ic.y+=ic.vy*dt;
     if(ic.x<40)ic.x=720;if(ic.y<95||ic.y>375)ic.vy*=-1;
     if(hyp(ic.x-d.x,ic.y-d.y)<ic.r+18){
-      const hit=Math.max(2,Math.round(hyp(d.vx,d.vy)*0.3));
+      const hit=Math.max(1,Math.round(hyp(d.vx,d.vy)*0.3*(d.icebow?0.25:1)));
       d.hull=Math.max(10,d.hull-hit);d.dmgCost+=hit*900;
       d.vx*=-0.35;d.vy*=-0.35;ic.vx=-ic.vx;self.Sound?.buzz?.()}}
   for(const f of d.fog){f.x+=f.vx*dt;if(f.x>820)f.x=-60}
-  // Pier & basin boundaries (north stone pier at y<96, Akershus headland x>680,y>220)
-  const hitPier=(d.y<96)||(d.x<28)||(d.x>732)||(d.y>392)||(d.x>655&&d.y>220);
+  // Basin bounds & harbor-specific obstacles
+  let hitPier=(d.x<28)||(d.x>732)||(d.y<32)||(d.y>392);
+  for(const ob of(d.obstacles||[])){
+    if(d.x>ob.x-14&&d.x<ob.x+ob.w+14&&d.y>ob.y-14&&d.y<ob.y+ob.h+14){
+      hitPier=true;
+      if(d.y<ob.y+ob.h+14&&d.y>ob.y+ob.h-10)d.y=ob.y+ob.h+16;
+      else if(d.y>ob.y-14&&d.y<ob.y+10)d.y=ob.y-16;
+      else if(d.x<ob.x+10)d.x=ob.x-16;
+      else d.x=ob.x+ob.w+16}}
   if(hitPier){
     const spd=hyp(d.vx,d.vy);
     if(spd>12){const dmg=Math.max(3,Math.round(spd*0.22));d.hull=Math.max(10,d.hull-dmg);d.dmgCost+=dmg*1100;self.Sound?.buzz?.()}
-    d.x=clamp(d.x,32,728);d.y=clamp(d.y,100,388);
-    if(d.x>655&&d.y>220)d.x=652;
+    d.x=clamp(d.x,32,728);d.y=clamp(d.y,36,388);
     d.vx*=-0.25;d.vy*=-0.25}
-  // Reset one-shot tug from buttons when not holding keys
   if(!G.keys.KeyQ&&!G.keys.KeyE)d.tugBow*=Math.pow(0.05,dt);
-  // Check safe berth arrival
   const b=d.berth,distB=hyp(d.x-b.x,d.y-b.y),spd=hyp(d.vx,d.vy),angErr=Math.abs(wrap(d.ang-b.ang));
   if(distB<36&&spd<22&&angErr<0.45){finishDocking(true)}}
 
@@ -329,21 +405,22 @@ function finishDocking(safe=true){
   G.cash+=net;
   if(safe){G.manualDocks++;G.rep=clamp(G.rep+4,0,100);self.Sound?.fanfare?.()}
   G.dock=null;G.view='map';
-  pushAlert(safe?'Perfect Docking at Filipstad!':'Docked with damage',
+  pushAlert(safe?`Perfect Docking at ${portById(d.portId).n}!`:'Docked with damage',
     safe?`Safe berth achieved! Bonus ${fmtKr(bonus)}${d.dmgCost?' − repair '+fmtKr(d.dmgCost):''}.`:`Repair bill: ${fmtKr(d.dmgCost)}.`,safe?'info':'warn');
   renderDockControls();renderHud()}
 
 function stepDay(){
   G.day++;
+  if(G.salvage){G.salvage.daysLeft--;if(G.salvage.daysLeft<=0)G.salvage=null}
   if(G.day>30){
     G.day=1;G.month++;if(G.month>=12){G.month=0;G.year++}
-    // Monthly upkeep & loan interest
     let exp=Math.round(G.loan*0.008);
-    for(const s of G.fleet)exp+=SHIPS[s.type]?.upkeep||5000;
+    for(const s of G.fleet){const u=SHIPS[s.type]?.upkeep||5000;exp+=s.upgrades?.hybrid?Math.round(u*0.8):u}
     G.cash-=exp;
     if(Math.random()<0.45)G.fuelPrice=clamp(G.fuelPrice+Math.round((Math.random()-0.45)*6),12,38);
     if(G.iceMode||G.month<=1||G.month===11)G.weather=Math.random()<0.6?'ice':'fog';
     else G.weather=WEATHERS[Math.floor(Math.random()*3)];
+    updateCommodityMarket();
     rollContracts();
     if(G.scenario&&!G.scenDone){
       const sc=scenarioById(G.scenario);
@@ -353,47 +430,53 @@ function stepDay(){
         else if(G.year>sc.endYear){G.scenDone='lost';finishScenario(false);return}}}
     if(G.cash<-150000&&!G.ended){finishGame(true);return}
     saveGame(true)}
-  // Advance ships at sea
   for(const s of G.fleet){
     if(!s.trip)continue;
     s.trip.daysLeft-=1;
     s.trip.pct=clamp(1-s.trip.daysLeft/Math.max(1,s.trip.totalDays),0,1);
     if(s.trip.daysLeft<=0){
       const trp=s.trip;s.port=trp.to;s.trip=null;s.docked=true;
-      G.cash+=trp.payout;s.earned+=trp.payout;G.contractsDone++;G.rep=clamp(G.rep+2,0,100);
+      let pay=trp.payout;
+      if(trp.charterId){
+        const ch=G.charters.find(c=>c.id===trp.charterId);
+        if(ch){ch.runsLeft--;const nf=ch.from;ch.from=ch.to;ch.to=nf;if(ch.runsLeft<=0){pay+=ch.bonus;pushAlert('Charter Completed!',`+30% completion bonus (${fmtKr(ch.bonus)})!`,'info')}}}
+      G.cash+=pay;s.earned+=pay;G.contractsDone++;G.rep=clamp(G.rep+2,0,100);
       const nw=netWorth(),rec=store();
       if(nw>rec.best)rec.best=nw;
       if(G.contractsDone>rec.contracts)rec.contracts=G.contractsDone;
       if(G.manualDocks>rec.docks)rec.docks=G.manualDocks;
-      if(trp.to==='oslo'&&!G.arrival&&G.view==='map'){
-        G.arrival={shipId:s.id,shipName:s.name,payout:trp.payout};
+      if(MANUAL_PORTS.includes(trp.to)&&!G.arrival&&G.view==='map'){
+        G.arrival={shipId:s.id,shipName:s.name,payout:pay,portId:trp.to};
         renderArrival()}
-      else pushAlert('Cargo Delivered!',`${s.name} arrived at ${portById(trp.to).n} (+${fmtKr(trp.payout)}).`,'info')}}}
+      else pushAlert('Cargo Delivered!',`${s.name} arrived at ${portById(trp.to).n} (+${fmtKr(pay)}).`,'info')}}}
 
 // ---- Save / Load
 function saveGame(quiet=false){
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify({
-      v:1,year:G.year,month:G.month,day:G.day,cash:Math.round(G.cash),loan:Math.round(G.loan),
+      v:2,year:G.year,month:G.month,day:G.day,cash:Math.round(G.cash),loan:Math.round(G.loan),
       rep:G.rep,fuelPrice:G.fuelPrice,contractsDone:G.contractsDone,manualDocks:G.manualDocks,
       weather:G.weather,iceMode:G.iceMode,scenario:G.scenario,scenDone:G.scenDone,
-      fleet:G.fleet,contracts:G.contracts,selShipId:G.selShipId
+      fleet:G.fleet,contracts:G.contracts,charters:G.charters,marketMult:G.marketMult,salvage:G.salvage,selShipId:G.selShipId
     }));
     const nw=netWorth();if(nw>store().best)store().best=nw;keep();
     if(!quiet){say(tr('Shipping line saved!'),1400);self.Sound?.safe?.()}
   }catch(e){if(!quiet)say(tr('Could not save locally'),1800)}}
 function readSaveMeta(){
-  try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return s&&s.v===1&&s.fleet?{year:s.year,cash:s.cash||0,ships:s.fleet.length}:null}catch(e){return null}}
+  try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return s&&(s.v===1||s.v===2)&&s.fleet?{year:s.year,cash:s.cash||0,ships:s.fleet.length}:null}catch(e){return null}}
 const hasSave=()=>!!readSaveMeta();
 function loadGame(){
   try{
-    const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!sv||sv.v!==1||!sv.fleet)return false;
+    const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!sv||(sv.v!==1&&sv.v!==2)||!sv.fleet)return false;
     G.year=sv.year||1;G.month=sv.month||0;G.day=sv.day||1;G.cash=sv.cash??450000;G.loan=sv.loan||0;
     G.rep=sv.rep||62;G.fuelPrice=sv.fuelPrice||18;G.contractsDone=sv.contractsDone||0;G.manualDocks=sv.manualDocks||0;
     G.weather=sv.weather||'calm';G.iceMode=!!sv.iceMode;
     G.scenario=sv.scenario&&scenarioById(sv.scenario)?sv.scenario:null;
     G.scenDone=sv.scenDone==='won'||sv.scenDone==='lost'?sv.scenDone:null;G.ended=false;
-    G.fleet=sv.fleet;G.contracts=sv.contracts||[];G.selShipId=sv.selShipId||G.fleet[0]?.id||null;
+    G.fleet=(sv.fleet||[]).map(s=>({...s,upgrades:{icebow:false,hybrid:false,crane:false,...(s.upgrades||{})}}));
+    G.contracts=sv.contracts||[];G.charters=sv.charters||[];G.salvage=sv.salvage||null;
+    G.marketMult=sv.marketMult||{timber:1,fish:1,paper:1,containers:1,oileq:1,passengers:1};
+    G.selShipId=sv.selShipId||G.fleet[0]?.id||null;
     G.view='map';G.dock=null;G.arrival=null;G.eventModal=null;G.modal=null;G.alert=null;G.speed=1;
     if(!G.contracts.length)rollContracts();return true;
   }catch(e){return false}}
@@ -445,6 +528,11 @@ function drawMap(ctx,W,H){
     const lw=ctx.measureText(lbl).width+8;
     ctx.fillRect(px-lw/2,py+9,lw,15);
     ctx.fillStyle=p.home?'#ffd23c':'#fff';ctx.fillText(lbl,px,py+20)}
+  // Salvage distress beacon in Skagerrak
+  if(G.salvage){
+    const bx=G.salvage.x*W,by=G.salvage.y*H,pr=10+Math.sin(G.animT*6)*4;
+    ctx.strokeStyle='#ef4444';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(bx,by,pr,0,7);ctx.stroke();
+    ctx.fillStyle='#fef2f2';ctx.font='800 13px sans-serif';ctx.textAlign='center';ctx.fillText('🆘',bx,by+5)}
   // Weather tint
   if(G.weather==='fog'){ctx.fillStyle='rgba(203,213,225,.22)';ctx.fillRect(0,0,W,H)}
   else if(G.weather==='gale'){ctx.fillStyle='rgba(15,23,42,.26)';ctx.fillRect(0,0,W,H)}
@@ -453,31 +541,28 @@ function drawMap(ctx,W,H){
 function drawDock(ctx,W,H){
   const d=G.dock;if(!d)return;
   ctx.fillStyle='#0a3052';ctx.fillRect(0,0,W,H);
-  // Fit 760×420 harbor basin cleanly
   const sc=Math.min(W/760,H/420),ox=(W-760*sc)/2,oy=(H-420*sc)/2;
   ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
-  // Ripples
   ctx.strokeStyle='rgba(125,211,252,.18)';ctx.lineWidth=1.5;
   for(let i=0;i<14;i++){const rx=((i*80+G.animT*16)%740),ry=110+(i%5)*55;ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx+24,ry);ctx.stroke()}
-  // North Stone Pier (Filipstad & Aker Brygge)
-  ctx.fillStyle='#64748b';ctx.fillRect(0,0,760,92);
-  ctx.fillStyle='#475569';ctx.fillRect(0,82,760,12);
-  ctx.fillStyle='#f8fafc';ctx.font='800 13px Overpass,sans-serif';ctx.textAlign='left';
-  ctx.fillText('FILIPSTAD / AKER BRYGGE',22,52);
-  // Akershus Festning headland (bottom-right)
-  ctx.fillStyle='#3f6212';ctx.fillRect(660,224,100,196);
-  ctx.fillStyle='#94a3b8';ctx.fillRect(674,244,72,54);
-  ctx.fillStyle='#fff';ctx.font='700 10px Overpass,sans-serif';ctx.textAlign='center';ctx.fillText('AKERSHUS',710,275);
+  // Harbor-specific stone piers, locks & headlands
+  for(const ob of(d.obstacles||[])){
+    ctx.fillStyle=ob.col||'#64748b';ctx.fillRect(ob.x,ob.y,ob.w,ob.h);
+    ctx.strokeStyle='rgba(15,23,42,.45)';ctx.lineWidth=2;ctx.strokeRect(ob.x,ob.y,ob.w,ob.h);
+    if(ob.lbl){ctx.fillStyle='#f8fafc';ctx.font='800 12px Overpass,sans-serif';ctx.textAlign='center';ctx.fillText(ob.lbl,ob.x+ob.w/2,ob.y+ob.h/2+4)}}
   // Target berth with yellow fenders
   const b=d.berth;
   ctx.fillStyle='rgba(55,214,122,.28)';ctx.strokeStyle='#37d67a';ctx.lineWidth=2.5;ctx.setLineDash([6,4]);
   ctx.fillRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);ctx.strokeRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);ctx.setLineDash([]);
-  ctx.fillStyle='#ffd23c';for(let i=0;i<4;i++)ctx.fillRect(b.x-36+i*22,92,8,6);
-  ctx.fillStyle='#86efac';ctx.font='800 11px Overpass,sans-serif';ctx.fillText(tr('BERTH HERE'),b.x,b.y+4);
-  // Wind vector arrow
+  ctx.fillStyle='#ffd23c';for(let i=0;i<4;i++)ctx.fillRect(b.x-36+i*22,b.y-b.h/2-4,8,5);
+  ctx.fillStyle='#86efac';ctx.font='800 11px Overpass,sans-serif';ctx.textAlign='center';ctx.fillText(tr('BERTH HERE'),b.x,b.y+4);
+  // Wind & current vectors
   ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(65,130);ctx.lineTo(65+d.windX*55,130+d.windY*55);ctx.stroke();
-  ctx.fillStyle='#38bdf8';ctx.font='700 10px Overpass,sans-serif';ctx.fillText(tr('WIND'),65,116);
+  ctx.beginPath();ctx.moveTo(65,150);ctx.lineTo(65+d.windX*55,150+d.windY*55);ctx.stroke();
+  ctx.fillStyle='#38bdf8';ctx.font='700 10px Overpass,sans-serif';ctx.fillText(tr('WIND'),65,136);
+  if(Math.abs(d.currX)>0.01||Math.abs(d.currY)>0.01){
+    ctx.strokeStyle='#22d3ee';ctx.beginPath();ctx.moveTo(135,150);ctx.lineTo(135+d.currX*55,150+d.currY*55);ctx.stroke();
+    ctx.fillStyle='#22d3ee';ctx.fillText(tr('CURR'),135,136)}
   // Drifting ice floes
   for(const ic of d.ice){
     ctx.fillStyle='#e0f2fe';ctx.strokeStyle='#7dd3fc';ctx.lineWidth=1.5;
@@ -491,13 +576,11 @@ function drawDock(ctx,W,H){
   if(Math.abs(d.tugBow)>0.1){
     ctx.fillStyle='#ffd23c';ctx.fillRect(16,d.tugBow>0?-18:11,10,7)}
   ctx.restore();
-  // Moving fjord fog patches
   for(const f of d.fog){
     ctx.fillStyle='rgba(226,232,240,.36)';ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
-  // Telegraph & HUD readout
-  ctx.fillStyle='rgba(15,23,42,.82)';ctx.fillRect(14,376,340,30);
+  ctx.fillStyle='rgba(15,23,42,.82)';ctx.fillRect(14,376,390,30);
   ctx.fillStyle='#fff';ctx.font='700 11px Overpass,sans-serif';ctx.textAlign='left';
-  ctx.fillText(`${tr('Spd')}: ${Math.round(hyp(d.vx,d.vy))} · ${tr('Eng')}: ${d.throttle.toFixed(1)} · ${tr('Hull')}: ${Math.round(d.hull)}% · ${tr('Dmg')}: ${fmtKr(d.dmgCost)}`,22,395);
+  ctx.fillText(`${portById(d.portId).n} · ${tr('Spd')}: ${Math.round(hyp(d.vx,d.vy))} · ${tr('Eng')}: ${d.throttle.toFixed(1)} · ${tr('Hull')}: ${Math.round(d.hull)}% · ${tr('Dmg')}: ${fmtKr(d.dmgCost)}`,22,395);
   ctx.restore()}
 
 function drawCanvas(){
@@ -604,10 +687,10 @@ function renderArrival(){
   const m=$('haArrModal');if(!m)return;m.textContent='';
   if(!G.arrival){m.style.display='none';return}
   m.style.display='block';
-  const a=G.arrival;
-  m.append(el('h3','',`⚓ ${a.shipName} — Oslo Havn!`),el('p','',tr('Cargo delivered! Dock manually at Filipstad for +25% bonus or hire a pilot (kr 8 000)?')));
+  const a=G.arrival,pName=portById(a.portId||'oslo').n;
+  m.append(el('h3','',`⚓ ${a.shipName} — ${pName}!`),el('p','',tr('Cargo delivered! Dock manually for +25% bonus or hire a pilot (kr 8 000)?')));
   const row=el('div','');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
-  const b1=el('button','pri',tr('Manual Dock (+25%)'));b1.type='button';b1.onclick=()=>startDocking(a.shipId,a.payout,false);
+  const b1=el('button','pri',tr('Manual Dock (+25%)'));b1.type='button';b1.onclick=()=>startDocking(a.shipId,a.payout,false,a.portId||'oslo');
   const b2=el('button','sec',tr('Hire Pilot (kr 8 000)'));b2.type='button';b2.style.cssText='color:#0f172a;border-color:#0f172a';b2.onclick=()=>{G.cash-=8000;G.arrival=null;m.style.display='none';renderHud()};
   row.append(b1,b2);m.append(row)}
 
@@ -618,8 +701,8 @@ function renderEventModal(){
   const em=G.eventModal;
   m.append(el('h3','',tr(em.title)),el('p','',tr(em.body)));
   const row=el('div','');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
-  const l1=em.kind==='gale'?tr('Push through (+28k, −12% hull)'):em.kind==='strike'?tr('Settle (kr 22 000)'):tr('Rescue (+45k, +8 Rep)');
-  const l2=em.kind==='gale'?tr('Take shelter (+2d)'):em.kind==='strike'?tr('Wait it out (+3d)'):tr('Continue schedule');
+  const l1=em.kind==='gale'?tr('Push through (+28k, −12% hull)'):em.kind==='strike'?tr('Settle (kr 22 000)'):em.kind==='salvage'?tr('Dispatch Tow (+125k)'):tr('Rescue (+45k, +8 Rep)');
+  const l2=em.kind==='gale'?tr('Take shelter (+2d)'):em.kind==='strike'?tr('Wait it out (+3d)'):em.kind==='salvage'?tr('Pass (−3 Rep)'):tr('Continue schedule');
   const b1=el('button','pri',l1);b1.type='button';b1.onclick=()=>resolveEvent('a');
   const b2=el('button','sec',l2);b2.type='button';b2.style.cssText='color:#0f172a;border-color:#0f172a';b2.onclick=()=>resolveEvent('b');
   row.append(b1,b2);m.append(row)}
@@ -633,6 +716,7 @@ function renderHud(){
   chip(tr('Net'),fmtKr(netWorth()),'#7dd3fc');
   chip(tr('Ships'),G.fleet.length,'#fbbf24');
   chip(tr('Rep.'),G.rep,'#86efac');
+  if(G.salvage)chip('🆘',`${G.salvage.daysLeft}d`,'#f87171');
   for(const b of document.querySelectorAll('#haSpd button')){const on=+b.dataset.spd===G.speed;b.style.background=on?'#ffd23c':'';b.style.color=on?'#0f172a':''}
   renderScenarioBar()}
 
@@ -648,6 +732,13 @@ function renderModal(){
   for(const[k,l]of[['market',tr('Freight Market')],['fleet',tr('Fleet & Shipyard')],['finance',tr('Finance')]])tabs.append(btn(l,()=>{G.modalTab=k;renderModal()},G.modalTab===k));
   m.append(tabs);
   if(G.modalTab==='market'){
+    // Live commodity price index strip
+    const cStrip=el('div','');cStrip.style.cssText='display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;padding:5px 8px;background:#e2e8f0;border-radius:6px;margin-bottom:8px';
+    for(const cg of CARGO_TYPES){
+      const pct=Math.round(((G.marketMult[cg.id]||1)-1)*100);
+      const sp=el('span','',`${cg.icon} ${pct>=0?'+':''}${pct}%`);
+      sp.style.color=pct>=10?'#15803d':pct<=-10?'#b91c1c':'#334155';sp.style.fontWeight='700';cStrip.append(sp)}
+    m.append(cStrip);
     const docked=G.fleet.filter(s=>!s.trip);
     if(!docked.length){m.append(el('p','',tr('All ships are currently at sea.')));return}
     const sel=docked.find(s=>s.id===G.selShipId)||docked[0];G.selShipId=sel.id;
@@ -655,6 +746,15 @@ function renderModal(){
     sr.append(el('b','',tr('Ship')+':'));
     for(const s of docked)sr.append(btn(`${s.name} (${portById(s.port).n})`,()=>{G.selShipId=s.id;renderModal()},s.id===sel.id));
     m.append(sr);
+    if(G.charters?.length){
+      m.append(el('b','','🔁 '+tr('Long-Term Charters')));
+      for(const ch of G.charters){
+        const cg=CARGO_TYPES.find(x=>x.id===ch.cargo)||CARGO_TYPES[0];
+        const match=ch.from===sel.port;
+        const row=el('div','');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.1);font-size:11.5px;background:rgba(255,210,60,.1)';
+        row.innerHTML=`<div><b>${cg.icon} ${portById(ch.from).n} → ${portById(ch.to).n}</b> (${ch.runsLeft}/${ch.totalRuns})<br><small>${fmtKr(ch.payout)}/run + ${fmtKr(ch.bonus)} bonus</small></div>`;
+        row.append(match?btn(tr('Sail'),()=>{if(acceptContract(sel.id,ch.id,true))closeModal()},true):el('small','',tr('Wrong port')));
+        m.append(row)}}
     const list=G.contracts.filter(c=>c.from===sel.port);
     if(!list.length)rollContracts();
     for(const ct of G.contracts.slice(0,8)){
@@ -662,17 +762,20 @@ function renderModal(){
       const match=ct.from===sel.port;
       const row=el('div','');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.12);font-size:12px';
       row.innerHTML=`<div><b>${cg.icon} ${portById(ct.from).n} → ${portById(ct.to).n}</b><br><small>${ct.tons} t ${tr(cg.n)} · ${ct.days}d · ${fmtKr(ct.payout)}</small></div>`;
-      row.append(match?btn(tr('Sail'),()=>{if(acceptContract(sel.id,ct.id))closeModal()},true):el('small','',tr('Wrong port')));
+      row.append(match?btn(tr('Sail'),()=>{if(acceptContract(sel.id,ct.id,false))closeModal()},true):el('small','',tr('Wrong port')));
       m.append(row)}}
   else if(G.modalTab==='fleet'){
     for(const s of G.fleet){
-      const ST=SHIPS[s.type];
+      const ST=SHIPS[s.type],up=s.upgrades||{};
+      const icons=(up.icebow?'🧊':'')+(up.hybrid?'⚡':'')+(up.crane?'🏗':'');
       const row=el('div','');row.style.cssText='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.12);font-size:12px';
-      row.innerHTML=`<div><b>${s.name}</b> (${s.trip?'🌊 → '+portById(s.trip.to).n:'⚓ '+portById(s.port).n})<br><small>${tr('Hull')} ${Math.round(s.hull)}% · ${tr('Fuel')} ${Math.round(s.fuel)}/${ST.fuelCap} · ${tr('Earned')} ${fmtKr(s.earned)}</small></div>`;
-      const acts=el('div','');acts.style.cssText='display:flex;gap:4px';
+      row.innerHTML=`<div><b>${s.name} ${icons}</b> (${s.trip?'🌊 → '+portById(s.trip.to).n:'⚓ '+portById(s.port).n})<br><small>${tr('Hull')} ${Math.round(s.hull)}% · ${tr('Fuel')} ${Math.round(s.fuel)}/${ST.fuelCap} · ${tr('Earned')} ${fmtKr(s.earned)}</small></div>`;
+      const acts=el('div','');acts.style.cssText='display:flex;flex-wrap:wrap;gap:4px';
       if(!s.trip){
         if(s.hull<100)acts.append(btn(tr('Repair'),()=>{repairShip(s.id);renderModal()}));
         if(s.fuel<ST.fuelCap)acts.append(btn(tr('Refuel'),()=>{refuelShip(s.id);renderModal()}));
+        for(const[uk,U]of Object.entries(SHIP_UPGRADES)){
+          if(!up[uk])acts.append(btn(`${U.icon} ${Math.round(U.cost/1000)}k`,()=>{upgradeShip(s.id,uk);renderModal()}))}
         if(G.fleet.length>1)acts.append(btn(tr('Sell'),()=>{sellShip(s.id);renderModal()}))}
       row.append(acts);m.append(row)}
     m.append(el('h4','',tr('Shipyard')));
@@ -682,10 +785,14 @@ function renderModal(){
       r.append(btn(tr('Buy'),()=>{buyShip(ST.id);renderModal()},true));m.append(r)}}
   else{
     m.insertAdjacentHTML('beforeend',`<div style="font-size:12.5px;margin-bottom:8px"><b>${tr('Cash')}:</b> ${fmtKr(G.cash)} · <b>${tr('Loan')}:</b> ${fmtKr(G.loan)} / kr 1 500 000<br><b>${tr('Net worth')}:</b> ${fmtKr(netWorth())} · <b>${tr('Fuel price')}:</b> kr ${G.fuelPrice}/u<br><b>${tr('Contracts')}:</b> ${G.contractsDone} · <b>${tr('Manual docks')}:</b> ${G.manualDocks}</div>`);
-    const lr=el('div','');lr.style.cssText='display:flex;gap:6px';
+    const lr=el('div','');lr.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px';
     lr.append(btn(tr('Borrow')+' +200k',()=>{if(G.loan<1500000){G.loan+=200000;G.cash+=200000;renderModal();renderHud()}},true),
       btn(tr('Repay')+' −200k',()=>{if(G.loan>=200000&&G.cash>=200000){G.loan-=200000;G.cash-=200000;renderModal();renderHud()}}));
-    m.append(lr)}}
+    m.append(lr);
+    m.append(el('b','',tr('Practice Docking Harbors')));
+    const pr=el('div','');pr.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-top:6px';
+    for(const pid of MANUAL_PORTS)pr.append(btn('⚓ '+portById(pid).n,()=>{closeModal();startDocking(G.selShipId,25000,true,pid)}));
+    m.append(pr)}}
 
 function finishScenario(won){
   const sc=scenarioById(G.scenario);if(!sc)return finishGame(false);
@@ -783,4 +890,4 @@ const key=k=>{
   return false};
 
 if($('bHarbor'))$('bHarbor').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,PORTS,SHIPS,SCENARIOS,active,flying,menu,start:startScenario,startScenario,openHash,acceptContract,buyShip,sellShip,repairShip,refuelShip,startDocking,finishDocking,stepDay,stepDock,netWorth,triggerEvent,resolveEvent,saveGame,loadGame,hasSave,air:()=>null,tick,frame,hud:()=>S.mode==='haplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#0c3354';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.eventModal=null;G.arrival=null;G.alert=null;G.keys={}}}}
+return{G,ENTRY,PORTS,HARBOR_MAPS,SHIPS,SHIP_UPGRADES,SCENARIOS,active,flying,menu,start:startScenario,startScenario,openHash,acceptContract,buyShip,sellShip,repairShip,refuelShip,upgradeShip,updateCommodityMarket,dispatchSalvage,startDocking,finishDocking,stepDay,stepDock,netWorth,triggerEvent,resolveEvent,saveGame,loadGame,hasSave,air:()=>null,tick,frame,hud:()=>S.mode==='haplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#0c3354';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.eventModal=null;G.arrival=null;G.alert=null;G.keys={}}}}
