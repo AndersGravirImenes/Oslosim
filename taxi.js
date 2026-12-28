@@ -3,9 +3,9 @@ function Taxi(X){
 const{O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}=X,{st,city,pl,bus,world,cam,say}=O,$=i=>document.getElementById(i);
 const SHIFT=600,BASE_FARE=52,PER_KM=16.5,PER_MIN=7.5,PICK_R=20,DROP_R=22;
 const STANDS=[
-  {x:168,y:109,n:'Oslo S'},{x:-880,y:488,n:'Nationaltheatret'},{x:-56,y:544,n:'Youngstorget'},
-  {x:-1230,y:103,n:'Aker Brygge'},{x:-1944,y:2235,n:'Majorstuen'},{x:462,y:1435,n:'Olaf Ryes plass'},
-  {x:-915,y:225,n:'Rådhusplassen'},{x:-173,y:282,n:'Stortorvet'},{x:150,y:-279,n:'Operaen'}];
+  {x:213,y:64,n:'Oslo S'},{x:-863,y:505,n:'Nationaltheatret'},{x:-56,y:544,n:'Youngstorget'},
+  {x:-1230,y:103,n:'Aker Brygge'},{x:-1944,y:2235,n:'Majorstuen'},{x:468,y:1441,n:'Olaf Ryes plass'},
+  {x:-915,y:225,n:'Rådhusplassen'},{x:-182,y:260,n:'Stortorvet'},{x:174,y:-220,n:'Operaen'}];
 const G={on:false,t:SHIFT,fare:0,tip:0,tot:0,rides:[],cur:null,waiters:[],smooth:100,lastV:0,bumps:0,brakes:0,cd:0,why:'',tripT:0,tripDist:0,meter:0,warn:0};
 let D=null,seq=0,rt=null,rtK='',rtT=0,rtX=0,rtY=0,hitT=-9;
 const get=()=>D?Promise.resolve():fetch(self.osloUrl?self.osloUrl('data/ambulance.json'):'data/ambulance.json').then(r=>{if(!r.ok)throw new Error('taxi '+r.status);return r.json()}).then(j=>{D=j.d.map(a=>({x:a[0],y:a[1],st:a[2],nr:a[3]}))});

@@ -17,7 +17,7 @@ const ROUTES={
     {id:'sorenga2',n:'Sørenga sjøbad',x:232,y:-746,r:36,hint:'Floating saltwater pool with diving tower across from the Opera'},
     {id:'hoved2',n:'Hovedøya',x:-1032,y:-1660,r:110,hint:'Green island in Oslofjorden — paddle, sail or swim out'}]},
   sport:{n:'Sport & stadiums',places:[
-    {id:'ullevaal',n:'Ullevaal Stadion',x:-878,y:4360,r:75,hint:'Norway\'s national football stadium with four tall floodlights'},
+    {id:'ullevaal',n:'Ullevaal Stadion',x:-853,y:4374,r:75,hint:'Norway\'s national football stadium with four tall floodlights'},
     {id:'bislett',n:'Bislett Stadion',x:-929,y:1672,r:72,hint:'Famous athletics stadium with a red running track'},
     {id:'kollen2',n:'Holmenkollen ski jump',x:-4691,y:6076,r:60,hint:'Iconic ski jump overlooking the whole city'},
     {id:'intility',n:'Intility Arena',x:3167,y:888,r:65,hint:'Football stadium on the east side at Valle'},

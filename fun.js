@@ -171,16 +171,16 @@ const FJORD_SHORT=[
   {n:'Aker Brygge',x:-1230,y:-75,r:36},
   {n:'Tjuvholmen',x:-1635,y:-490,r:44},
   {n:'Rådhusbrygga',x:-940,y:-120,r:46},
-  {n:'Operaen',x:90,y:-390,r:48}];
+  {n:'Operaen',x:95,y:-445,r:48}];
 const FJORD_LONG=[
   {n:'Aker Brygge',x:-1230,y:-75,r:36},
   {n:'Tjuvholmen',x:-1635,y:-490,r:44},
   {n:'Bygdøynes',x:-2690,y:-760,r:54},
   {n:'Hovedøya',x:-991,y:-1527,r:60},
   {n:'Sørenga',x:155,y:-783,r:50},
-  {n:'Operaen',x:90,y:-390,r:46}];
+  {n:'Operaen',x:95,y:-445,r:46}];
 const SLED_GATES=[
-  {n:'Holmenkollen',x:-4650,y:6010,r:28},
+  {n:'Holmenkollen',x:-4630,y:6000,r:28},
   {n:'Bakkekant',x:-4580,y:5890,r:32},
   {n:'Midtbacken',x:-4490,y:5760,r:34},
   {n:'Svingen',x:-4380,y:5620,r:36},
