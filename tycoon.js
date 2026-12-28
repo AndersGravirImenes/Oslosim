@@ -110,7 +110,7 @@ const RANKS=[
   [600000,'Station Master — Solid Network!'],
   [0,'Apprentice Conductor']
 ];
-const rankOf=nw=>RANKS.find(r=>nw>=r[0])[1];
+const rankOf=nw=>(RANKS.find(r=>nw>=r[0])||RANKS[RANKS.length-1])[1];
 
 // Period-authentic map eras (0: 1896 Kristiania lithograph, 1: 1925 Oslo linen map, 2: 1960 T-bane city plan, 3: 1995 modern)
 const ERAS=[
@@ -322,7 +322,7 @@ function hasSave(){return!!(mem.tycoonSave&&mem.tycoonSave.v===2&&mem.tycoonSave
 function loadGame(){
   const sv=mem.tycoonSave;if(!hasSave())return false;
   initGame(sv.startYear||1896,sv.diff||'normal',true);
-  G.year=sv.year;G.month=sv.month;G.eraPin=-1;G.econ=sv.econ||'normal';
+  G.year=sv.year;G.month=sv.month;G.eraPin=Number.isInteger(sv.eraPin)?sv.eraPin:-1;G.econ=sv.econ||'normal';
   G.cash=sv.cash;G.debt=sv.debt;G.stock=sv.stock;G.ownShares=sv.ownShares||100;G.divPaid=sv.divPaid||0;
   G.revYr=sv.revYr||0;G.expYr=sv.expYr||0;G.revLast=sv.revLast||0;G.expLast=sv.expLast||0;G.delivered=sv.delivered||0;
   G.yrLog={...blankYr(),...(sv.yrLog||{})};G.lastLog={...blankYr(),...(sv.lastLog||{})};
@@ -335,7 +335,10 @@ function loadGame(){
   G.trains=sv.trains.map(t=>({...t,load:{pass:0,mail:0,timber:0,goods:0,...(t.load||{})},route:(t.route||[]).slice(),cars:(t.cars||[]).slice()}));
   for(const sr of (sv.rivals||[])){
     const rv=G.rivals.find(r=>r.id===sr.id);
-    if(rv){rv.sharePrice=sr.sharePrice;rv.shares=sr.shares;rv.active=!!sr.active;rv.tracks=sr.tracks.map(p=>p.slice())}}
+    if(rv){
+      rv.sharePrice=sr.sharePrice;rv.shares=sr.shares;rv.active=!!sr.active;rv.tracks=sr.tracks.map(p=>p.slice());
+      const built=new Set(rv.tracks.map(([a,b])=>pairKey(a,b)));
+      rv.plan=(rv.plan||[]).filter(([a,b])=>!built.has(pairKey(a,b)))}}
   G.news=null;G.modal=null;
   buildTerrain(curEraIdx());
   return true}
@@ -677,8 +680,8 @@ function stepTrains(dt){
     // Single-track passing check: opposing train on the same single track makes newer train briefly wait!
     t.wait=false;
     if(!trk.dbl){
-      const opp=G.trains.find(o=>o.id!==t.id&&o.from===t.to&&o.to===t.from&&o.prog>0.12&&o.prog<0.92);
-      if(opp&&t.id>opp.id&&t.prog<0.18){t.wait=true;continue}}
+      const opp=G.trains.find(o=>o.id!==t.id&&o.from===t.to&&o.to===t.from&&o.prog>0.08&&o.prog<0.94);
+      if(opp&&t.prog<0.18&&(opp.prog>t.prog||(opp.prog===t.prog&&t.id>opp.id))){t.wait=true;continue}}
     const uphill=Math.max(0,b.z-a.z)/(Math.max(200,trk.dist));
     const hasShop=(t.route||[]).some(id=>stById(id)?.fac?.workshop);
     const hillPen=clamp(1-uphill*5.5*(1.12-t.hill),0.32,1.0);
@@ -986,8 +989,8 @@ function ensureUI(){
   const wrap=el('div','');wrap.id='tycWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#1e1912;color:#f7eed6;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='tycTop';
-  top.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:7px 14px;background:linear-gradient(180deg,#3b2e1e,#241c12);border-bottom:2px solid #c9a24b;font-size:13px;z-index:2';
-  const hud=el('div','');hud.id='tycStats';hud.style.cssText='display:flex;flex-wrap:wrap;gap:6px 12px;flex:1;align-items:center;font-variant-numeric:tabular-nums';
+  top.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding:6px 10px;background:linear-gradient(180deg,#3b2e1e,#241c12);border-bottom:2px solid #c9a24b;font-size:12.5px;z-index:2';
+  const hud=el('div','');hud.id='tycStats';hud.style.cssText='display:flex;flex-wrap:wrap;gap:3px 10px;flex:1 1 280px;align-items:center;font-variant-numeric:tabular-nums';
   const spd=el('div','');spd.id='tycSpd';spd.style.cssText='display:flex;gap:4px';
   for(const[v,lbl]of[[0,'❚❚'],[1,'1×'],[3,'3×'],[6,'6×']]){
     const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';
@@ -1041,7 +1044,7 @@ function ensureUI(){
     if(!G.drag)return;const wasMove=G.drag.moved;G.drag=null;
     if(wasMove||G.news||G.modal)return;
     const r=cv.getBoundingClientRect(),[wx,wy]=s2w(e.clientX-r.left,e.clientY-r.top);
-    const st_=nearestStation(wx,wy,30/G.zoom);
+    const st_=nearestStation(wx,wy,(G.tool==='info'?18:30)/G.zoom);
     if(G.tool==='track'){
       if(!st_){G.sel=null;return}
       if(!G.sel){G.sel=st_;self.Sound?.tap?.()}
@@ -1071,7 +1074,7 @@ function renderHud(){
   const hud=$('tycStats');if(!hud)return;
   const nw=netWorth(),ec=ECON[G.econ]||ECON.normal;
   hud.innerHTML='';
-  const addChip=(lbl,val,col)=>{const sp=el('span','');sp.innerHTML=`<small style="opacity:.75">${lbl}</small> <b style="color:${col||'#ffd23c'}">${val}</b>`;hud.append(sp)};
+  const addChip=(lbl,val,col)=>{const sp=el('span','');sp.style.whiteSpace='nowrap';sp.innerHTML=`<small style="opacity:.75">${lbl}</small> <b style="color:${col||'#ffd23c'}">${val}</b>`;hud.append(sp)};
   addChip('',`${tr(MONTHS[G.month-1])} ${G.year}${G.olympicBoom?' 🏅':isWinter()?' ❄':''}`,'#fff');
   addChip('',tr(ec.n),ec.col);
   addChip(tr('Cash'),fmtKr(G.cash),G.cash>=0?'#37d67a':'#ff5a4a');
@@ -1144,7 +1147,7 @@ function renderModal(){
         const top=el('div','');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px';
         const inf=el('div','');inf.innerHTML=`<b>${t.name}</b> <small style="opacity:.8">[${carTxt}]</small>${t.wait?' <span style="color:#b52a20;font-weight:700">● Venter</span>':''}<br><small>${rtTxt} · ${tr('Capacity')} ${trainCap(t)} · ${tr('Earned')} ${fmtKr(t.rev||0)} · ${tr('Maint')}/år ${fmtKr(trainMaint(t))}</small>`;
         const acts=el('div','');acts.style.cssText='display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end';
-        acts.append(smBtn(tr('Edit'),()=>{G.selTrainId=G.selTrainId===t.id?null:t.id;renderModal()}));
+        acts.append(smBtn(G.selTrainId===t.id?tr('Close'):tr('Edit'),()=>{G.selTrainId=G.selTrainId===t.id?null:t.id;renderModal()}));
         const sell=smBtn(tr('Sell'),()=>{
           const val=Math.round((t.cost+(t.cars||[]).reduce((a,k)=>a+(CAR_TYPES[k]?.cost||0),0))*0.6);
           G.cash+=val;G.trains=G.trains.filter(q=>q.id!==t.id);if(G.selTrainId===t.id)G.selTrainId=null;
@@ -1184,7 +1187,7 @@ function renderModal(){
             ed.append(smBtn(tr('Upgrade to')+' '+best.name+' ('+fmtKr(upCost)+')',()=>{
               if(G.cash<upCost){say(tr('Not enough cash'),1500);return}
               G.cash-=upCost;G.expYr+=upCost;G.yrLog.build+=upCost;
-              t.spec=best.id;t.name=best.name;t.spd=best.spd;t.hill=best.hill;t.baseCap=best.cap;t.cap=best.cap;t.maint=best.maint;t.cost=best.cost;t.col=best.col;
+              t.spec=best.id;t.name=best.name;t.spd=best.spd;t.hill=best.hill;t.baseCap=best.cap;t.cap=best.cap;t.maint=best.maint;t.cost=best.cost;t.col=best.col;t.elec=!!best.elec;
               self.Sound?.whistle?.();renderModal();renderHud()},true))}
           box.append(ed)}
         m.append(box)}}
@@ -1315,7 +1318,7 @@ function finishGame(bankrupt=false){
   if(!bankrupt&&(nw>=600000||wonDaily))self.Sound?.fanfare?.();else if(!bankrupt)self.Sound?.cheer?.();else self.Sound?.buzz?.();
   card(c=>{
     c.append(el('p','over',(bankrupt?tr('Bankruptcy')+' · ':'')+'Railroad Tycoon: Oslo · '+G.year),el('h2','',fmtKr(nw)));
-    c.append(el('p','',tr(rankOf(nw))));
+    c.append(el('p','',bankrupt?tr('Insolvent — The bank seized your railway!'):tr(rankOf(nw))));
     const L=el('div','res one');
     const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Stations connected'),G.stations.filter(s=>s.owned).length+' / '+G.stations.length);
@@ -1348,11 +1351,12 @@ function menu(){
     const dSel=el('select',''),ySel=el('select','');
     for(const[k,d]of Object.entries(DIFFS)){const o=el('option','',tr(d.n)+' ('+fmtKr(d.cash)+')');o.value=k;if(k===pickDiff)o.selected=true;dSel.append(o)}
     for(const y of[1896,1925,1960]){const o=el('option','',y===1896?'1896 · Kristiania':y===1925?'1925 · Oslo':'1960 · T-bane');o.value=y;ySel.append(o)}
-    dSel.onchange=()=>{pickDiff=dSel.value};ySel.onchange=()=>{pickYear=+ySel.value};
+    const goSpan=el('span','',tr('Start 1896'));
+    dSel.onchange=()=>{pickDiff=dSel.value};ySel.onchange=()=>{pickYear=+ySel.value;goSpan.textContent='Start '+pickYear};
     opts.append(dSel,ySel);c.append(opts);
     self.OSLO_RETRO?.appendBeat(c,el,'tycoon','',0,false,'kr');
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
-    go.append(el('kbd','','Enter'),el('span','',tr('Start 1896')));go.onclick=()=>start(pickYear,pickDiff);
+    go.append(el('kbd','','Enter'),goSpan);go.onclick=()=>start(pickYear,pickDiff);
     if(hasSave()){
       const res=el('button','sec',tr('Continue')+' ('+mem.tycoonSave.year+')');
       res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='tycplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();fitView();renderHud()}};
@@ -1390,7 +1394,7 @@ const key=k=>{
   if((k==='Enter'||k==='Space')&&G.news){closeModal();return true}
   if(G.news||G.modal)return false;
   const pan=450/Math.max(0.03,G.zoom);
-  if(k==='Space'){G.speed=G.speed?0:(G.prevSpeed||1);renderHud();return true}
+  if(k==='Space'){if(G.speed>0){G.prevSpeed=G.speed;G.speed=0}else{G.speed=G.prevSpeed>0?G.prevSpeed:1}renderHud();return true}
   if(k==='Digit1'){G.speed=0;renderHud();return true}
   if(k==='Digit2'){G.speed=1;renderHud();return true}
   if(k==='Digit3'){G.speed=3;renderHud();return true}
