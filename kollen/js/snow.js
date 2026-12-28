@@ -40,8 +40,8 @@ export const SNOW_DIRECT = /* glsl */`{ float ndl=dot(geometryNormal,directLight
 export function snowMaterial(o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0 });
   return patch(m, {
-    key: 'snow' + (o.key || ''), defines: { CUSTOM_DIRECT: SNOW_DIRECT.replace(/\n/g, ' '), USE_FLOODMAP: '', ...(o.ao ? { USE_BAKED_AO: '' } : {}), ...(o.defines || {}) }, uniforms: o.uniforms, vPars: o.vPars, vMain: o.vMain,
-    fPars: SNOW_F + 'float snowSSS=1., snowGl=1., snowK=1.;\n' + (o.fPars || ''), fColor: /* glsl */`float vd=length(vViewPosition); snowFp=max(length(dFdx(vWPos)),length(dFdy(vWPos))); diffuseColor.rgb=vec3(.875,.895,.925); { vec3 nz_=texture2D(uNoise,vWPos.xz*.013).rgb; diffuseColor.rgb*=1.-.07*(nz_.r)-.05*texture2D(uNoise,vWPos.xz*.11).g*exp(-vd*.01); }\n` + (o.fColor || ''),
-    fNormal: /* glsl */`{ vec3 wn=transformNormalByInverseViewMatrix(normal,viewMatrix); wn=snowN(wn,vWPos,vd,${(o.grain ?? 1).toFixed(2)});\n` + (o.fNormal || '') + `\n normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`, fEmissive: o.fEmissive,
+    key: 'snow' + (o.key || ''), defines: { CUSTOM_DIRECT: SNOW_DIRECT.replace(/\n/g, ' '), USE_FLOODMAP: '', ...(o.ao ? { USE_BAKED_AO: '' } : {}), ...(o.defines || {}) }, uniforms: { ...o.uniforms, uGrain: { value: o.grain ?? 1 } }, vPars: o.vPars, vMain: o.vMain,
+    fPars: SNOW_F + 'uniform float uGrain; float snowSSS=1., snowGl=1., snowK=1.;\n' + (o.fPars || ''), fColor: /* glsl */`float vd=length(vViewPosition); snowFp=max(length(dFdx(vWPos)),length(dFdy(vWPos))); diffuseColor.rgb=vec3(.875,.895,.925); { vec3 nz_=texture2D(uNoise,vWPos.xz*.013).rgb; diffuseColor.rgb*=1.-.07*(nz_.r)-.05*texture2D(uNoise,vWPos.xz*.11).g*exp(-vd*.01); }\n` + (o.fColor || ''),
+    fNormal: /* glsl */`{ vec3 wn=transformNormalByInverseViewMatrix(normal,viewMatrix); wn=snowN(wn,vWPos,vd,uGrain);\n` + (o.fNormal || '') + `\n normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`, fEmissive: o.fEmissive,
   });
 }
