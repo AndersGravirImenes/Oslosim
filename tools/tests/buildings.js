@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path'),D=path.join(__dirname,'../../'),src=f=>fs.readFileSync(D+f,'utf8'),json=f=>JSON.parse(src(f)),LIST=process.argv.includes('--list');
 let bad=0;const fail=(m,L)=>{bad++;console.error('FAILED',m);for(const x of (LIST?L:L.slice(0,8)))console.error('   ',x);if(!LIST&&L.length>8)console.error('    and',L.length-8,'more, see --list')},check=(m,L)=>{if(L.length)fail(m+': '+L.length,L)};
 const c=vm.createContext({atob,console,postMessage(){}});vm.runInContext(src('common.js')+'\n'+src('earcut.js')+'\n;'+src('extra.js')+'\n;'+src('worker.js').replace(/^importScripts.*$/m,'')+';this.G={Reader,b64,inRing,replaced,shapeOf,covers,extraAxes,set:L=>{EXTRA=L}}',c);
-const{Reader:Rd,b64,inRing,replaced,shapeOf,extraAxes,set}=c.G,meta=json('data/meta.json'),[X,Y,NX,NY,T]=meta.grid,extra=json('data/extra.json'),at=(x,y)=>`(${Math.round(x)}, ${Math.round(y)})`;
+const{Reader:Rd,b64,inRing,replaced,shapeOf,extraAxes,set}=c.G,meta=json('data/meta.json'),[X,Y,NX,NY,T]=meta.grid,extra=[...json('data/extra.json'),...json('data/holmenkollen.json')],at=(x,y)=>`(${Math.round(x)}, ${Math.round(y)})`;
 // the buildings of a tile, read as fronts.py does: the parts of the roof are only stepped over
 function read(t,i,j){const r=new Rd(b64(t)),L=[],ring=()=>{const o=[];for(let n=r.u();n--;){r.p();o.push(r.x/10,r.y/10)}return o};
   for(let n=r.u();n--;){if(r.c()===9)r.u();for(let q=r.u();q--;)ring()}r.x=r.y=0;
@@ -19,7 +19,7 @@ const grid=b=>{if(b.g)return b.g;const g=[];for(let i=0;i<16;i++)for(let j=0;j<1
 if(all.length<130000)fail('buildings are missing',['only '+all.length+' left']);
 check('buildings with numbers that make no sense',all.filter(b=>b.st>8||!meta.pal[b.wall]||!meta.pal[b.rc]||b.o.length<6||!b.o.every(isFinite)||!(b.h>0&&b.h<150)||b.low>=b.h+.05&&b.st!==7).map(b=>`${at(b.cx,b.cy)} kind ${b.st}, colour ${b.wall}, height ${b.h}, from ${b.low}`));
 // 2 landmarks: nothing of the old building may stick out. Those that may stay are parts of the real building that the model leaves out, or another building beside it
-const STAYS={'Nasjonalmuseet':3,'Frammuseet':1,'Sørenga sjøbad':1};let gone=0;const hidden=new Set();
+const STAYS={'Frammuseet':1,'Sørenga sjøbad':1};let gone=0;const hidden=new Set();
 for(const h of extra){set([h]);const S=shapeOf(h),A=extraAxes(h),left=[];for(const b of near(...h.origin,Math.max(S.R||0,120)+60)){if(replaced(b.o,b.ox,b.oy,b.low)){hidden.add(b);gone++;continue}
     const g=grid(b),k=g.filter(([x,y])=>{const dx=x-h.origin[0],dy=y-h.origin[1],u=A.a*dx+A.b*dy,v=A.s*(A.a*dy-A.b*dx);return S.some(q=>q.length===3?Math.hypot(u-q[0],v-q[1])<=q[2]:u>=q[0]&&u<=q[2]&&v>=q[1]&&v<=q[3])}).length/(g.length||1);
     if(k>=.2)left.push(`${h.name}: ${Math.round(k*100)} % of the building at ${at(b.cx,b.cy)}, ${Math.round((b.x1-b.x0)*(b.y1-b.y0))} m2, is inside the model. Put a point in it in "hide"`)}
