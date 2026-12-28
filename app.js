@@ -3,7 +3,9 @@
 const $=i=>document.getElementById(i),UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Mac/.test(UA)&&navigator.maxTouchPoints>1,PHONE=matchMedia('(pointer:coarse)').matches;
 const app=()=>self.OSLO_APP||navigator.standalone||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches;
 // always the newest one: see android/ in README.md
-const APK='https://github.com/AndersGravirImenes/Oslosim/releases/latest/download/oslosim.apk',M=$('appMsg'),show=()=>{$('bApp').style.display=app()?'none':''};
+const APK='https://github.com/AndersGravirImenes/Oslosim/releases/latest/download/oslosim.apk',M=$('appMsg'),show=()=>{$('bApp').style.display=app()?'none':'';
+  // only in the app. The form opens in the phone's browser
+  $('bReport').style.display=app()?'inline-flex':'none'};
 // the button is the only way offered, so the browser does not get to offer its own. On Android the button uses what the browser gave.
 // Chrome gives it only after about half a minute on the page and a press, so a press before that waits. Some never give it, such as when the game is installed already
 let ask=null,wait=0,at=0,file=!('onbeforeinstallprompt'in self);
