@@ -9,15 +9,15 @@ let mem={best:[],tot:0,run:null,wp:{}};try{mem={...mem,...JSON.parse(localStorag
 // players by the name they type: each name has its own best times on this device. The one playing now sits directly in mem
 const nameOf=v=>typeof v==='string'?[...v.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,' ').replace(/\s+/g,' ').trim()].slice(0,20).join('').trim():'',okName=n=>/[\p{L}\p{N}]/u.test(n),keyOf=n=>'p_'+n.toLowerCase();
 if(!mem.P||typeof mem.P!=='object')mem.P={};mem.me=nameOf(mem.me);if(!okName(mem.me))mem.me='';
-const mine=()=>({n:mem.me,best:mem.best,tot:mem.tot,run:mem.run,courier:mem.courier,fly:mem.fly,amb:mem.amb,fire:mem.fire,taxi:mem.taxi,hunt:mem.hunt,huntR:mem.huntR,boat:mem.boat});
+const mine=()=>({n:mem.me,best:mem.best,tot:mem.tot,run:mem.run,courier:mem.courier,fly:mem.fly,amb:mem.amb,fire:mem.fire,taxi:mem.taxi,hunt:mem.hunt,huntR:mem.huntR,boat:mem.boat,boatS:mem.boatS,sled:mem.sled});
 const keep=()=>{if(mem.me)mem.P[keyOf(mem.me)]=mine();try{localStorage.setItem('oslo-race-3',JSON.stringify(mem))}catch(e){}};
 const ghostKey=(i,k=keyOf(mem.me))=>'oslo-ghost3-'+i+(k===mem.first?'':'-'+k);
 function setName(v){
   const n=nameOf(v);if(!okName(n))return false;const k=keyOf(n);
-  if(mem.me){keep();const o=keyOf(mem.me),q=mem.P[o];if(o!==k&&!q.best.some(Boolean)&&!q.tot&&!q.run&&!q.courier?.best&&!q.amb?.best&&!q.fire?.best&&!q.taxi?.best&&!q.boat?.best&&!q.hunt?.length&&!q.fly?.some(Boolean)&&o!==mem.first)delete mem.P[o]}
+  if(mem.me){keep();const o=keyOf(mem.me),q=mem.P[o];if(o!==k&&!q.best.some(Boolean)&&!q.tot&&!q.run&&!q.courier?.best&&!q.amb?.best&&!q.fire?.best&&!q.taxi?.best&&!q.boat?.best&&!q.boatS?.best&&!q.sled?.best&&!q.hunt?.length&&!q.fly?.some(Boolean)&&o!==mem.first)delete mem.P[o]}
   // times from before there were names go to the first name typed here
   else if(!mem.first){mem.first=k;if(!mem.P[k])mem.P[k]=mine()}
-  const q=mem.P[k]||{};mem.me=okName(nameOf(q.n))?nameOf(q.n):n;mem.best=Array.isArray(q.best)?q.best:[];mem.tot=q.tot||0;mem.run=q.run||null;mem.courier=q.courier;mem.amb=q.amb;mem.fire=q.fire;mem.taxi=q.taxi;mem.boat=q.boat;mem.hunt=Array.isArray(q.hunt)?q.hunt:[];mem.huntR=q.huntR||{};mem.fly=Array.isArray(q.fly)?q.fly:undefined;keep();Net.pull();menu();return true}
+  const q=mem.P[k]||{};mem.me=okName(nameOf(q.n))?nameOf(q.n):n;mem.best=Array.isArray(q.best)?q.best:[];mem.tot=q.tot||0;mem.run=q.run||null;mem.courier=q.courier;mem.amb=q.amb;mem.fire=q.fire;mem.taxi=q.taxi;mem.boat=q.boat;mem.boatS=q.boatS;mem.sled=q.sled;mem.hunt=Array.isArray(q.hunt)?q.hunt:[];mem.huntR=q.huntR||{};mem.fly=Array.isArray(q.fly)?q.fly:undefined;keep();Net.pull();menu();return true}
 const mode=()=>pl.ride?4:pl.tun?5:!pl.car?0:pl.car.ty===8?1:pl.car.ty===9?2:3;
 const away=()=>{const g=LEG[S.leg].e;return Math.hypot(g[0]-pl.x,g[1]-pl.y)};
 hooks.racing=()=>/^(run|count|brief|done|hurt|cbrief|ccount|courier|cdone|fmenu|fbrief|fcount|fly|fdown|fsink|fdone|abrief|acount|amb|adone|kbrief|kcount|fire|kdone|tbrief|tcount|taxi|tdone)$/.test(S.mode);
@@ -34,15 +34,15 @@ const Net={db:null,user:null,room:null,id:null,times:new Map(),names:{},peers:[]
     use('db').then(d=>{this.db=d;if(!d){this.paint();return}d.collection('times').onSnapshot(s=>{this.ok=true;this.times.clear();this.raw={};for(const q of s.docs){const raw=q.data()||{};this.raw[q.id]=raw;this.times.set(q.id,this.list(raw))}this.live=!s.metadata?.fromCache;this.who([...this.times.keys()]);this.pull()},()=>{this.ok=false;this.paint()})});
     use('room').then(r=>{this.room=r;if(!r)return;r.onPeers(c=>{this.peers=c.peers.filter(p=>!p.sameTab&&p.kind==='viewer');this.who(this.peers.map(p=>p.by).filter(Boolean));for(const p of c.joined)if(p.presence?.go?.id)this.seen.add(p.presence.go.id);for(const p of c.updated){const g=p.presence?.go;if(!p.sameTab&&g&&typeof g.id==='string'&&!this.seen.has(g.id)){this.seen.add(g.id);invite(g.id,this.peer(p))}}this.online()},()=>{this.peers=[];this.online()})})},
   // the named players in one account's record; times from before there were names have an empty name
-  list(raw){const ok=t=>typeof t==='number'&&isFinite(t)&&t>15&&t<36000?t:0,kr=v=>typeof v==='number'&&v>0&&v<20000?Math.round(v):0,fl=v=>LEGF.map((_,i)=>{const x=v?.fl?.[i];return i<3?ok(x):typeof x==='number'&&x>0&&x<(i===3?301:26000)?Math.round(x):0}),one=(n,v,c)=>({n,l:LEG.map((_,i)=>ok(v?.l?.[i])),m:LEG.map((_,i)=>String(v?.m?.[i]??'').slice(0,40)),tot:ok(v?.tot),kr:kr(c),am:kr(v?.am),fl:fl(v)});
+  list(raw){const ok=t=>typeof t==='number'&&isFinite(t)&&t>15&&t<36000?t:0,okR=t=>typeof t==='number'&&isFinite(t)&&t>10&&t<3600?t:0,kr=v=>typeof v==='number'&&v>0&&v<20000?Math.round(v):0,fl=v=>LEGF.map((_,i)=>{const x=v?.fl?.[i];return i<3?ok(x):typeof x==='number'&&x>0&&x<(i===3?301:26000)?Math.round(x):0}),one=(n,v,c)=>({n,l:LEG.map((_,i)=>ok(v?.l?.[i])),m:LEG.map((_,i)=>String(v?.m?.[i]??'').slice(0,40)),tot:ok(v?.tot),kr:kr(c),am:kr(v?.am),fi:kr(v?.fi),tx:kr(v?.tx),bts:okR(v?.bts),btl:okR(v?.btl),sl:okR(v?.sl),fl:fl(v)});
     if(Array.isArray(raw.p)){const seen=new Set();return raw.p.slice(0,40).map(v=>one(nameOf(v?.n),v,v?.kr)).filter(v=>okName(v.n)&&!seen.has(keyOf(v.n))&&seen.add(keyOf(v.n)))}
     return raw.v3||raw.courier?[one('',raw.v3,raw.courier?.best)]:[]},
   // everyone on the board: shared players, and those who have played on this device
-  all(){const A=[],me=mem.me?keyOf(mem.me):'';for(const[id,L]of this.times)for(const v of L)A.push({...v,id,k:keyOf(v.n),n:v.n||this.names[id]||'Another player',me:id===this.id&&!!v.n&&keyOf(v.n)===me});
-    for(const k in mem.P){const q=mem.P[k],l=LEG.map((_,i)=>q.best?.[i]?.t||0),m=LEG.map((_,i)=>q.best?.[i]?.m||''),o=this.id&&A.find(v=>v.id===this.id&&v.k===k);if(o){o.l=o.l.map((t,i)=>{if(l[i]&&(!t||l[i]<t)){o.m[i]=m[i];return l[i]}return t});if(q.tot&&(!o.tot||q.tot<o.tot))o.tot=q.tot;o.kr=Math.max(o.kr,q.courier?.best||0);o.am=Math.max(o.am,q.amb?.best||0);o.fl=flBest(o.fl,q.fly)}else A.push({n:q.n,l,m,tot:q.tot||0,kr:q.courier?.best||0,am:q.amb?.best||0,fl:flBest([],q.fly),id:'',k,me:k===me})}return A},
+  all(){const A=[],me=mem.me?keyOf(mem.me):'',mn=(a,b)=>a&&b?Math.min(a,b):a||b;for(const[id,L]of this.times)for(const v of L)A.push({...v,id,k:keyOf(v.n),n:v.n||this.names[id]||'Another player',me:id===this.id&&!!v.n&&keyOf(v.n)===me});
+    for(const k in mem.P){const q=mem.P[k],l=LEG.map((_,i)=>q.best?.[i]?.t||0),m=LEG.map((_,i)=>q.best?.[i]?.m||''),o=this.id&&A.find(v=>v.id===this.id&&v.k===k);if(o){o.l=o.l.map((t,i)=>{if(l[i]&&(!t||l[i]<t)){o.m[i]=m[i];return l[i]}return t});if(q.tot&&(!o.tot||q.tot<o.tot))o.tot=q.tot;o.kr=Math.max(o.kr,q.courier?.best||0);o.am=Math.max(o.am,q.amb?.best||0);o.fi=Math.max(o.fi||0,q.fire?.best||0);o.tx=Math.max(o.tx||0,q.taxi?.best||0);o.bts=mn(o.bts,q.boatS?.best||0);o.btl=mn(o.btl,q.boat?.best||0);o.sl=mn(o.sl,q.sled?.best||0);o.fl=flBest(o.fl,q.fly)}else A.push({n:q.n,l,m,tot:q.tot||0,kr:q.courier?.best||0,am:q.amb?.best||0,fi:q.fire?.best||0,tx:q.taxi?.best||0,bts:q.boatS?.best||0,btl:q.boat?.best||0,sl:q.sled?.best||0,fl:flBest([],q.fly),id:'',k,me:k===me})}return A},
   // brings the player's own times from other devices here, and sends what is new
   pull(){if(!this.db||!this.id||!this.live||!mem.me)return;const L=this.times.get(this.id)||[],k=keyOf(mem.me),named=Array.isArray(this.raw[this.id]?.p),v=named?L.find(v=>keyOf(v.n)===k):L[0];
-    if(v){v.l.forEach((t,i)=>{if(t&&(!mem.best[i]?.t||t<mem.best[i].t))mem.best[i]={t,m:v.m[i]}});if(v.tot&&(!mem.tot||v.tot<mem.tot))mem.tot=v.tot;if(v.kr>(mem.courier?.best||0))mem.courier={n:0,d:0,...mem.courier,best:v.kr};if(v.am>(mem.amb?.best||0))mem.amb={n:0,d:0,...mem.amb,best:v.am};if(v.fl.some(Boolean))mem.fly=flBest(v.fl,mem.fly);keep()}
+    if(v){v.l.forEach((t,i)=>{if(t&&(!mem.best[i]?.t||t<mem.best[i].t))mem.best[i]={t,m:v.m[i]}});if(v.tot&&(!mem.tot||v.tot<mem.tot))mem.tot=v.tot;if(v.kr>(mem.courier?.best||0))mem.courier={n:0,d:0,...mem.courier,best:v.kr};if(v.am>(mem.amb?.best||0))mem.amb={n:0,d:0,...mem.amb,best:v.am};if(v.fi>(mem.fire?.best||0))mem.fire={n:0,d:0,...mem.fire,best:v.fi};if(v.tx>(mem.taxi?.best||0))mem.taxi={n:0,rides:0,...mem.taxi,best:v.tx};if(v.bts&&(!mem.boatS?.best||v.bts<mem.boatS.best))mem.boatS={best:v.bts};if(v.btl&&(!mem.boat?.best||v.btl<mem.boat.best))mem.boat={best:v.btl};if(v.sl&&(!mem.sled?.best||v.sl<mem.sled.best))mem.sled={best:v.sl};if(v.fl.some(Boolean))mem.fly=flBest(v.fl,mem.fly);keep()}
     this.save();menu()},
   async who(ids){if(this.user&&ids.length){const p=await this.user.profiles([...new Set(ids)]).catch(()=>null);if(p)for(const k in p)this.names[k]=p[k].name||''}this.paint()},
   peer(p){const n=nameOf(p.presence?.nm);return okName(n)?n:this.name(p.by)},
@@ -51,8 +51,8 @@ const Net={db:null,user:null,room:null,id:null,times:new Map(),names:{},peers:[]
   top(i,n=5){return this.all().map(v=>({...v,t:i<0?v.tot:v.l[i]})).filter(v=>v.t).sort((a,b)=>a.t-b.t).slice(0,n)},
   shifts(){return this.all().filter(v=>v.kr).map(v=>({...v,t:v.kr})).sort((a,b)=>b.t-a.t).slice(0,5)},
   ambs(){return this.all().filter(v=>v.am).map(v=>({...v,t:v.am})).sort((a,b)=>b.t-a.t).slice(0,5)},
-  async save(){if(!this.db||!this.id||!this.live||this.write===false)return;const raw=this.raw[this.id]||{},had=Array.isArray(raw.p),L=had?this.list(raw):[],p=new Map(L.map(v=>[keyOf(v.n),v]));
-    for(const k in mem.P){const q=mem.P[k],o=p.get(k),l=LEG.map((_,i)=>{const a=q.best?.[i]?.t||0,b=o?.l[i]||0;return a&&b?Math.min(a,b):a||b}),m=LEG.map((_,i)=>q.best?.[i]&&(!o?.l[i]||q.best[i].t<=o.l[i])?q.best[i].m||'':o?.m[i]||''),tot=q.tot&&o?.tot?Math.min(q.tot,o.tot):q.tot||o?.tot||0,kr=Math.max(o?.kr||0,q.courier?.best||0),am=Math.max(o?.am||0,q.amb?.best||0),fl=flBest(o?.fl||[],q.fly);if(tot||kr||am||fl.some(Boolean)||l.some(Boolean))p.set(k,{n:o?.n||q.n,l,m,tot,kr,am,fl})}
+  async save(){if(!this.db||!this.id||!this.live||this.write===false)return;const raw=this.raw[this.id]||{},had=Array.isArray(raw.p),L=had?this.list(raw):[],p=new Map(L.map(v=>[keyOf(v.n),v])),mn=(a,b)=>a&&b?Math.min(a,b):a||b;
+    for(const k in mem.P){const q=mem.P[k],o=p.get(k),l=LEG.map((_,i)=>{const a=q.best?.[i]?.t||0,b=o?.l[i]||0;return a&&b?Math.min(a,b):a||b}),m=LEG.map((_,i)=>q.best?.[i]&&(!o?.l[i]||q.best[i].t<=o.l[i])?q.best[i].m||'':o?.m[i]||''),tot=mn(q.tot,o?.tot||0),kr=Math.max(o?.kr||0,q.courier?.best||0),am=Math.max(o?.am||0,q.amb?.best||0),fi=Math.max(o?.fi||0,q.fire?.best||0),tx=Math.max(o?.tx||0,q.taxi?.best||0),bts=mn(o?.bts||0,q.boatS?.best||0),btl=mn(o?.btl||0,q.boat?.best||0),sl=mn(o?.sl||0,q.sled?.best||0),fl=flBest(o?.fl||[],q.fly);if(tot||kr||am||fi||tx||bts||btl||sl||fl.some(Boolean)||l.some(Boolean))p.set(k,{n:o?.n||q.n,l,m,tot,kr,am,fi,tx,bts,btl,sl,fl})}
     const out=[...p.values()].slice(0,40),s=JSON.stringify(out);if(!out.length||s===JSON.stringify(L)||s===this.sent)return;this.sent=s;
     try{await this.db.doc('times/'+this.id).set({...raw,p:out,at:Date.now()})}catch(e){console.warn('times not shared',e.code);this.sent='';this.write=false;this.paint()}},
   saveShift(){return this.save()},
@@ -75,8 +75,9 @@ function menu(){
   if(top.length){L.append(el('h3','','Fastest over all ten'));top.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',fmt(v.t)));L.append(d)})}
   const q=Net.shifts();if(q.length){L.append(el('h3','','Best courier shifts'));q.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t+' kr'));L.append(d)})}
   const A=Net.ambs();if(A.length){L.append(el('h3','','Best ambulance shifts'));A.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t+' p'));L.append(d)})}
-  {const K=Object.keys(mem.P).map(k=>({n:mem.P[k].n,t:mem.P[k].fire?.best||0,me:!!mem.me&&k===keyOf(mem.me)})).filter(v=>v.t).sort((a,b)=>b.t-a.t).slice(0,5);if(K.length){L.append(el('h3','','Best fire shifts'));K.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t+' p'));L.append(d)})}}
-  {const X=Object.keys(mem.P).map(k=>({n:mem.P[k].n,t:mem.P[k].taxi?.best||0,me:!!mem.me&&k===keyOf(mem.me)})).filter(v=>v.t).sort((a,b)=>b.t-a.t).slice(0,5);if(X.length){L.append(el('h3','','Best taxi shifts'));X.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t+' kr'));L.append(d)})}}
+  {const K=Net.all().filter(v=>v.fi).map(v=>({...v,t:v.fi})).sort((a,b)=>b.t-a.t).slice(0,5);if(K.length){L.append(el('h3','','Best fire shifts'));K.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t+' p'));L.append(d)})}}
+  {const X=Net.all().filter(v=>v.tx).map(v=>({...v,t:v.tx})).sort((a,b)=>b.t-a.t).slice(0,5);if(X.length){L.append(el('h3','','Best taxi shifts'));X.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t+' kr'));L.append(d)})}}
+  for(const[k,t]of[['bts','Best fjord race (short)'],['btl','Best fjord race (long)'],['sl','Best sled races']]){const Q=Net.all().filter(v=>v[k]).map(v=>({...v,t:v[k]})).sort((a,b)=>a.t-b.t).slice(0,5);if(Q.length){L.append(el('h3','',t));Q.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',fmt(v.t)));L.append(d)})}}
   {const F=Fl?.recs()||[];if(F.length){L.append(el('h3','','Paraglider'));F.forEach(v=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','','·'),el('span','',v.t+': '+v.n),el('em','',v.v));L.append(d)})}}
   $('share').textContent=!Net.db?'Names and results are saved in this browser.':Net.write===false?'You can see the shared times. To post your own, ask the owner for edit access.':'Names and results are shared with everyone who can open this page.';
   const run=mem.run;$('bResume').style.display=run?'':'none';if(run)$('bResume').textContent='Continue race from leg '+(run.i+1);
@@ -88,7 +89,7 @@ function useName(){if(!setName(who.value)){$('nameMsg').textContent=who.value.tr
 const named=()=>!asking&&!!mem.me||useName();
 $('nameForm').onsubmit=e=>{e.preventDefault();useName()};who.oninput=()=>{$('nameMsg').textContent='';$('nameForm').classList.remove('bad')};
 $('nameEdit').onclick=()=>{asking=true;who.value='';paintName();who.focus()};$('nameNo').onclick=()=>{asking=false;$('nameMsg').textContent='';$('nameForm').classList.remove('bad');paintName()};
-for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bAmb,#bFire,#bTaxi,#bHunt,#bBoatRace,#bResume,#bLive,#bPresence,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
+for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bAmb,#bFire,#bTaxi,#bHunt,#bBoatRace,#bSledRace,#bResume,#bLive,#bPresence,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
 paintName();
 // the start menu has three pages: the main choices, the games, and co-create
 function page(p){const s=$('start');s.classList.toggle('gp',p==='gp');s.classList.toggle('cp',p==='cp');s.scrollTop=0}
@@ -105,7 +106,7 @@ $('bHome').onclick=()=>{$('go').click();if(st.playing)Homes.open()};
 if($('bHome2'))$('bHome2').onclick=$('bHome').onclick;
 if($('bTour2'))$('bTour2').onclick=()=>Homes.tour();
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
-hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;menu()};
+hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bSledRace','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;menu()};
 hooks.free=()=>{S.mode='free';S.live=null;self.OSLO_NET?.raceOver?.();S.wp=[];S.wi=0;S.gps=null;gpsRt=null;gpsArm=false;st.hold=false;card(null);document.body.classList.remove('race')};
 $('bLive').onclick=()=>{const id=Math.random().toString(36).slice(2,10);Net.seen.add(id);Net.room.presence({nm:mem.me,go:{id,t:Date.now()}}).catch(()=>{});Net.online();setTimeout(()=>Net.room?.presence({go:null}).catch(()=>{}),66000);joinLive(id,LOBBY)};
 function joinLive(id,left){self.OSLO_NET?.setLive?.(true,true);Net.online();S.full=true;S.times=[];S.via=[];S.live=id;$('invite').style.display='none';brief(0,left)}
@@ -338,6 +339,7 @@ hooks.map=(c,X,Y,s,used)=>{
 const Co=Courier({O,S,el,card,fmt,km,cap,Net,mem,keep,tag,panel,enter,toMenu,pin});
 Fl=Flight({O,S,el,card,fmt,km,Net,mem,keep,keyOf,tag,panel,enter,toMenu,pin,pos});
 const Am=Ambulance({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Fi=Fire({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Hu=Hunt({O,S,el,card,km,mem,keep,tag,panel,enter,toMenu}),Tx=Taxi({O,S,el,card,fmt,km,mem,keep,tag,panel,enter,toMenu}),Fn=Fun(O),He=Heli({O,S,panel,Fl});hooks.air=dt=>He.air(dt)||Fl.air(dt);hooks.flying=()=>He.on||Fl.flying();
-if($('bBoatRace'))$('bBoatRace').onclick=e=>{e.currentTarget.blur();Fn.startRace(S,mem,keep,enter,panel)};
+if($('bBoatRace'))$('bBoatRace').onclick=e=>{e.currentTarget.blur();Fn.pickFjordRoute(S,mem,keep,enter,panel,card,toMenu)};
+if($('bSledRace'))$('bSledRace').onclick=e=>{e.currentTarget.blur();Fn.startSledRace(S,mem,keep,enter,panel)};
 menu();Net.init();Net.online();self.OSLO_RACE={Fl,Co,Am,Fi,Hu,Tx,Fn,He,S,Net,mem,setName,brief,count,finish,restart,toMenu,openStops,pos,LEG};
 }

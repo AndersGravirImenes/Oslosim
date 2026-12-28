@@ -70,5 +70,7 @@ export function okPay(v, log) {
   return sum === v;
 }
 // Ambulance shifts are kept as number 25, without a route. Points come in steps of five
-export const AM = 25;
+export const AM = 25, FI = 26, TX = 27, BTS = 28, BTL = 29, SL = 30;
 export const okShift = v => Number.isInteger(v) && v > 0 && v <= 6000 && v % 5 === 0;
+export const okTaxi = v => Number.isInteger(v) && v > 0 && v <= 15000;
+export const okRaceT = v => num(v) && v > 10 && v < 3600;

@@ -1,7 +1,7 @@
 // Shared records for Oslo Simulator. One Durable Object holds everything and keeps a WebSocket open to each player.
 // A browser is known by a random secret it made itself. Others only ever see a hash of it.
 import { DurableObject } from 'cloudflare:workers';
-import { N, FL, NF, checkLeg, checkFlight, costOf, valueOf, okPay, AM, okShift, cleanName, okName, keyOf, cleanVia } from './check.js';
+import { N, FL, NF, checkLeg, checkFlight, costOf, valueOf, okPay, AM, FI, TX, BTS, BTL, SL, okShift, okTaxi, okRaceT, cleanName, okName, keyOf, cleanVia } from './check.js';
 import { homesPath } from './homes.js';
 export { Homes } from './homes.js';
 import HIDDEN from './hidden-names.json' with { type: 'json' };
@@ -120,6 +120,12 @@ export class City extends DurableObject {
         if (!okShift(s.am)) no.push('ambulance shift');
         else if (!was || costOf(4, s.am) < was.t) { this.sql.exec('INSERT OR REPLACE INTO leg VALUES(?,?,?,?,?,?,?)', id, k, AM, costOf(4, s.am), '', null, now); ch = true; }
       }
+      for (const [val, slot, ok, hi, tag] of [[s.fi, FI, okShift, true, 'fire shift'], [s.tx, TX, okTaxi, true, 'taxi shift'], [s.bts, BTS, okRaceT, false, 'fjord short'], [s.btl, BTL, okRaceT, false, 'fjord long'], [s.sl, SL, okRaceT, false, 'sled race']]) {
+        if (typeof val !== 'number') continue;
+        if (!ok(val)) { no.push(tag); continue; }
+        const cost = hi ? costOf(4, val) : Math.round(val * 10) / 10, was = this.rows('SELECT t FROM leg WHERE id=? AND k=? AND i=?', id, k, slot)[0];
+        if (!was || cost < was.t) { this.sql.exec('INSERT OR REPLACE INTO leg VALUES(?,?,?,?,?,?,?)', id, k, slot, cost, '', null, now); ch = true; }
+      }
       if (ch) this.sql.exec('INSERT INTO player VALUES(?,?,?,?,?,?) ON CONFLICT(id,k) DO UPDATE SET tot=excluded.tot,kr=excluded.kr,at=excluded.at', id, k, n, tot, kr, now);
       return ch;
     });
@@ -128,14 +134,14 @@ export class City extends DurableObject {
   // everybody who is among the best at something
   top() {
     const S = new Set(), add = r => { let c = 0; for (const v of r) { if (hidden.has(v.k)) continue; S.add(v.id + ' ' + v.k); if (++c >= TOP) break; } }, lim = TOP + hidden.size;
-    for (let i = 0; i <= AM; i++) if (i < N || i >= FL) add(this.rows('SELECT id,k FROM leg WHERE i=? ORDER BY t LIMIT ?', i, lim));
+    for (let i = 0; i <= SL; i++) if (i < N || i >= FL) add(this.rows('SELECT id,k FROM leg WHERE i=? ORDER BY t LIMIT ?', i, lim));
     add(this.rows('SELECT id,k FROM player WHERE tot>0 ORDER BY tot LIMIT ?', lim)); add(this.rows('SELECT id,k FROM player WHERE kr>0 ORDER BY kr DESC LIMIT ?', lim));
     return [...S].map(v => this.one(v.slice(0, 20), v.slice(21)));
   }
   one(id, k) {
-    const q = this.rows('SELECT n,tot,kr FROM player WHERE id=? AND k=?', id, k)[0], l = Array(N).fill(0), m = Array(N).fill(''), fl = Array(NF).fill(0); let am = 0;
-    for (const g of this.rows('SELECT i,t,m FROM leg WHERE id=? AND k=?', id, k)) if (g.i === AM) am = valueOf(4, g.t); else if (g.i >= FL) fl[g.i - FL] = Math.round(valueOf(g.i - FL, g.t) * 10) / 10; else { l[g.i] = g.t; m[g.i] = g.m; }
-    return { id, k, n: q.n, l, m, tot: q.tot, kr: q.kr, am, fl };
+    const q = this.rows('SELECT n,tot,kr FROM player WHERE id=? AND k=?', id, k)[0], l = Array(N).fill(0), m = Array(N).fill(''), fl = Array(NF).fill(0); let am = 0, fi = 0, tx = 0, bts = 0, btl = 0, sl = 0;
+    for (const g of this.rows('SELECT i,t,m FROM leg WHERE id=? AND k=?', id, k)) if (g.i === AM) am = valueOf(4, g.t); else if (g.i === FI) fi = valueOf(4, g.t); else if (g.i === TX) tx = valueOf(4, g.t); else if (g.i === BTS) bts = g.t; else if (g.i === BTL) btl = g.t; else if (g.i === SL) sl = g.t; else if (g.i >= FL) fl[g.i - FL] = Math.round(valueOf(g.i - FL, g.t) * 10) / 10; else { l[g.i] = g.t; m[g.i] = g.m; }
+    return { id, k, n: q.n, l, m, tot: q.tot, kr: q.kr, am, fi, tx, bts, btl, sl, fl };
   }
   // the best, and always this browser's own players
   board(id, top = this.top()) {
