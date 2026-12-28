@@ -47,8 +47,9 @@ def read(jpeg):
     # every single answer is kept, so that the rule in decide() can be changed later without asking again
     A=dict(front=[ask('front',c) for c in cuts],material=[ask('material',c) for c in(cuts[0],*walls)],windows=[ask('windows',c) for c in(cuts[0],walls[0])],shop=[ask('shop',c) for c in low],floors=[ask('floors',c) for c in cuts[:2]])
     C=[(n,*measured(c,n)) for c in(cuts[0],*walls) for n in[ask('wall',c)]];g=cuts[0].convert('L').resize((400,300));e=list(g.getdata())
-    A.update(walls=C,balconies=ask('balconies',cuts[0]),ground_hex=ask('ground',low[0]),trim_hex=ask('trim',walls[0]),box=b,found=found,dark=dark,sharp=round(statistics.mean(abs(e[i]-e[i+1]) for i in range(0,len(e)-1,3)),1));return{**decide(A),'all':A}
-def decide(A):
+    A.update(walls=C,balconies=ask('balconies',cuts[0]),ground_hex=ask('ground',low[0]),trim_hex=ask('trim',walls[0]),box=b,found=found,dark=dark,sharp=round(statistics.mean(abs(e[i]-e[i+1]) for i in range(0,len(e)-1,3)),1));q=R.read(jpeg);A['quick']=q if 'no' not in q else None;return{**decide(A,A['quick']),'all':A}
+def decide(A,quick=None):
+    # quick is the answer of reader.py to the same photo. The two are wrong about different buildings, so they vote together (seen on 20 buildings where they disagree)
     # the kind of front follows from what the wall is made of and what is on the ground floor; the direct question decides where these say too little
     front,fs=vote(A['front']);mat,ms=vote(A['material']);win,_=vote(A['windows']);shop=A['shop'];n=statistics.median_low(A['floors']);C=[c[1] for c in A['walls']]
     if mat=='wood' and(ms==1 or front=='wood') or front=='wood' and fs==1:style='wood'
@@ -56,6 +57,13 @@ def decide(A):
     elif all(shop) or any(shop) and front=='shops':style='shops'
     elif win=='curtain' and n>1 or mat=='glass' or front=='office' and win=='bands':style='office'
     else:style='plaster'
+    if quick:
+        middle=A['box'][1]-30<=500<=A['box'][3]+30 # the camera points at the building, so a box beside the middle is around another one
+        if not middle:return dict(quick,sure=0)
+        if style!='wood':
+            # each says one thing: the quick answer, the direct question, and what is seen on the ground floor. Shops need two of the three
+            shops=(quick['style']=='shops')+(front=='shops')+all(shop);office=(quick['style']=='office')+(front=='office')+(win!='single' or mat=='glass')
+            style='shops' if shops>1 else 'office' if office>1 else 'plaster'
     d=lambda a,q:R.far(R.lab(rgb(a)),R.lab(rgb(q)));wall=min(C,key=lambda a:sum(d(a,q) for q in C))
     return dict(style=style,wall=wall,material=mat,windows=win,floors=n,balconies=A['balconies'],sure=round((fs+ms)/2,2))
 rgb=lambda h:[int(h[i:i+2],16) for i in(1,3,5)]
