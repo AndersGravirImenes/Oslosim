@@ -23,6 +23,8 @@ jobs:
           node tools/tests/trains.js
       - name: Rules for houses
         run: node tools/tests/house.js
+      - name: Every building in the city
+        run: node tools/tests/buildings.js
       - name: Shared houses
         working-directory: server
         run: |
