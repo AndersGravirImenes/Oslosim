@@ -62,7 +62,7 @@ function start(){if(S.mode!=='kbrief')return;if(!D){say('Loading the addresses')
 function off(){G.spray=null;pl.tough=null;city.siren=false;city.sz=null;city.hitPed=null}
 function end(){
   S.mode='kdone';G.on=false;off();st.hold=true;if(st.map)O.act.map(false);pl.vx=pl.vy=pl.om=0;$('jobs').style.display=$('jstrip').style.display='none';const T=G.pts,old=mem.fire?.best||0,best=T>old,t0=performance.now(),n=G.done.length;
-  mem.fire={best:Math.max(T,old),n:(mem.fire?.n||0)+1,d:best?n:mem.fire?.d||0};keep();
+  mem.fire={best:Math.max(T,old),n:(mem.fire?.n||0)+1,d:best?n:mem.fire?.d||0};keep();if(best)Net.save();
   card(c=>{c.append(el('p','over',G.why?'The shift ended early':'Shift over'),el('h2','',pts(T)));if(G.why)c.append(el('p','ask',G.why+'.'));
     c.append(el('p','',(n===1?'1 fire':n+' fires')+' put out'+(G.late?', '+G.late+' of them late':'')+'. '+(!T?'':best?(old?pts(T-old)+' better than your best. ':'Your first shift with points. '):T===old?'The same as your best. ':pts(old-T)+' behind your best. ')+(G.body>99.5?G.why?'':'Not a scratch on the fire engine.':G.body<=0?'':'The fire engine is '+Math.round(100-G.body)+' % damaged.')));
     if(n){const L=el('div','res one');G.done.forEach((j,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',j.what+', '+addr(j.p)),el('em','',j.got+' p'));L.append(r)});c.append(L)}

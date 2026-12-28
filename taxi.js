@@ -1,6 +1,6 @@
 // Oslo Taxi: a ten minute shift. Pick up waving passengers at stops and squares, drive smoothly to real Oslo addresses, earn taximeter fare + tip.
 function Taxi(X){
-const{O,S,el,card,fmt,km,mem,keep,tag,panel,enter,toMenu}=X,{st,city,pl,bus,world,cam,say}=O,$=i=>document.getElementById(i);
+const{O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}=X,{st,city,pl,bus,world,cam,say}=O,$=i=>document.getElementById(i);
 const SHIFT=600,BASE_FARE=52,PER_KM=16.5,PER_MIN=7.5,PICK_R=20,DROP_R=22;
 const STANDS=[
   {x:168,y:109,n:'Oslo S'},{x:-880,y:488,n:'Nationaltheatret'},{x:-56,y:544,n:'Youngstorget'},
@@ -55,7 +55,7 @@ function off(){pl.tough=null;G.cur=null;rt=null}
 function end(){
   S.mode='tdone';G.on=false;off();st.hold=true;if(st.map)O.act.map(false);pl.vx=pl.vy=pl.om=0;
   const T=Math.round(G.tot),old=mem.taxi?.best||0,best=T>old,n=G.rides.length,t0=performance.now();
-  mem.taxi={best:Math.max(T,old),n:(mem.taxi?.n||0)+1,rides:best?n:mem.taxi?.rides||0};keep();
+  mem.taxi={best:Math.max(T,old),n:(mem.taxi?.n||0)+1,rides:best?n:mem.taxi?.rides||0};keep();if(best)Net.save();
   card(c=>{
     c.append(el('p','over',tr('Shift over')),el('h2','',kr(T)));
     c.append(el('p','',n+' '+(n===1?tr('ride'):tr('rides'))+' · '+tr('Tips')+': '+kr(G.tip)+(best&&T>0?' · '+tr('New personal best!'):'')));
