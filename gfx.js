@@ -552,6 +552,7 @@ function render(V){frameN++;
   // 1 shadow map, snapped to texels (in Eco mode, skip every 2nd frame when camera barely moved)
   const skipSh=V.eco&&lastSh&&!V.tunnel&&!lastSh.tun&&lastSh.sn===V.snow&&(frameN&1)&&Math.hypot(cx-lastSh.cx,cy-lastSh.cy)<6&&Math.abs(h-lastSh.h)<3&&Math.abs(tilt-lastSh.tilt)<.02&&Math.abs(yaw-lastSh.yaw)<.02&&Math.abs(L.sun[0]-lastSh.sun[0])<.005&&Math.abs(L.sun[2]-lastSh.sun[2])<.005;
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,htT);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,svT);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,leafT);gl.activeTexture(gl.TEXTURE0);
+  const bl=(src,dst,dx,dy,th=0)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);use(blur,{uD:[dx,dy],uTh:th});gl.drawArrays(gl.TRIANGLES,0,3)}; // the bloom at the end uses it too, also when the shadows are skipped
   let SM;
   if(skipSh){SM=lastSh.SM;gl.disable(gl.DEPTH_TEST)}
   else{
@@ -568,7 +569,7 @@ function render(V){frameN++;
     // 2 footprints blurred into ambient occlusion
     gl.disable(gl.DEPTH_TEST);const AM=new Float32Array([1/half,0,0,0,0,1/half,0,0,0,0,-.001,0,-ax0/half,-ay/half,0,1]);
     gl.bindFramebuffer(gl.FRAMEBUFFER,ao[0].f);gl.viewport(0,0,AON,AON);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);if(!high||h<560){use(maskP,{uVP:AM});drawB(maskP,TV)}
-    gl.bindVertexArray(empty);const bl=(src,dst,dx,dy,th=0)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);use(blur,{uD:[dx,dy],uTh:th});gl.drawArrays(gl.TRIANGLES,0,3)};
+    gl.bindVertexArray(empty);
     const br=Math.max(.35/AON,1.0/(2*half));bl(ao[0].t,ao[1],br,0);bl(ao[1].t,ao[0],0,br);
     lastSh={SM,cx,cy,h,tilt,yaw,sun:L.sun,tun:!!V.tunnel,sn:V.snow};
   }
