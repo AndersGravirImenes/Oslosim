@@ -238,6 +238,8 @@ const D={
   'That is enough photos for today':'Det er nok bilder for i dag',
   'Many photos are waiting. Try again later':'Mange bilder venter. Prøv igjen senere',
   'That photo is gone':'Bildet er borte',
+  'GOAL at Spikersuppa!':'MÅL på Spikersuppa!',
+  'Spikersuppa ice rink! Skate and shoot the puck into the goals':'Spikersuppa skøytebane! Skøyte og skyt pucken i mål',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};

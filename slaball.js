@@ -99,7 +99,7 @@ function tick(dt){
     else if(b.state==='toss'){
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.z=Math.max(.3,1.1+Math.sin(Math.min(1,dist(b,PITCH)/dist(HOME,PITCH))*Math.PI)*.7);
       if(dist(b,PITCH)>dist(HOME,PITCH)+5){
-        G.outs++;self.Sound?.nope?.();
+        G.outs++;self.Sound?.buzz?.();
         nextPitch(tr('Strike! Missed pitch')+' ('+G.outs+'/3 '+tr('outs')+')')}}}
   else if(G.phase==='run'){
     // Ball physics
@@ -113,8 +113,8 @@ function tick(dt){
       const f=G.fielders[b.holder];if(f){b.x=f.x;b.y=f.y;b.z=1.1}}
     else if(b.state==='throw'){
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.z=1.2;
-      if(dist(b,pl)<1.4){G.outs++;self.Sound?.nope?.();nextPitch(tr('Tagged out!')+' ('+G.outs+'/3 '+tr('outs')+')');return}
-      if(dist(b,BASES[G.target])<1.6&&dist(pl,BASES[G.target])>2.8){G.outs++;self.Sound?.nope?.();nextPitch(tr('Out at base!')+' ('+G.outs+'/3 '+tr('outs')+')');return}}
+      if(dist(b,pl)<1.4){G.outs++;self.Sound?.buzz?.();nextPitch(tr('Tagged out!')+' ('+G.outs+'/3 '+tr('outs')+')');return}
+      if(dist(b,BASES[G.target])<1.6&&dist(pl,BASES[G.target])>2.8){G.outs++;self.Sound?.buzz?.();nextPitch(tr('Out at base!')+' ('+G.outs+'/3 '+tr('outs')+')');return}}
     // Fielders chase ball or throw at runner / target base
     G.fielders.forEach((f,i)=>{
       const goal=b.state==='held'&&b.holder===i?pl:b;
@@ -127,23 +127,30 @@ function tick(dt){
         const tx=t.x-f.x,ty=t.y-f.y,tl=hyp(tx,ty)||1;
         b.vx=tx/tl*14.5;b.vy=ty/tl*14.5;b.state='throw';self.Sound?.tap?.()}
       if(b.state==='held'&&b.holder===i&&dist(f,pl)<1.5){
-        G.outs++;self.Sound?.nope?.();nextPitch(tr('Tagged out!')+' ('+G.outs+'/3 '+tr('outs')+')')}});
+        G.outs++;self.Sound?.buzz?.();nextPitch(tr('Tagged out!')+' ('+G.outs+'/3 '+tr('outs')+')')}});
     // Check base progress
     const tb=BASES[G.target];
     if(tb&&dist(pl,tb)<3.1){
-      G.safeBase=G.target;G.target++;self.Sound?.magic?.();
+      G.safeBase=G.target;G.target++;self.Sound?.safe?.();
       if(G.target>=BASES.length){
         G.runs++;G.pts+=100;self.Sound?.cheer?.();
         nextPitch(tr('Safe at Home! +100 p'))}
       else{G.pts+=20;say(tr(BN[G.safeBase])+'! (+20 p) → '+tr(BN[G.target]),1600)}}}}
 
 function frame({add,who,li,see}){
-  // Draw permanent subtle marker at Frognerparken when exploring nearby
+  // Draw permanent Slåball marker & subtle base diamond in Frognerparken when exploring nearby
   if(!active()){
     if(see(HOME.x,HOME.y)){
       add(30,HOME.x,HOME.y,.05,S.t,[1,1,1],0,0,0,0,0);
-      if(dist(HOME,pl)<36)tag('sbhi','E  Slåball (Frognerparken)',HOME.x,HOME.y,2.2,'stop','#e67e22')}
+      add(11,HOME.x,HOME.y,0,0,[.9,.49,.13],0);
+      if(dist(HOME,pl)<38){
+        for(const b of BASES)add(12,b.x,b.y,.06,0,[.96,.96,.92],0,0,0,0,0);
+        tag('sbhi','E  Slåball (Frognerparken)',HOME.x,HOME.y,2.2,'stop','#e67e22')}}
     return}
+  // White foul/base perimeter markers for clear diamond visibility
+  for(let i=0;i<4;i++){
+    const a=BASES[i],b=BASES[(i+1)%4];
+    for(const f of[.33,.67]){const px=a.x+(b.x-a.x)*f,py=a.y+(b.y-a.y)*f;if(see(px,py))add(12,px,py,.04,0,[.92,.94,.96],0,0,0,0,0)}}
   // Bases
   BASES.forEach((b,i)=>{
     if(!see(b.x,b.y))return;
@@ -152,6 +159,10 @@ function frame({add,who,li,see}){
     if(isTgt)tag('sbb'+i,tr(BN[i]),b.x,b.y,3,'way','#27ae60',false)});
   // Pitcher mound
   if(see(PITCH.x,PITCH.y))add(11,PITCH.x,PITCH.y,0,0,[.92,.72,.28],0);
+  // Swinging wooden bat visual arc when batter swings
+  if(G.swingT>0&&see(HOME.x,HOME.y)){
+    const p=1-G.swingT/.28,sa=ANG-.9+p*2.6;
+    for(const r of[.9,1.6,2.3])add(12,HOME.x+Math.cos(sa)*r,HOME.y+Math.sin(sa)*r,.9,sa,[.82,.58,.28],0,0,0,0,0)}
   // Active ball (custom 3D football mesh 30)
   if(G.ball&&see(G.ball.x,G.ball.y)){
     add(30,G.ball.x,G.ball.y,Math.max(0,G.ball.z-.24),S.t*5,[1,.95,.18],0,0,0,0,0);
