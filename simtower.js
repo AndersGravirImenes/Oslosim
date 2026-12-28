@@ -26,11 +26,11 @@ const TOOLS=[
 const toolById=id=>TOOLS.find(t=>t.id===id)||TOOLS[0];
 
 const STAR_GOALS=[
-  {s:1,pop:0,happy:0,maxF:12,label:'★1 · Nyoppusset'},
-  {s:2,pop:36,happy:45,maxF:16,label:'★2 · Kjent landemerke'},
-  {s:3,pop:80,happy:52,maxF:21,label:'★3 · Kontormagnet'},
-  {s:4,pop:140,happy:58,maxF:25,label:'★4 · Oslo-ikon'},
-  {s:5,pop:210,happy:68,maxF:25,label:'★5 · Postgiro-legenden!'}
+  {s:1,pop:0,happy:0,maxF:12,label:'★1 · Newly renovated'},
+  {s:2,pop:36,happy:45,maxF:16,label:'★2 · Well-known landmark'},
+  {s:3,pop:80,happy:52,maxF:21,label:'★3 · Office magnet'},
+  {s:4,pop:140,happy:58,maxF:25,label:'★4 · Oslo icon'},
+  {s:5,pop:210,happy:68,maxF:25,label:'★5 · The Postgiro legend!'}
 ];
 const unlockedFloor=s=>STAR_GOALS[clamp((s||1)-1,0,4)].maxF;
 
@@ -158,6 +158,7 @@ function demolishAt(f,c){
   G.cash+=ref;G.revDay+=ref;
   popup(r.c+r.w/2,f,'+'+fmtKr(ref),'#ffd23c');self.Sound?.crack?.();return true}
 
+// written in English, and translated when shown
 function showNews(title,body){
   G.prevSpeed=G.speed||1;G.speed=0;
   G.news={title,body};self.Sound?.bell?.();renderModal()}
@@ -175,10 +176,10 @@ function checkStars(){
       const bonus=g.s*35000;
       G.cash+=bonus;G.revDay+=bonus;
       self.Sound?.fanfare?.();
-      if(g.s===2)showNews('★2 · Kjent landemerke!','Postgirobygget vokser! Du får +kr 70 000 i bonus og låser opp Hotellrom samt etasje 16.');
-      else if(g.s===3)showNews('★3 · Kontormagnet!','Oslos næringsliv strømmer hit! Du får +kr 105 000, Ekspressheis, Sky-lobby (etasje 10/18) og etasje 21!');
-      else if(g.s===4)showNews('★4 · Oslo-ikon!','Byen elsker tårnet ditt! +kr 140 000, etasje 25 og den legendariske Skybaren på toppen!');
-      else if(g.s===5)showNews('★5 · Postgiro-legenden!','Gratulerer! Du har skapt et 5-stjerners ikon over Oslo S! +kr 175 000 i hederspris — fortsett å bygge eller se oppsummeringen.');
+      if(g.s===2)showNews('★2 · Well-known landmark!','Postgirobygget is growing! You get a bonus of +kr 70 000 and unlock hotel rooms and floor 16.');
+      else if(g.s===3)showNews('★3 · Office magnet!','Oslo business is flocking here! You get +kr 105 000, the express elevator, the sky-lobby (floor 10/18) and floor 21!');
+      else if(g.s===4)showNews('★4 · Oslo icon!','The city loves your tower! +kr 140 000, floor 25 and the legendary Skybar at the top!');
+      else if(g.s===5)showNews('★5 · The Postgiro legend!','Congratulations! You have made a 5-star icon above Oslo S! +kr 175 000 in prize money — keep building or see the summary.');
       break}}}
 
 function saveBest(){
@@ -229,7 +230,7 @@ function initGame(silent=false){
   addRoom('stair',1,19,true);
   // Seed initial riders waiting for morning rush!
   for(let i=0;i<6;i++)spawnSim(1,2+(i%3));
-  if(!silent)showNews('Velkommen til Postgirobygget!','Bygg ut Oslos mest ikoniske høyhus ved Oslo S! Plasser kontorer, leiligheter, kafeer og heiser — og hold køene korte under morgen-, lunsj- og ettermiddagsrush for å nå ★5!');}
+  if(!silent)showNews('Welcome to Postgirobygget!','Build up the most iconic high-rise in Oslo, right by Oslo S! Place offices, condos, cafés and elevators — and keep the queues short in the morning, lunch and afternoon rush to reach ★5!');}
 
 // ---- People & Elevator Simulation
 function spawnSim(srcF,dstF){
@@ -526,7 +527,10 @@ function drawTower(){
 
 // ---- DOM Shell
 function ensureUI(){
-  if(G.uiEl)return;
+  // the buttons keep the language they were made in, so a new language means new buttons
+  const lang=self.OSLO_LANG?.lang;
+  if(G.uiEl){if(G.uiLang===lang)return;G.uiEl.remove();G.drag=null}
+  G.uiLang=lang;
   const wrap=el('div','');wrap.id='stWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#161b22;color:#f4f7fb;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='stTop';
@@ -559,7 +563,7 @@ function ensureUI(){
   wrap.append(top,mid,bot);document.body.append(wrap);
   G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
   const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));G.zoom=clamp(Math.min(cv.width/(COLS*CELL_W+96),1.15),.42,1.15);if(active())drawTower()};
-  addEventListener('resize',()=>{if(active())resize()});G.resize=resize;
+  if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
   cv.addEventListener('pointerdown',e=>{G.drag={y:e.clientY,camY:G.camY,moved:false}});
   cv.addEventListener('pointermove',e=>{
     const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
@@ -598,7 +602,7 @@ function renderModal(){
   const m=$('stModal');if(!m)return;m.textContent='';
   if(G.news){
     m.style.display='block';
-    m.append(el('small','','AFTENPOSTEN · POSTGIROBYGGET'),el('h3','',G.news.title),el('p','',G.news.body));
+    m.append(el('small','','AFTENPOSTEN · POSTGIROBYGGET'),el('h3','',tr(G.news.title)),el('p','',tr(G.news.body)));
     const ok=el('button','pri',tr('OK'));ok.style.cssText='margin-top:10px;width:100%';ok.onclick=closeModal;m.append(ok);return}
   if(!G.modal){m.style.display='none';return}
   m.style.display='block';
@@ -625,7 +629,7 @@ function finishGame(bankrupt=false){
   if(!bankrupt&&(G.stars>=3||wonDaily))self.Sound?.fanfare?.();else if(!bankrupt)self.Sound?.cheer?.();else self.Sound?.buzz?.();
   card(c=>{
     c.append(el('p','over',(bankrupt?tr('Bankruptcy')+' · ':'')+'SimTower: Postgirobygget · ★'+G.stars),el('h2','',fmtKr(nw)));
-    c.append(el('p','',STAR_GOALS[clamp(G.stars-1,0,4)].label));
+    c.append(el('p','',tr(STAR_GOALS[clamp(G.stars-1,0,4)].label)));
     const L=el('div','res one');
     const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Stars'),G.stars+' / 5');row(tr('Population'),population());row(tr('Mood'),Math.round(G.happy)+'%');row(tr('Days'),G.day);
