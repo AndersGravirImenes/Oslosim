@@ -27,7 +27,8 @@ function osloSky(mode,winter,now=new Date(),wx=winter?3:0){
   return overcast({n:'Live sun',sun,sunC:f('sunC'),sky:f('sky'),gnd:f('gnd'),night:nt,exp:f('exp'),bloom:f('bloom'),grade:f('grade'),alt:al})}
 let store={};try{store=JSON.parse(localStorage.getItem('oslo-simulator')||'{}')}catch(e){}
 const wx0=clamp(store.wx??(store.snow?3:0),0,3);
-const st={light:clamp(store.light??0,0,3),wx:wx0,snow:wx0===3,tilt:!!store.tilt,zoom:1,playing:false,t:0,free:null,L:null,sn:wx0===3?1:0,rn:wx0===1?1:0,fg:wx0===2?1:wx0===1?.38:0,ti:store.tilt?1:0,h:150,q:Math.min(devicePixelRatio||1,1.5),map:false};
+const eco0=typeof store.eco==='boolean'?store.eco:matchMedia('(pointer:coarse)').matches;
+const st={light:clamp(store.light??0,0,3),wx:wx0,snow:wx0===3,tilt:!!store.tilt,eco:eco0,zoom:1,playing:false,t:0,free:null,L:null,sn:wx0===3?1:0,rn:wx0===1?1:0,fg:wx0===2?1:wx0===1?.38:0,ti:store.tilt?1:0,h:150,q:Math.min(devicePixelRatio||1,eco0?1:1.5),map:false};
 let skyGoal=osloSky(st.light,st.snow,new Date(),st.wx),skyT=0;st.L={...skyGoal};
 if(!Gfx){fail('This browser has no WebGL 2');throw new Error('no webgl2')}
 let meta,city,pl,mapImg,bus;const hooks={};const tiles=new Map(),pending=new Map(),workers=[];
@@ -174,12 +175,12 @@ function stream(cx,cy,r){
 const keys=new Set(),inp={up:0,down:0,left:0,right:0,brake:0,coast:0,stop:0},PHONE=matchMedia('(pointer:coarse)').matches,touch={x:0,y:0,b:0,f:0,r:0};
 const say=(()=>{let h;return(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(h);h=setTimeout(()=>t.style.opacity=0,ms)}})();
 const label=(b,t)=>$(b).firstChild.textContent=t;
-const ui=()=>{skyGoal=osloSky(st.light,st.snow,new Date(),st.wx);label('bTime',LIGHTS[st.light].n);label('bSnow',WX[st.wx]);label('bView',st.tilt?'Tilted':'Top-down')};ui();
-const save=()=>{try{localStorage.setItem('oslo-simulator',JSON.stringify({light:st.light,wx:st.wx,snow:st.snow,tilt:st.tilt,pos:pl?{x:Math.round(pl.x),y:Math.round(pl.y)}:null}))}catch(e){}};
+const ui=()=>{skyGoal=osloSky(st.light,st.snow,new Date(),st.wx);label('bTime',LIGHTS[st.light].n);label('bSnow',WX[st.wx]);label('bView',st.tilt?'Tilted':'Top-down');if($('bEco'))label('bEco',st.eco?'Eco':'Full')};ui();
+const save=()=>{try{localStorage.setItem('oslo-simulator',JSON.stringify({light:st.light,wx:st.wx,snow:st.snow,tilt:st.tilt,eco:st.eco,pos:pl?{x:Math.round(pl.x),y:Math.round(pl.y)}:null}))}catch(e){}};
 const osloClock=()=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}};
-const act={time(){st.light=(st.light+1)%LIGHTS.length;ui();save();if(st.light===3&&skyGoal.alt!==undefined)say(`Live sun in Oslo: ${osloClock()} (${Math.round(skyGoal.alt)}°)`)},snow(){st.wx=(st.wx+1)%WX.length;st.snow=st.wx===3;ui();save()},view(){st.tilt=!st.tilt;ui();save()},sound(){if(typeof Sound!=='undefined')Sound.toggle()},map(v){st.map=v??!st.map;$('map').classList.toggle('on',st.map);if(st.map){keys.clear();mapOpen()}else{mapDirty=false;hooks.mapClose?.()}},use(){if(hooks.use?.())return;const m=pl.toggle();if(m)say(m)}};
+const act={time(){st.light=(st.light+1)%LIGHTS.length;ui();save();if(st.light===3&&skyGoal.alt!==undefined)say(`Live sun in Oslo: ${osloClock()} (${Math.round(skyGoal.alt)}°)`)},snow(){st.wx=(st.wx+1)%WX.length;st.snow=st.wx===3;ui();save()},view(){st.tilt=!st.tilt;ui();save()},sound(){if(typeof Sound!=='undefined')Sound.toggle()},eco(){st.eco=!st.eco;Q0=Math.min(devicePixelRatio||1,st.eco?1:1.5);st.q=Q0;ui();save();say(st.eco?'Power saver on (30 FPS, cooler phone)':'Full quality on',2400)},map(v){st.map=v??!st.map;$('map').classList.toggle('on',st.map);if(st.map){keys.clear();mapOpen()}else{mapDirty=false;hooks.mapClose?.()}},use(){if(hooks.use?.())return;const m=pl.toggle();if(m)say(m)}};
 const begin=()=>{if(!st.ready||st.playing)return;st.playing=true;$('start').classList.add('off');document.body.classList.add('play');if(matchMedia('(pointer:coarse)').matches)$('touch').classList.add('on')};
-$('bTime').onclick=e=>{act.time();e.currentTarget.blur()};$('bSnow').onclick=e=>{act.snow();e.currentTarget.blur()};$('bView').onclick=e=>{act.view();e.currentTarget.blur()};if($('bSound'))$('bSound').onclick=e=>{act.sound();e.currentTarget.blur()};$('bMap').onclick=$('bMini').onclick=e=>{act.map(true);e.currentTarget.blur()};$('bClose').onclick=()=>act.map(false);
+$('bTime').onclick=e=>{act.time();e.currentTarget.blur()};$('bSnow').onclick=e=>{act.snow();e.currentTarget.blur()};$('bView').onclick=e=>{act.view();e.currentTarget.blur()};if($('bSound'))$('bSound').onclick=e=>{act.sound();e.currentTarget.blur()};if($('bEco'))$('bEco').onclick=e=>{act.eco();e.currentTarget.blur()};$('bMap').onclick=$('bMini').onclick=e=>{act.map(true);e.currentTarget.blur()};$('bClose').onclick=()=>act.map(false);
 addEventListener('keydown',e=>{if(e.target?.tagName==='INPUT')return;
   if(e.ctrlKey||e.metaKey||e.altKey||!pl)return;const k=e.code;
   if(st.playing&&/^(Arrow|Space)/.test(k))e.preventDefault();if(e.repeat)return;if(hooks.key?.(e))return;
@@ -294,7 +295,7 @@ function frame(dt=.016){
   let n=0;const groups=[];B.push(P);const tot=B.reduce((a,b)=>a+b.length,0);if(tot>obj.length)obj=new Float32Array(tot*2);B.forEach((b,i)=>{obj.set(b,n);groups.push([b===P?'ped':i,n/12,b.length/12]);n+=b.length});
   // skid marks are kept relative to a fixed corner so they stay precise
   let sk=[];if(pl.skids.length){sk=new Float32Array(pl.skids);const ox=world.sx=Math.round(cx/500)*500,oy=world.sy=Math.round(cy/500)*500;for(let i=0;i<sk.length;i+=3){sk[i]=pl.skids[i]-ox;sk[i+1]=pl.skids[i+1]-oy}}
-  const[gx,gy,gw,gh,gt]=meta.grid;Gfx.render({gap:st.need>0,box:[gx,gy,gx+gw*gt,gy+gh*gt],cx,cy,h:cam.h,fov:cam.fov,tilt:st.air?.62:lean(),yaw:st.air?st.air.yaw:cam.yaw!==Math.PI/2?cam.yaw:undefined,low:st.air?st.air.low:undefined,tiles:[...tiles.values()].filter(Boolean),L:st.sn>0?{...st.L,exp:st.L.exp*(1-.10*st.sn),sunC:st.L.sunC.map(v=>v*(1-.38*st.sn*st.L.night)),sky:st.L.sky.map(v=>v*(1-.42*st.sn*st.L.night))}:st.L,obj:obj.subarray(0,Math.max(12,n)),groups,lights:new Float32Array(li),waves:new Float32Array(world.waves.flatMap(w=>[w[0]-cx,w[1]-cy,w[2],w[3],w[4],w[5],0,0])),snow:st.sn,rain:st.rn,fog:st.fg,time:st.t,tunnel:tn&&(pl.tun||pl.sub==='b'?'road':pl.sub),skids:sk,sx:world.sx||0,sy:world.sy||0,zc:st.zc||0,me:[pl.x-cx,pl.y-cy,pl.z+1+hgt(pl.x,pl.y),st.playing&&!(st.air&&pl.z>90)&&!pl.ride&&!st.free?1:0],dark:Math.max(pl.busy>0?.5:0,st.dim||0),still:matchMedia('(prefers-reduced-motion:reduce)').matches});
+  const[gx,gy,gw,gh,gt]=meta.grid;Gfx.render({gap:st.need>0,box:[gx,gy,gx+gw*gt,gy+gh*gt],cx,cy,h:cam.h,fov:cam.fov,tilt:st.air?.62:lean(),yaw:st.air?st.air.yaw:cam.yaw!==Math.PI/2?cam.yaw:undefined,low:st.air?st.air.low:undefined,tiles:[...tiles.values()].filter(Boolean),L:st.sn>0?{...st.L,exp:st.L.exp*(1-.10*st.sn),sunC:st.L.sunC.map(v=>v*(1-.38*st.sn*st.L.night)),sky:st.L.sky.map(v=>v*(1-.42*st.sn*st.L.night))}:st.L,obj:obj.subarray(0,Math.max(12,n)),groups,lights:new Float32Array(li),waves:new Float32Array(world.waves.flatMap(w=>[w[0]-cx,w[1]-cy,w[2],w[3],w[4],w[5],0,0])),snow:st.sn,rain:st.rn,fog:st.fg,time:st.t,tunnel:tn&&(pl.tun||pl.sub==='b'?'road':pl.sub),skids:sk,sx:world.sx||0,sy:world.sy||0,zc:st.zc||0,me:[pl.x-cx,pl.y-cy,pl.z+1+hgt(pl.x,pl.y),st.playing&&!(st.air&&pl.z>90)&&!pl.ride&&!st.free?1:0],dark:Math.max(pl.busy>0?.5:0,st.dim||0),eco:st.eco,still:matchMedia('(prefers-reduced-motion:reduce)').matches});
 }
 // ---------- street name, speed, minimap
 const mc=$('mini').firstChild,mx=mc.getContext('2d');let hudT=0,lastName='';
@@ -318,7 +319,7 @@ function hud(){
 const bc=$('map').firstChild,bx=bc.getContext('2d'),M={x:0,y:0,s:.12};let mapDirty=false,mp=null;
 function mapOpen(){M.x=pl.x;M.y=pl.y;M.s=Math.max(.13,innerWidth/7000);hooks.mapOpen?.($('map').querySelector('.hint'),M);mapDirty=true}
 function mapDraw(){
-  const d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;if(bc.width!==Math.round(W*d)||bc.height!==Math.round(H*d)){bc.width=Math.round(W*d);bc.height=Math.round(H*d)}
+  const d=Math.min(st.eco?1.25:2,devicePixelRatio||1),W=innerWidth,H=innerHeight;if(bc.width!==Math.round(W*d)||bc.height!==Math.round(H*d)){bc.width=Math.round(W*d);bc.height=Math.round(H*d)}
   const[X0,Y0,NX,NY,T]=meta.grid,X=x=>W/2+(x-M.x)*M.s,Y=y=>H/2-(y-M.y)*M.s;bx.setTransform(d,0,0,d,0,0);bx.fillStyle='#2c5468';bx.fillRect(0,0,W,H);bx.imageSmoothingQuality='high';bx.drawImage(mapImg,X(X0),Y(Y0+NY*T),NX*T*M.s,NY*T*M.s);
   bx.font='700 15px Overpass,sans-serif';bx.textBaseline='middle';const used=[];hooks.map?.(bx,X,Y,M.s,used);
   if(!hooks.racing?.()){const tr=s=>self.OSLO_LANG?.t(s)||s;for(const[n,x,y]of MARK){const px=X(x),py=Y(y);if(px<-80||py<-20||px>W+80||py>H+20)continue;const tn=tr(n),w=bx.measureText(tn).width+18,b=[px-8,py-14,w+16,28];bx.fillStyle='#ffd23c';bx.strokeStyle='#16181c';bx.lineWidth=2;bx.beginPath();bx.arc(px,py,6,0,7);bx.fill();bx.stroke();if(used.some(u=>u[0]<b[0]+b[2]&&b[0]<u[0]+u[2]&&u[1]<b[1]+b[3]&&b[1]<u[1]+u[3]))continue;used.push(b);bx.fillStyle='rgba(14,18,24,.86)';bx.beginPath();bx.roundRect(px+11,py-13,w,26,5);bx.fill();bx.fillStyle='#fff';bx.fillText(tn,px+20,py+1.5)}}
@@ -334,12 +335,12 @@ bc.onpointerup=e=>{mpt.delete(e.pointerId);if(grab){grab=false;hooks.drop(mm<=5)
 bc.onpointercancel=e=>{mpt.delete(e.pointerId);grab=false};
 function travel(x,y,n){pl.place(x,y);city.clear();st.free=null;if(n)say(n);act.map(false);save()}
 // ---------- loop with adaptive resolution
-let last=0,slow=0,fast=0,ups=0,avg=16;const Q0=st.q;
+let last=0,slow=0,fast=0,ups=0,avg=16,Q0=st.q,mapT=0;
 function loop(t){
-  requestAnimationFrame(loop);const ms=last?t-last:16;last=t;if(document.hidden)return;const dt=Math.min(.05,ms/1000);
-  tick(dt);if(typeof Sound!=='undefined')Sound.tick(dt,window.OSLO);if(st.map){if(mapDirty||true)mapDraw();return}frame(dt);
+  requestAnimationFrame(loop);if(document.hidden)return;if(st.eco&&last&&t-last<31)return;const ms=last?t-last:16;last=t;const dt=Math.min(.05,ms/1000);
+  tick(dt);if(typeof Sound!=='undefined')Sound.tick(dt,window.OSLO);if(st.map){if(mapDirty||(mapT-=dt)<=0){mapDirty=false;mapT=.2;mapDraw()}return}frame(dt);
   Homes.draw();hudT-=dt;if(hudT<=0){hudT=.1;hud();Homes.tick()}
-  avg+=(Math.min(ms,100)-avg)*.05;const lim=st.air?20.5:24;if(avg>lim){fast=0;if((slow+=dt)>(st.air?.8:1.5)&&st.q>.6){if(st.air)st.q=Math.min(st.q,Math.sqrt(2.1e6/(innerWidth*innerHeight)));st.q=Math.max(.6,st.q*.85);slow=0;avg=17}}else{slow=Math.max(0,slow-dt*.5);if(avg<17.6&&st.q<Q0&&ups<3&&(fast+=dt)>9){st.q=Math.min(Q0,st.q*1.15);fast=0;ups++}}
+  if(st.eco)return;avg+=(Math.min(ms,100)-avg)*.05;const lim=st.air?20.5:24;if(avg>lim){fast=0;if((slow+=dt)>(st.air?.8:1.5)&&st.q>.6){if(st.air)st.q=Math.min(st.q,Math.sqrt(2.1e6/(innerWidth*innerHeight)));st.q=Math.max(.6,st.q*.85);slow=0;avg=17}}else{slow=Math.max(0,slow-dt*.5);if(avg<17.6&&st.q<Q0&&ups<3&&(fast+=dt)>9){st.q=Math.min(Q0,st.q*1.15);fast=0;ups++}}
 }
 setInterval(()=>{if(pl&&st.playing&&!st.air)save()},5000);
 }

@@ -1,6 +1,6 @@
 // WebGL2 renderer. All positions sent to the GPU are relative to the camera target, so precision holds across the city.
 const Gfx=(()=>{
-const cv=document.getElementById('view'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const COARSE=matchMedia('(pointer:coarse)').matches,cv=document.getElementById('view'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:COARSE?'default':'high-performance'});
 if(!gl)return null;
 const HDR=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float');gl.getExtension('OES_texture_float_linear');
 const maxAn=gl.getExtension('EXT_texture_filter_anisotropic');
@@ -319,7 +319,7 @@ const tun=prog(VS,LIGHT+`in vec3 vP,vN;in vec4 vU;flat in vec4 vC;uniform float 
 const tex=(w,h,f,fm,ty,flt=gl.LINEAR,wrap=gl.CLAMP_TO_EDGE)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,f,w,h,0,fm,ty,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,flt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,flt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);return t};
 const fbo=t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f};
 const rt=(w,h)=>{const t=tex(w,h,F,gl.RGBA,FT);return{t,f:fbo(t),w,h}};
-const SHN=Math.min(innerWidth>900?4096:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),shT=tex(SHN,SHN,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
+const SHN=Math.min(COARSE?1024:innerWidth>900?4096:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),shT=tex(SHN,SHN,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
 const shF=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
 const AON=512,ao=[0,1].map(()=>{const t=tex(AON,AON,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);return{t,f:fbo(t),w:AON,h:AON}}),lm=rt(768,768);
@@ -517,8 +517,8 @@ const samp=p=>{gl.useProgram(p.p);for(const[n,i]of[['uSh',0],['uAO',1],['uLM',2]
 [gridP,ground,bld,tree,obj,blur,post,tun,base,skid,dTree,dObj].forEach(samp);
 const inst=(b,l,n,stride,off)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,stride,off);gl.vertexAttribDivisor(l,1)};
 const stats={tri:0,draw:0};
-const tunnelMesh={};
-function render(V){
+const tunnelMesh={};let frameN=0,lastSh=null;
+function render(V){frameN++;
   // V: target {cx,cy}, height h, tilt, tiles, light, dyn lists
   const{cx,cy,h,tilt,L}=V,w=S.w,H=S.h,asp=w/H,fov=V.fov;stats.tri=stats.draw=0;
   const zc=V.zc||0,down=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,-zc,1]),yaw=V.yaw??Math.PI/2,fx=V.yaw===undefined?0:Math.cos(yaw),fy=V.yaw===undefined?1:Math.sin(yaw),eye=[-fx*Math.sin(tilt)*h,-fy*Math.sin(tilt)*h,Math.cos(tilt)*h],P=persp(fov,asp,Math.max(1,h*.12),h*3+900),VP=mul(mul(P,look(eye,[0,0,0],[fx*Math.cos(tilt),fy*Math.cos(tilt),Math.sin(tilt)||0])),down);eye[2]+=zc;const wrapN=v=>((v*SPN)%2048+2048)%2048,ho=[wrapN(cx-HG0[0]),wrapN(cy-HG0[1]),SPN,0];
@@ -549,23 +549,29 @@ function render(V){
   const drawB=(p,list,m=14,sa=0,sb=0)=>{for(const t of list){gl.uniform2fv(p.u.uOff,t.o);gl.bindVertexArray(t.b.a);cellsOf(t,t.bo,0,m,sa,sb)}};
   // shadow casters: whatever can throw its shade into the picture
   const sx=L.sun[0]/Math.max(.2,L.sun[2]),sy=L.sun[1]/Math.max(.2,L.sun[2]),casts=T=>{const e=Math.min(150,T.hz)*1.05;return[-sx*e,-sy*e]};
-  // 1 shadow map, snapped to texels
-  const s=L.sun,up=Math.abs(s[2])>.99?[0,1,0]:[0,0,1],Vl=look([s[0],s[1],s[2]],[0,0,0],up),R=half*1.18+12,tl=2*R/SHN,lx=Vl[0]*cx+Vl[4]*cy,ly=Vl[1]*cx+Vl[5]*cy,cyl=[Vl[0]*ax0+Vl[4]*ay,Vl[1]*ax0+Vl[5]*ay];
-  const ax=((lx+cyl[0])%tl),ayy=((ly+cyl[1])%tl),D=half*2+520;
-  const O=new Float32Array([1/R,0,0,0,0,1/R,0,0,0,0,-1/D,0,-(cyl[0]-ax)/R,-(cyl[1]-ayy)/R,0,1]),SM=mul(mul(O,Vl),down);
+  // 1 shadow map, snapped to texels (in Eco mode, skip every 2nd frame when camera barely moved)
+  const skipSh=V.eco&&lastSh&&!V.tunnel&&!lastSh.tun&&lastSh.sn===V.snow&&(frameN&1)&&Math.hypot(cx-lastSh.cx,cy-lastSh.cy)<6&&Math.abs(h-lastSh.h)<3&&Math.abs(tilt-lastSh.tilt)<.02&&Math.abs(yaw-lastSh.yaw)<.02&&Math.abs(L.sun[0]-lastSh.sun[0])<.005&&Math.abs(L.sun[2]-lastSh.sun[2])<.005;
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,htT);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,svT);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,leafT);gl.activeTexture(gl.TEXTURE0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(0,0,SHN,SHN);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3);
-  if(!V.tunnel){
-    use(depth,{uVP:SM,uDrop:0});for(const t of SV)drawB(depth,[t],20,...casts(t));for(const t of SV){gl.uniform2fv(depth.u.uOff,t.o);gl.bindVertexArray(t.g.a);for(let k=6;k<9;k++)cellsOf(t,t.go,k,30)}
-    use(dTree,{uVP:SM,uHo:ho,uTime:V.time,uSnowT:V.snow>.5?1:0});drawTrees(dTree,SV,26,1);
-    use(dObj,{uVP:SM,uHo:ho});drawObj(dObj);drawPoles(dObj,TV);
+  let SM;
+  if(skipSh){SM=lastSh.SM;gl.disable(gl.DEPTH_TEST)}
+  else{
+    const s=L.sun,up=Math.abs(s[2])>.99?[0,1,0]:[0,0,1],Vl=look([s[0],s[1],s[2]],[0,0,0],up),R=half*1.18+12,tl=2*R/SHN,lx=Vl[0]*cx+Vl[4]*cy,ly=Vl[1]*cx+Vl[5]*cy,cyl=[Vl[0]*ax0+Vl[4]*ay,Vl[1]*ax0+Vl[5]*ay];
+    const ax=((lx+cyl[0])%tl),ayy=((ly+cyl[1])%tl),D=half*2+520;
+    const O=new Float32Array([1/R,0,0,0,0,1/R,0,0,0,0,-1/D,0,-(cyl[0]-ax)/R,-(cyl[1]-ayy)/R,0,1]);SM=mul(mul(O,Vl),down);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(0,0,SHN,SHN);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3);
+    if(!V.tunnel){
+      use(depth,{uVP:SM,uDrop:0});for(const t of SV)drawB(depth,[t],20,...casts(t));for(const t of SV){gl.uniform2fv(depth.u.uOff,t.o);gl.bindVertexArray(t.g.a);for(let k=6;k<9;k++)cellsOf(t,t.go,k,30)}
+      use(dTree,{uVP:SM,uHo:ho,uTime:V.time,uSnowT:V.snow>.5?1:0});drawTrees(dTree,SV,26,1);
+      use(dObj,{uVP:SM,uHo:ho});drawObj(dObj);drawPoles(dObj,TV);
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    // 2 footprints blurred into ambient occlusion
+    gl.disable(gl.DEPTH_TEST);const AM=new Float32Array([1/half,0,0,0,0,1/half,0,0,0,0,-.001,0,-ax0/half,-ay/half,0,1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,ao[0].f);gl.viewport(0,0,AON,AON);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);if(!high||h<560){use(maskP,{uVP:AM});drawB(maskP,TV)}
+    gl.bindVertexArray(empty);const bl=(src,dst,dx,dy,th=0)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);use(blur,{uD:[dx,dy],uTh:th});gl.drawArrays(gl.TRIANGLES,0,3)};
+    const br=Math.max(.35/AON,1.0/(2*half));bl(ao[0].t,ao[1],br,0);bl(ao[1].t,ao[0],0,br);
+    lastSh={SM,cx,cy,h,tilt,yaw,sun:L.sun,tun:!!V.tunnel,sn:V.snow};
   }
-  gl.disable(gl.POLYGON_OFFSET_FILL);
-  // 2 footprints blurred into ambient occlusion
-  gl.disable(gl.DEPTH_TEST);const AM=new Float32Array([1/half,0,0,0,0,1/half,0,0,0,0,-.001,0,-ax0/half,-ay/half,0,1]);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,ao[0].f);gl.viewport(0,0,AON,AON);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);if(!high||h<560){use(maskP,{uVP:AM});drawB(maskP,TV)}
-  gl.bindVertexArray(empty);const bl=(src,dst,dx,dy,th=0)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);use(blur,{uD:[dx,dy],uTh:th});gl.drawArrays(gl.TRIANGLES,0,3)};
-  const br=Math.max(.35/AON,1.0/(2*half));bl(ao[0].t,ao[1],br,0);bl(ao[1].t,ao[0],0,br);
   // 3 light map
   gl.bindFramebuffer(gl.FRAMEBUFFER,lm.f);gl.viewport(0,0,lm.w,lm.h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
   if(L.night>.02||V.tunnel){

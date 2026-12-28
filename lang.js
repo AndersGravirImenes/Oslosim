@@ -283,6 +283,10 @@ const D={
   'Spikersuppa (Ice)':'Spikersuppa (Is)',
   'Holmenkollen (Sled)':'Holmenkollen (Kjelke)',
   'Aker Brygge (Boat)':'Aker Brygge (Båt)',
+  'Eco':'Strømsparer',
+  'Full':'Full',
+  'Power saver on (30 FPS, cooler phone)':'Strømsparer på (30 FPS, kaldere mobil)',
+  'Full quality on':'Full kvalitet på',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};
