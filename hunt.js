@@ -7,14 +7,14 @@ const ROUTES={
     {id:'mono',n:'Monolith',x:-2858,y:1970,r:32,hint:'Tall stone column carved with figures in Frogner Park'},
     {id:'palace',n:'Royal Palace',x:-1264,y:796,r:46,hint:'The King\'s grand yellow palace at the top of Karl Johan'},
     {id:'kollen',n:'Holmenkollen ski jump',x:-4691,y:6076,r:55,hint:'Huge white ski jump high on the hill in the north-west'},
-    {id:'sorenga',n:'Sørenga sjøbad',x:232,y:-746,r:34,hint:'Wooden floating pool and diving tower across from the Opera'},
+    {id:'sorenga',n:'Sørenga sjøbad',x:166,y:-778,r:34,hint:'Wooden floating pool and diving tower across from the Opera'},
     {id:'hoved',n:'Hovedøya',x:-1032,y:-1660,r:110,hint:'Green island in the fjord — take a ferry, boat or swim there'}]},
   fjord:{n:'Fjord & islands',places:[
     {id:'aker',n:'Aker Brygge',x:-1230,y:103,r:48,hint:'Busy harbour promenade with boats and ferries by City Hall'},
     {id:'tjuv',n:'Tjuvholmen sjøbad',x:-1662,y:-412,r:36,hint:'Sea bath and sandy beach at the outer tip of Tjuvholmen'},
     {id:'fram',n:'Fram Museum',x:-2825,y:-740,r:46,hint:'Steep A-frame polar ship museum on Bygdøynes'},
     {id:'sauna',n:'Sukkerbiten saunas',x:85,y:-390,r:42,hint:'Floating wooden sauna rafts glowing by the Opera'},
-    {id:'sorenga2',n:'Sørenga sjøbad',x:232,y:-746,r:36,hint:'Floating saltwater pool with diving tower across from the Opera'},
+    {id:'sorenga2',n:'Sørenga sjøbad',x:166,y:-778,r:36,hint:'Floating saltwater pool with diving tower across from the Opera'},
     {id:'hoved2',n:'Hovedøya',x:-1032,y:-1660,r:110,hint:'Green island in Oslofjorden — paddle, sail or swim out'}]},
   sport:{n:'Sport & stadiums',places:[
     {id:'ullevaal',n:'Ullevaal Stadion',x:-853,y:4374,r:75,hint:'Norway\'s national football stadium with four tall floodlights'},

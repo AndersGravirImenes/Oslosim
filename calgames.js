@@ -5,7 +5,7 @@ const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
 const hyp=Math.hypot,clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 // Sørenga sjøbad real frame & diving tower (r=[1.8,6.2,4.8,11.6], z=5.45)
-const SR_O={x:232,y:-746},SR_UX=-.7071,SR_UY=-.7071,SR_A=Math.atan2(SR_UY,SR_UX);
+const SR_O={x:166,y:-778},SR_UX=.7071,SR_UY=.7071,SR_A=Math.atan2(SR_UY,SR_UX);
 const srW=(u,v)=>({x:SR_O.x+SR_UX*u-SR_UY*v,y:SR_O.y+SR_UY*u+SR_UX*v});
 // Frammuseet open fjord course south-east of Bygdøynes
 const SURF_O={x:-2760,y:-860},SURF_A=-Math.PI/2;
@@ -16,7 +16,7 @@ const TJ={x:-1662,y:-412};
 const FR_S={x:-1190,y:65},FR_E={x:-900,y:15},FR_L=hyp(FR_E.x-FR_S.x,FR_E.y-FR_S.y);
 const FR_DX=(FR_E.x-FR_S.x)/FR_L,FR_DY=(FR_E.y-FR_S.y)/FR_L,FR_A=Math.atan2(FR_DY,FR_DX);
 const frW=(s,v)=>({x:FR_S.x+FR_DX*s-FR_DY*v,y:FR_S.y+FR_DY*s+FR_DX*v});
-const ENTRY=srW(0,4);
+const ENTRY=srW(0,-5);
 
 const EVENTS=['dive','surf','hacky','frisbee'];
 const INFO={
@@ -32,7 +32,7 @@ const G={
   ev:'dive',tour:false,tourIdx:0,tourScores:[],prevWx:null,actHeld:false,spaceHeld:false,
   t:0,pts:0,lastMsg:'',msgT:0,phase:'ready',endT:0,
   // dive
-  diveIdx:1,du:3.3,dv:11.2,dz:5.5,dvu:0,dvv:0,dvz:0,pitch:0,spin:0,flips:0,flipAcc:0,
+  diveIdx:1,du:3.3,dv:11.2,dz:6.0,dvu:0,dvv:0,dvz:0,pitch:0,spin:0,flips:0,flipAcc:0,
   // surf
   s:0,v:0,z:0,vu:14,vz:0,buoys:[],rings:[],
   // hacky
@@ -68,7 +68,7 @@ function menu(){
   G.tour=false;G.tourIdx=0;G.tourScores=[];G.fx=[];G.actHeld=false;G.spaceHeld=false;
   setHash('calgames');ensureSummer();S.mode='cgmenu';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
   enter();document.body.classList.remove('race');panel(null);st.hold=true;pl.reset();
-  const p=srW(0,6);pl.x=p.x;pl.y=p.y;pl.z=.5;pl.jump=true;snapCam(p.x,p.y,3,70,SR_A+1.2,.76);
+  const p=srW(0,6);pl.x=p.x;pl.y=p.y;pl.z=.5;pl.jump=true;snapCam(p.x,p.y,2,58,SR_A+0.4,.80);
   const rec=store();
   card(c=>{
     c.append(el('p','over',tr('Sørenga · Frammuseet · Tjuvholmen')),el('h2','','California Games: Fjord'));
@@ -105,8 +105,8 @@ function brief(ev){
 
 function setupEvent(ev){
   G.t=0;G.pts=0;G.endT=0;G.lastMsg='';G.msgT=0;G.fx=[];G.phase='ready';G.spaceHeld=false;G.actHeld=false;
-  if(ev==='dive'){G.diveIdx=1;G.du=3.3;G.dv=11.0;G.dz=5.6;G.dvu=0;G.dvv=0;G.dvz=0;G.pitch=0;G.spin=0;G.flips=0;G.flipAcc=0;
-    const p=srW(G.du,G.dv);pl.x=p.x;pl.y=p.y;pl.z=G.dz;pl.jump=true;snapCam(srW(3.3,15).x,srW(3.3,15).y,2.5,24,SR_A+1.6,.80)}
+  if(ev==='dive'){G.diveIdx=1;G.du=3.3;G.dv=11.0;G.dz=6.0;G.dvu=0;G.dvv=0;G.dvz=0;G.pitch=0;G.spin=0;G.flips=0;G.flipAcc=0;
+    const p=srW(G.du,G.dv);pl.x=p.x;pl.y=p.y;pl.z=G.dz;pl.jump=true;snapCam(srW(3.3,13).x,srW(3.3,13).y,2.8,22,SR_A+0.25,.92)}
   else if(ev==='surf'){G.s=0;G.v=0;G.z=0;G.vu=14;G.vz=0;G.buoys=[];G.rings=[];const r=mkRng(198702);
     for(let s=35;s<380;s+=36)G.buoys.push({s,v:(s/36%2?1:-1)*6,hit:false});
     for(let s=50;s<380;s+=42)G.rings.push({s,v:(r()-.5)*14,got:false});
@@ -174,9 +174,9 @@ function tick(dt){
       G.spin+=sx*5*dt;
       if(G.dz<=.2){G.dz=.2;G.phase='splash';G.endT=1.3;const err=Math.abs(wrap(G.pitch));const form=clamp(1-err/1.6,0,1);
         const gain=Math.round((120+G.flips*180)*(0.4+0.9*form));G.pts+=gain;
-        const sp=srW(G.du,G.dv);burst(sp.x,sp.y,.4,16,[.85,.95,1],6,26);self.Sound?.safe?.();
+        const sp=srW(G.du,G.dv);burst(sp.x,sp.y,Math.max(.2,.4-world.hg(sp.x,sp.y)),16,[.85,.95,1],6,26);world.wave?.(sp.x,sp.y,4.5);self.Sound?.safe?.();
         flashMsg(err<.35?tr('PERFECT ENTRY!')+' (+'+gain+')':err<.9?tr('Nice dive!')+' (+'+gain+')':tr('BELLY FLOP!')+' (+'+gain+')',1100)}}
-    else if(G.phase==='splash'){G.endT-=dt;if(G.endT<=0){if(G.diveIdx>=3)finishEvent('3/3 '+tr('dives'));else{G.diveIdx++;G.du=3.3;G.dv=11;G.dz=5.6;G.pitch=G.spin=G.flipAcc=0;G.flips=0;G.phase='ready'}}}}
+    else if(G.phase==='splash'){G.endT-=dt;if(G.endT<=0){if(G.diveIdx>=3)finishEvent('3/3 '+tr('dives'));else{G.diveIdx++;G.du=3.3;G.dv=11;G.dz=6.0;G.pitch=G.spin=G.flipAcc=0;G.flips=0;G.phase='ready'}}}}
   else if(G.ev==='surf'){
     G.vu=clamp(G.vu+(inp.up?6:2)*dt-G.vu*.15*dt,10,22);G.s+=G.vu*dt;G.v=clamp(G.v+sx*13*dt,-10,10);
     if(G.z>0||G.vz>0){G.vz-=14*dt;G.z=Math.max(0,G.z+G.vz*dt);if(G.z===0)G.vz=0}
@@ -203,8 +203,8 @@ function tick(dt){
 function air(dt){
   if(!active())return null;
   let tx,ty,tz=1.5,th,tyaw,ttilt;
-  if(S.mode==='cgmenu'){const p=srW(0,6);tx=p.x;ty=p.y;th=68;tyaw=SR_A+1.2+Math.sin(S.t*.18)*.25;ttilt=.74}
-  else if(G.ev==='dive'){const p=srW(G.du,Math.max(12,G.dv));tx=p.x;ty=p.y;tz=Math.max(1,G.dz*.5);th=26;tyaw=SR_A-1.55;ttilt=.82}
+  if(S.mode==='cgmenu'){const p=srW(0,6);tx=p.x;ty=p.y;th=58;tyaw=SR_A+0.4+Math.sin(S.t*.18)*.25;ttilt=.80}
+  else if(G.ev==='dive'){const p=srW(G.du,Math.max(12.5,G.dv));tx=p.x;ty=p.y;tz=Math.max(1.2,G.dz*.55);th=22;tyaw=SR_A+0.25;ttilt=.92}
   else if(G.ev==='surf'){const p=surfW(G.s+12,G.v*.35);tx=p.x;ty=p.y;tz=1;th=32;tyaw=SURF_A;ttilt=.76}
   else if(G.ev==='hacky'){tx=TJ.x+G.pu*.3;ty=TJ.y;tz=1.6;th=19;tyaw=0;ttilt=.82}
   else{const p=frW(G.fu+6,G.fv*.4);tx=p.x;ty=p.y;tz=1.5;th=28;tyaw=FR_A+.3;ttilt=.78}
@@ -218,7 +218,7 @@ function frame({add,who,li,see}){
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
   if(S.mode==='cgmenu')return;
-  if(G.ev==='dive'){const p=srW(G.du,G.dv);who(0,p.x,p.y,G.dz,SR_A+Math.PI/2+G.spin,[1,.32,.12],0,[1,1,1],G.pitch,0)}
+  if(G.ev==='dive'){const p=srW(G.du,G.dv);who(0,p.x,p.y,G.dz-world.hg(p.x,p.y),SR_A+Math.PI/2+G.spin,[1,.32,.12],0,[1,1,1],G.pitch,0)}
   else if(G.ev==='surf'){
     for(const b of G.buoys)if(!b.hit){const p=surfW(b.s,b.v);if(see(p.x,p.y))add(11,p.x,p.y,0,0,[1,.2,.15],0)}
     for(const r of G.rings)if(!r.got){const p=surfW(r.s,r.v);if(see(p.x,p.y))add(12,p.x,p.y,1.2+Math.sin(S.t*4+r.s)*.2,S.t*3,[1,.86,.18],0)}
