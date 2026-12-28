@@ -301,6 +301,23 @@ const D={
   'Bottle note: Sørenga seawater pool is shaped like a floating park in the fjord!':'Flaskepost: Sørenga sjøbad er bygget som en flytende park i fjorden!',
   'Bottle note: The polar ship Fram sailed further north and south than any wooden ship.':'Flaskepost: Polarskipet Fram har seilt lenger nord og sør enn noe annet treskip!',
   'Bottle note: Hovedøya hides the ruins of a monastery built in 1147!':'Flaskepost: På Hovedøya ligger ruinene etter et kloster bygget i 1147!',
+  'Your best time':'Din beste tid',
+  'A/D aim · Space shoot':'A/D sikt · Mellomrom skyt',
+  'Hit all 6 buoys as fast as you can':'Treff alle 6 bøyene så fort du kan',
+  'Spikersuppa hockey':'Spikersuppa ishockey',
+  'Your best shift':'Ditt beste skift',
+  'Tap any house on the map to build!':'Trykk på et hus på kartet for å bygge!',
+  'Try again in a moment':'Prøv igjen om et øyeblikk',
+  'This browser could not save the house':'Nettleseren kunne ikke lagre huset',
+  'No shared houses are here yet':'Ingen delte hus her ennå',
+  'Use the arrow keys or W, A, S and D':'Bruk piltastene eller W, A, S og D',
+  'That house is not here any more':'Det huset er ikke her lenger',
+  'Click the house on the map':'Klikk på huset på kartet',
+  'That house did not load. Try again':'Huset ble ikke lastet inn. Prøv igjen',
+  'This browser cannot tell where you are':'Nettleseren kan ikke si hvor du er',
+  'Looking for you …':'Leter etter deg …',
+  'You are outside the part of Oslo in the game':'Du er utenfor delen av Oslo som er i spillet',
+  'That house cannot be used':'Det huset kan ikke brukes',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};
