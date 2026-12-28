@@ -18,7 +18,9 @@ function init(){
 }
 const wake=()=>{if(!on)return;if(!ctx)init();if(ctx?.state==='suspended')ctx.resume().catch(()=>{})};
 for(const e of['pointerdown','keydown'])addEventListener(e,wake,{passive:true});
-addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else if(on)ctx.resume().catch(()=>{})});
+addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else if(on&&!hushed)ctx.resume().catch(()=>{})});
+// quiet while another game lies over the city
+let hushed=false;function hush(v){hushed=v;if(!ctx)return;if(v)ctx.suspend().catch(()=>{});else if(on)ctx.resume().catch(()=>{})}
 function toggle(){on=!on;try{localStorage.setItem('oslo-sound',on?'1':'0')}catch(e){}ui();if(!on&&ctx)ctx.suspend().catch(()=>{});else wake();return on}
 
 function tone(f,dur,vol=.12,type='sine',when=0,slide=0){
@@ -104,4 +106,4 @@ function tick(dt,O){
   if(pl.shake>lastSh+.22){burst(.14,140,.8,Math.min(.18,pl.shake*.16),'lowpass');tone(85,.12,.1,'triangle',0,-35)}lastSh=pl.shake;
   if((!!pl.wet&&!wasWet)||(pl.swim&&!wasSwim)){burst(.32,720,1.1,.14);burst(.45,280,.8,.12,'lowpass',.05)}wasWet=!!pl.wet;wasSwim=!!pl.swim;
 }
-const api={tick,toggle,ui,bell,horn,gull,tap,plop,boing,magic,nope,cheer,paddle,whoosh,crack,safe,buzz,slap,gun,boom,swish,grind,whistle,fanfare,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();
+const api={tick,toggle,hush,ui,bell,horn,gull,tap,plop,boing,magic,nope,cheer,paddle,whoosh,crack,safe,buzz,slap,gun,boom,swish,grind,whistle,fanfare,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();

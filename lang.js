@@ -1031,6 +1031,7 @@ const D={
   'W/A/S/D or Space to hop across traffic!':'W/A/S/D eller mellomrom for å hoppe gjennom trafikken!','Hold & release Space for shot arc (sweet spot ~46°)':'Hold og slipp mellomrom for skuddvinkel (best rundt 46°)','A/D slide paddle · first to 5 goals!':'A/D flytt kølla · først til 5 mål!',
   'A/D aim over the wall · Space shoot!':'A/D sikt over muren · Mellomrom skyt!','A/D dive left/right · Space lunge!':'A/D kast deg til venstre/høyre · Mellomrom strekk deg!','A/D aim at the glowing target · Space shoot!':'A/D sikt på det lysende målet · Mellomrom skyt!','A/D move under ball · Space kick!':'A/D flytt deg under ballen · Mellomrom spark!',
   'Passenger car':'Personvogn','Mail car':'Postvogn','Timber flatcar':'Tømmervogn','Freight car':'Godsvogn','Dining car':'Spisevogn','Jan':'jan.','Feb':'feb.','Mar':'mars','Apr':'april','May':'mai','Jun':'juni','Jul':'juli','Aug':'aug.','Sep':'sep.','Oct':'okt.','Nov':'nov.','Dec':'des.',
+  'Ski jump at Holmenkollen':'Skihopp i Holmenkollen','The ski jump needs a network':'Skihoppet trenger nett',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};
