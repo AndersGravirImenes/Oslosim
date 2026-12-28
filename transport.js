@@ -175,7 +175,7 @@ function popup(wx,wy,text,col='#ffd23c'){
   if(G.popups.length>20)G.popups.shift();
   G.popups.push({wx,wy,text,col,t:0,life:1.7})}
 function pushAlert(title,body,kind='info'){
-  G.alert={date:`${MONTHS[G.month]} ${G.year}`,title,body,kind};G.alertT=11;
+  G.alert={date:`${MONTHS[G.month]} ${G.year}`,title:tr(title),body:tr(body),kind};G.alertT=11;
   if(kind==='warn')self.Sound?.buzz?.();else self.Sound?.bell?.();
   renderAlert()}
 
@@ -497,7 +497,18 @@ function ensureUI(){
         #rtBot{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;padding:4px 6px 26px;scrollbar-width:none}
         #rtBot button{flex:0 0 auto;min-height:28px;padding:2px 7px;font-size:11px}
         #rtTop{padding:4px 6px;gap:3px 6px;font-size:11px}
-      }`;
+      }
+      #rtWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+      #rtModal,#rtEventModal{max-width:calc(100vw - 16px)!important;max-height:85dvh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+      @media(max-width:720px){
+        #rtTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:4px 6px!important}
+        #rtTop>*:not(#rtStats){flex:0 0 auto}
+        #rtStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #rtStats::-webkit-scrollbar{display:none}
+        #rtBot{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;padding:4px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+      }
+      @media(pointer:coarse){#rtWrap button{min-height:36px!important}}
+      `;
     document.head.append(css)}
   const wrap=el('div','');wrap.id='rtWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#111827;color:#f8fafc;font-family:Overpass,sans-serif';
@@ -548,7 +559,7 @@ function ensureUI(){
     const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
     if(G.pointers.has(e.pointerId))G.pointers.set(e.pointerId,[sx,sy]);
     if(G.pointers.size===2){const[a,b]=[...G.pointers.values()],d=hyp(a[0]-b[0],a[1]-b[1]);if(G.pinchD>10)G.zoom=clamp(G.zoom*(d/G.pinchD),0.035,0.32);G.pinchD=d;return}
-    if(G.drag){const dx=sx-G.drag.sx,dy=sy-G.drag.sy;if(hyp(dx,dy)>5)G.drag.moved=true;if(G.drag.moved){G.panX=G.drag.px-dx/G.zoom;G.panY=G.drag.py+dy/G.zoom}}});
+    if(G.drag){const dx=sx-G.drag.sx,dy=sy-G.drag.sy;if(hyp(dx,dy)>8)G.drag.moved=true;if(G.drag.moved){G.panX=G.drag.px-dx/G.zoom;G.panY=G.drag.py+dy/G.zoom}}});
   const endP=e=>{
     G.pointers.delete(e.pointerId);if(G.pointers.size<2)G.pinchD=0;
     if(!G.drag)return;const mv=G.drag.moved;G.drag=null;

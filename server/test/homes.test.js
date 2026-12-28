@@ -24,7 +24,11 @@ const house = (x, o) => ({ v: 1, id: 'a', origin: [x, 0], u: [1, 0], level: 5, s
 
 test('login', { skip }, async () => {
   const k = await enter('kari'); assert.match(k.token, /^[0-9a-f]{64}$/); assert.equal((await call('GET', '/me', k.token)).home, null); assert.equal((await call('GET', '/me', rnd())).s, 401);
-  assert.equal(await begin('google', 'x', 'https://evil.example/'), 400); assert.equal(await begin('constructor', 'x'), 404); assert.equal(await finish('google', 'kari', rnd()), 400);
+  assert.equal(await begin('google', 'x', 'https://evil.example/'), 400); assert.equal(await begin('google', 'x', 'evil://login'), 400); assert.equal(await begin('constructor', 'x'), 404); assert.equal(await finish('google', 'kari', rnd()), 400);
+  // native app custom-scheme callback
+  const nv = rnd(), na = await begin('google', nv, 'oslosim://login'); assert.ok(na instanceof URL, String(na)); nonce = na.searchParams.get('nonce');
+  const nto = await finish('google', 'kari', na.searchParams.get('state')); assert.ok(String(nto).startsWith('oslosim://login#login='), String(nto));
+  assert.match((await call('POST', '/login/done', '', { code: nto.split('=')[1], verifier: nv })).token, /^[0-9a-f]{64}$/);
   // the code is worth nothing without the page's own secret, and works once
   const v = rnd(), a = await begin('google', v); nonce = a.searchParams.get('nonce'); const st = a.searchParams.get('state'), code = (await finish('google', 'kari', st)).split('=')[1]; assert.equal(await finish('google', 'kari', st), 400);
   assert.equal((await call('POST', '/login/done', '', { code, verifier: rnd() })).s, 403); assert.equal((await call('POST', '/login/done', '', { code, verifier: v })).s, 403);

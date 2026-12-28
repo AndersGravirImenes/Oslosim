@@ -97,10 +97,10 @@ export class Homes extends DurableObject {
   async login(url) {
     const [, , who, step] = url.pathname.split('/'), P = Object.hasOwn(LOGIN, who) ? LOGIN[who] : null, here = url.origin + '/login/' + who + '/svar', now = Date.now(); if (!P || !P.on(this.env)) throw new No(404, 'This login is not set up');
     if (!step) {
-      const back = url.searchParams.get('back') || '', challenge = url.searchParams.get('challenge') || ''; let b; try { b = new URL(back); } catch {}
-      if (!b || !pages(this.env).includes(b.origin) || !/^[0-9a-f]{64}$/.test(challenge)) throw new No(400, 'Start from the game');
+      const back = url.searchParams.get('back') || '', challenge = url.searchParams.get('challenge') || '', native = back === 'oslosim://login'; let b; try { b = native ? null : new URL(back); } catch {}
+      if ((!native && (!b || !pages(this.env).includes(b.origin))) || !/^[0-9a-f]{64}$/.test(challenge)) throw new No(400, 'Start from the game');
       if (this.rows('SELECT count(*) c FROM flow')[0].c > 5000) throw new No(429, 'Too many logins right now');
-      const state = secret(), nonce = secret(16); this.sql.exec('INSERT INTO flow VALUES(?,?,?,?,?,?)', state, who, nonce, challenge, b.origin + b.pathname, now);
+      const state = secret(), nonce = secret(16); this.sql.exec('INSERT INTO flow VALUES(?,?,?,?,?,?)', state, who, nonce, challenge, native ? 'oslosim://login' : b.origin + b.pathname, now);
       return new Response(null, { status: 302, headers: { location: P.url(this.env, here, state, nonce), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
     }
     if (step !== 'svar') throw new No(404, 'Not found');

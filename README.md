@@ -54,8 +54,8 @@ A player who has logged in can take a photo of a building, and it gets that wall
 - `photo.js` makes the photo small, suggests the building from the position and compass, and shows the result before the player approves it. One approval is enough; the latest one counts, and each player can take back their own.
 - `server/src/photos.js` keeps the queue and the approved fronts, beside the shared houses. A photo is deleted when it has been read, or after 30 minutes. At most 30 photos a day for each account. Where, in which direction and when a photo was taken is kept with the approved front. Only `/admin` shows it, not the game or the reader.
 - `server/photos/reader.py` runs on a computer with Gemma in Ollama and fetches photos from the queue, so nothing on that computer is open to the network. Gemma sorts out photos that cannot be used and tells the kind of front; the exact colour is measured in the photo.
-- `server/photos/closer.py` takes a closer look, with about twenty small questions on parts of the building. It is used for public photos, not yet for those of players.
-- It is off until the server has the secret `WORK_KEY`, which the reader must have too. It is not offered in the iPhone and Android apps yet: the log-in does not work there, and they lack access to the camera.
+- `server/photos/closer.py` takes a closer look, with about twenty small questions on parts of the building. It is used for public photos, and for player photos when `--closer`/`CLOSER=1` is set or the quick read disagrees with the follow-up wall/shop check.
+- It is off until the server has the secret `WORK_KEY`, which the reader must have too. In the iPhone and Android apps, login and building photos use the native bridge when `OSLO_APP_BRIDGE` is present (older app builds keep them off).
 - `POST /admin` with `{"do":"fronts"}` lists the approved fronts, and `{"do":"remove-front","at":[x,y]}` removes one.
 
 Players who turn on “Show me in the city” or join a live race share their live position with others through `City` in `server/src/index.js` without storing it.

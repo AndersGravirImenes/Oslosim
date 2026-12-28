@@ -5,7 +5,7 @@ const say=(m,ms=2200)=>self.OSLO?.say?.(m,ms);
 let beatState=null; // {game, ev, val}
 
 // links carry the names the player sees. The code and the saved records keep their first ids, and so do links from before: both kinds open the same game
-const LINK={skidie:'kollenkaos',calgames:'fjordlekene',paperboy:'avisbud',northug:'langlop',tycoon:'banebygger',simtower:'heis',simcity:'byplan',coaster:'park',hospital:'sykehus',harbor:'havn',transport:'ruter',manager:'fotball'},
+const LINK={skidie:'kollenkaos',calgames:'fjordlekene',paperboy:'avisbud',northug:'langlop',tycoon:'banebygger',simtower:'heis',simcity:'byplan',coaster:'park',hospital:'sykehus',harbor:'havn',transport:'ruter',manager:'fotball',festival:'festival',nordmarka:'marka',biathlon:'skiskyting'},
   EVENT={frogger:'torget',hacky:'sekk',frisbee:'skive',tusenfryd1988:'apning1988',olkaos:'snokaos'};
 const back=(M,k)=>Object.keys(M).find(i=>M[i]===k)||k;
 const outward=h=>h.replace(/^([a-z]+)(?:\/([a-z0-9_-]+))?/,(_,g,e)=>(LINK[g]||g)+(e?'/'+(EVENT[e]||e):''));
@@ -115,7 +115,10 @@ const DAILY_POOL=[
   {game:'hospital',ev:'',name:'Hospital Boss',target:720,unit:'p',low:false},
   {game:'harbor',ev:'',name:'Harbour Boss',target:1500000,unit:'kr',low:false},
   {game:'transport',ev:'',name:'Transit Boss',target:1500000,unit:'kr',low:false},
-  {game:'manager',ev:'',name:'Football Boss',target:300,unit:'p',low:false}
+  {game:'manager',ev:'',name:'Football Boss',target:300,unit:'p',low:false},
+  {game:'festival',ev:'',name:'Festival Boss',target:700,unit:'p',low:false},
+  {game:'nordmarka',ev:'',name:'Trail Boss',target:650,unit:'p',low:false},
+  {game:'biathlon',ev:'sprint',name:'Holmenkollen Biathlon',target:750,unit:'p',low:false}
 ];
 
 function todayKey(offset=0){

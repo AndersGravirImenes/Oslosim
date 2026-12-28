@@ -157,7 +157,7 @@ function netWorth(){
 
 function pushAlert(title,body,kind='info'){
   const date=`${MONTHS[G.month]} ${G.day}, Y${G.year}`;
-  G.alert={date,title,body,kind};G.alertT=11;
+  G.alert={date,title:tr(title),body:tr(body),kind};G.alertT=11;
   G.newsLog.unshift(G.alert);if(G.newsLog.length>14)G.newsLog.pop();
   if(kind==='warn')self.Sound?.buzz?.();else self.Sound?.bell?.();
   renderAlert()}
@@ -605,7 +605,18 @@ function ensureUI(){
         #haBot{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;padding:4px 6px 26px;scrollbar-width:none}
         #haBot button{flex:0 0 auto;min-height:28px;padding:2px 8px;font-size:11px}
         #haTop{padding:4px 6px;gap:3px 6px;font-size:11px}
-      }`;
+      }
+      #haWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+      #haModal,#haEventModal,#haArrModal{max-width:calc(100vw - 16px)!important;max-height:85dvh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+      @media(max-width:720px){
+        #haTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:4px 6px!important}
+        #haTop>*:not(#haStats){flex:0 0 auto}
+        #haStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #haStats::-webkit-scrollbar{display:none}
+        #haBot{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;padding:4px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+      }
+      @media(pointer:coarse){#haWrap button{min-height:36px!important}}
+      `;
     document.head.append(css)}
   const wrap=el('div','');wrap.id='haWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#0a2540;color:#f8fafc;font-family:Overpass,sans-serif';
@@ -709,7 +720,7 @@ function renderEventModal(){
 
 function renderHud(){
   const hud=$('haStats');if(!hud)return;hud.textContent='';
-  const chip=(l,v,c)=>{const s=el('span','');s.style.whiteSpace='nowrap';s.innerHTML=`<small style="opacity:.75">${l}</small> <b style="color:${c||'#ffd23c'}">${v}</b>`;hud.append(s)};
+  const chip=(l,v,c)=>{const s=el('span','');s.style.whiteSpace='nowrap';s.innerHTML=`<small data-notr style="opacity:.75">${l}</small> <b style="color:${c||'#ffd23c'}">${v}</b>`;hud.append(s)};
   const W=WX_INFO[G.weather]||WX_INFO.calm;
   chip('',`${tr(MONTHS[G.month])} ${G.day}, Y${G.year} ${W.icon}`,'#fff');
   chip(tr('Cash'),fmtKr(G.cash),G.cash>=0?'#37d67a':'#f87171');
@@ -815,7 +826,7 @@ function finishGame(bankrupt=false){
   if(!bankrupt&&(nw>=1500000||wonDaily))self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   card(c=>{
     c.append(el('p','over',tr('Harbour Boss')+' · Y'+G.year),el('h2','',fmtKr(nw)));
-    const L=el('div','res one'),row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
+    const L=el('div','res one'),row=(k,v)=>{const r=el('div','who'),ks=el('span','',k);ks.setAttribute('data-notr','');r.append(el('b','','·'),ks,el('em','',String(v)));L.append(r)};
     row(tr('Cash'),fmtKr(G.cash));row(tr('Ships'),G.fleet.length);row(tr('Contracts'),G.contractsDone);row(tr('Manual docks'),G.manualDocks);c.append(L);
     self.OSLO_RETRO?.appendBeat(c,el,'harbor','',nw,false,'kr');
     const B=el('div','btns'),ct=el('button','pri',tr('Continue sailing')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
