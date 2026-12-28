@@ -55,11 +55,20 @@ const RIDES={
   viking:{id:'viking',n:'Viking Ship',cat:'thrill',cost:6800,w:2,h:2,exc:6.1,int:5.4,nau:4.8,price:38,upkeep:260,cap:16,dur:9,rel:89,col:'#d35400',desc:'Swinging Norse longship over the crowd'},
   drop:{id:'drop',n:'Free Fall',cat:'thrill',cost:9500,w:2,h:2,exc:7.2,int:7.1,nau:5.6,price:48,upkeep:340,cap:12,dur:8,rel:85,col:'#6c5ce7',desc:'Tall tower free-fall thrill ride'},
   logflume:{id:'logflume',n:'Timber Splash',cat:'thrill',cost:8200,w:3,h:2,exc:6.6,int:4.6,nau:2.8,price:42,upkeep:290,cap:14,dur:10,rel:87,col:'#00cec9',desc:'Log flume water splashdown'},
+  supersplash:{id:'supersplash',n:'Wave Splash',cat:'thrill',cost:11500,w:3,h:2,exc:7.6,int:6.1,nau:3.4,price:54,upkeep:360,cap:16,dur:9,rel:88,col:'#0284c7',desc:'Towering wave-pool splashdown boat'},
+  badefryd:{id:'badefryd',n:'Water Slide Park',cat:'gentle',cost:7400,w:3,h:2,exc:5.8,int:3.8,nau:2.1,price:38,upkeep:240,cap:18,dur:9,rel:92,col:'#06b6d4',desc:'Sunny-day spiral water slides'},
   hotdog:{id:'hotdog',n:'Hot Dog Stall',cat:'stall',cost:1400,w:1,h:1,price:32,upkeep:65,food:55,col:'#e17055',desc:'Classic pølse i lompe for hungry guests'},
   waffle:{id:'waffle',n:'Waffle & Coffee',cat:'stall',cost:1600,w:1,h:1,price:36,upkeep:70,food:42,drink:35,col:'#fdcb6e',desc:'Warm waffles loved on rainy Oslo days'},
   soda:{id:'soda',n:'Soda & Ice Cream',cat:'stall',cost:1400,w:1,h:1,price:28,upkeep:60,drink:55,col:'#74b9ff',desc:'Cold refreshments & soft serve'},
   balloon:{id:'balloon',n:'Balloon Stall',cat:'stall',cost:1200,w:1,h:1,price:30,upkeep:50,balloon:true,col:'#fd79a8',desc:'Guests carry colorful floating balloons'},
+  umbrella:{id:'umbrella',n:'Umbrella Stall',cat:'stall',cost:1300,w:1,h:1,price:40,upkeep:55,umbrella:true,col:'#3b82f6',desc:'Sells rain umbrellas at 2× demand in showers'},
   wc:{id:'wc',n:'Restroom (WC)',cat:'stall',cost:1100,w:1,h:1,price:5,upkeep:55,wc:true,col:'#dfe6e9',desc:'Essential toilets for guest comfort'}
+};
+const SEASON_EVENTS={
+  grad:{id:'grad',n:'School Graduation Rush',icon:'🎓',days:20,desc:'+65% guest arrivals for end-of-school rush!'},
+  rainboom:{id:'rainboom',n:'Rainy Umbrella Boom',icon:'☔',days:14,desc:'2× Umbrella & Waffle stall demand!'},
+  nrk:{id:'nrk',n:'TV Summer Live',icon:'📺',days:18,desc:'+70 Rating if clean, −40 if littered!'},
+  halloween:{id:'halloween',n:'Halloween Fright Nights',icon:'🎃',days:24,desc:'+50% thrill ride & coaster demand!'}
 };
 const SCENERY={
   pine:{id:'pine',n:'Pine Tree',cost:180,col:'#2d6a4f',desc:'Boosts coaster excitement & scenery'},
@@ -86,9 +95,9 @@ const WEATHERS=[
 const TOOL_CATS=[
   ['path','Paths',['path','queue','bench','bin']],
   ['coaster','Coasters',['bp_thunder','bp_loopen','bp_speed','build_wood','build_steel','build_launch']],
-  ['gentle','Gentle',['carousel','ferris','bumper']],
-  ['thrill','Thrill',['viking','drop','logflume']],
-  ['stall','Stalls',['hotdog','waffle','soda','balloon','wc']],
+  ['gentle','Gentle',['carousel','ferris','bumper','badefryd']],
+  ['thrill','Thrill',['viking','drop','logflume','supersplash']],
+  ['stall','Stalls',['hotdog','waffle','soda','balloon','umbrella','wc']],
   ['scenery','Scenery',['pine','flowers','fountain','viking_statue']]
 ];
 const TOOL_INFO={
@@ -105,7 +114,7 @@ const TOOL_INFO={
   build_steel:{n:'Custom Steel',cost:0,icon:'🔴',desc:'Build custom Steel Looping Coaster'},
   build_launch:{n:'Custom Launch',cost:0,icon:'🔵',desc:'Build custom Launched Coaster'}
 };
-for(const[k,r]of Object.entries(RIDES))TOOL_INFO[k]={n:r.n,cost:r.cost,icon:r.cat==='stall'?'🍔':'🎡',desc:r.desc};
+for(const[k,r]of Object.entries(RIDES))TOOL_INFO[k]={n:r.n,cost:r.cost,icon:r.umbrella?'☂':r.cat==='stall'?'🍔':k==='supersplash'||k==='badefryd'?'🌊':'🎡',desc:r.desc};
 for(const[k,s]of Object.entries(SCENERY))TOOL_INFO[k]={n:s.n,cost:s.cost,icon:k==='pine'?'🌲':k==='flowers'?'🌷':k==='fountain'?'⛲':'🗿',desc:s.desc};
 
 const BALLOON_COLS=['#ef4444','#3b82f6','#f59e0b','#10b981','#ec4899','#a855f7'];
@@ -213,7 +222,8 @@ const G={
   litter:new Uint8Array(N),vomit:new Uint8Array(N),
   scenery:new Uint8Array(N), // 0 none, 1 pine, 2 flowers, 3 fountain, 4 viking_statue
   distToEnt:null,rides:[],coasters:[],guests:[],staff:[],
-  campaigns:[],balloons:[],rain:[],popups:[],
+  campaigns:[],balloons:[],rain:[],popups:[],splashes:[],
+  pov:null,event:null,eventT:0,
   tool:'inspect',toolCat:'path',
   buildCoaster:null, // active custom coaster being constructed
   sel:null, // {kind:'ride'|'coaster'|'guest', id}
@@ -297,7 +307,8 @@ function initPark(cash=120000,scenarioId=null){
   G.rating=680;G.weather=0;G.weatherT=48;
   G.scenario=scenarioId;G.scenDone=null;G.ended=false;
   G.rides=[];G.coasters=[];G.guests=[];G.staff=[];
-  G.campaigns=[];G.balloons=[];G.rain=[];G.popups=[];
+  G.campaigns=[];G.balloons=[];G.rain=[];G.popups=[];G.splashes=[];
+  G.pov=null;G.event=null;G.eventT=0;
   G.tool='inspect';G.toolCat='path';G.buildCoaster=null;G.sel=null;
   G.hover=null;G.modal=null;G.alert=null;G.alertT=0;G.newsLog=[];
   G.pathDirty=true;G.camX=10;G.camY=235;G.zoom=0.95;
@@ -591,6 +602,13 @@ function coasterAdjPath(c){
     if(inB(x,y)&&isWalkable(idx(x,y)))pts.push([x,y])}
   return pts}
 
+function triggerEvent(id){
+  const ev=SEASON_EVENTS[id];if(!ev)return false;
+  G.event={id:ev.id,daysLeft:ev.days};
+  if(id==='rainboom')G.weather=2;
+  pushAlert(`${ev.icon} ${ev.n}`,ev.desc,ENTRANCE.x+6,ENTRANCE.y,'info');
+  renderHud();return true}
+
 function recalcPark(){
   if(G.pathDirty)recomputePathMaps();
   let lit=0,vom=0;
@@ -608,6 +626,8 @@ function recalcPark(){
   if(G.guests.length>25&&!hasWC)rat-=80;
   if(G.guests.length>20&&!hasFood)rat-=55;
   if(G.entryFee>220)rat-=(G.entryFee-220)*0.7;
+  if(G.event?.id==='nrk')rat+=(lit<=3&&vom===0)?70:-40;
+  if(WEATHERS[G.weather].id==='sun'&&G.rides.some(r=>r.type==='badefryd'&&r.status==='open'))rat+=18;
   G.rating=clamp(Math.round(rat),0,999);
   // Save personal bests
   const rec=store();
@@ -712,7 +732,7 @@ function stepGuests(dt){
     if(G.vomit[k]>0){p.happy=clamp(p.happy-dt*2.4,0,100);p.thought='Ugh, someone was sick here!'}
     if(G.bench[k]&&p.energy<65){p.energy=clamp(p.energy+dt*12,0,100);p.nausea=Math.max(0,p.nausea-dt*8)}
     if(G.scenery[k]>0)p.happy=clamp(p.happy+dt*0.6,0,100);
-    if(rain&&!p.balloon)p.happy=clamp(p.happy-dt*0.25,0,100);
+    if(rain&&!p.umbrella&&!p.balloon)p.happy=clamp(p.happy-dt*0.25,0,100);
     // Occasional vomit if nauseous without bench
     if(p.nausea>72&&!G.bench[k]&&isWalkable(k)&&Math.random()<dt*0.04){
       G.vomit[k]=Math.min(2,G.vomit[k]+1);p.nausea=25;p.thought='I feel sick...'}
@@ -734,24 +754,26 @@ function stepGuests(dt){
         if(p.x<r.x-1||p.x>r.x+r.w||p.y<r.y-1||p.y>r.y+r.h)continue;
         if((p.x===r.x-1||p.x===r.x+r.w)&&(p.y===r.y-1||p.y===r.y+r.h))continue;
         if(R.cat==='stall'){
-          const want=(R.food&&p.hunger>42)||(R.drink&&p.thirst>42)||(R.wc&&p.toilet>48)||(R.balloon&&!p.balloon&&Math.random()<0.35);
+          const rainMult=rain||G.event?.id==='rainboom'?2.0:1.0;
+          const want=(R.food&&p.hunger>(R.id==='waffle'&&rainMult>1?26:42))||(R.drink&&p.thirst>42)||(R.wc&&p.toilet>48)||(R.balloon&&!p.balloon&&Math.random()<0.35)||(R.umbrella&&!p.umbrella&&Math.random()<(rain?0.85:0.15)*Math.min(1,rainMult));
           if(want&&p.cash>=r.price){
             p.cash-=r.price;G.cash+=r.price;G.revMonth+=r.price;r.income+=r.price;r.totalRiders++;
             if(R.food){p.hunger=0;p.happy=clamp(p.happy+8,0,100);p.thought='Tasty snack!'}
             if(R.drink){p.thirst=0;p.happy=clamp(p.happy+6,0,100)}
             if(R.wc){p.toilet=0;p.happy=clamp(p.happy+9,0,100)}
             if(R.balloon){p.balloon=BALLOON_COLS[(Math.random()*BALLOON_COLS.length)|0];p.happy=clamp(p.happy+10,0,100)}
+            if(R.umbrella){p.umbrella=BALLOON_COLS[(Math.random()*BALLOON_COLS.length)|0];p.happy=clamp(p.happy+11,0,100);p.thought='Glad I bought an umbrella!'}
             // Litter chance reduced 75% by bin
             if((R.food||R.drink)&&Math.random()<(G.bin[ck]?0.06:0.26))G.litter[ck]=Math.min(3,G.litter[ck]+1);
             acted=true;break}}
-        else if(r.queue.length<18&&p.cash>=r.price&&Math.random()<0.55){
-          if(rain&&R.id!=='bumper'&&R.cat==='thrill'&&Math.random()<0.45)continue;
+        else if(r.queue.length<18&&p.cash>=r.price&&Math.random()<(G.event?.id==='halloween'&&R.cat==='thrill'?0.82:0.55)){
+          if(rain&&!p.umbrella&&R.id!=='bumper'&&R.cat==='thrill'&&Math.random()<0.45)continue;
           p.cash-=r.price;G.cash+=r.price;G.revMonth+=r.price;r.income+=r.price;
           r.queue.push(p.id);p.state='queue';p.waitT=0;p.thought='Waiting in line...';acted=true;break}}
       if(!acted)for(const c of G.coasters){
         if(!c.closed||c.status!=='open'||c.broken||c.queue.length>=22)continue;
         if(Math.abs(p.x-c.ox)+Math.abs(p.y-c.oy)>1)continue;
-        if(p.cash>=c.price&&Math.random()<0.75){
+        if(p.cash>=c.price&&Math.random()<(G.event?.id==='halloween'?0.9:0.75)){
           p.cash-=c.price;G.cash+=c.price;G.revMonth+=c.price;c.income+=c.price;
           c.queue.push(p.id);p.state='queue';p.waitT=0;p.thought='Queuing for '+c.name+'!';acted=true;break}}
       if(acted)continue}
@@ -817,7 +839,13 @@ function stepDay(){
     G.lastRev=G.revMonth;G.lastExp=G.expMonth;G.revMonth=0;G.expMonth=0;
     G.hist.push({lbl:`${MONTHS[G.month>=MONTHS.length?0:G.month]} Y${G.year}`,rat:G.rating,g:G.guests.length,c:G.cash});
     if(G.hist.length>40)G.hist.shift();
-    if(G.month>=MONTHS.length){G.month=0;G.year++}}
+    if(G.month>=MONTHS.length){G.month=0;G.year++}
+    // Calendar seasonal park events
+    if(!G.event){
+      if(G.month===3)triggerEvent('grad');
+      else if(G.month===4||G.month===5)triggerEvent('nrk');
+      else if(G.month===7)triggerEvent('halloween')}}
+  if(G.event){G.event.daysLeft--;if(G.event.daysLeft<=0)G.event=null}
   // Countdown marketing campaigns
   for(let i=G.campaigns.length-1;i>=0;i--){
     G.campaigns[i].daysLeft--;
@@ -940,6 +968,159 @@ function loadGame(){
     recomputePathMaps();recalcPark();return true;
   }catch(e){return false}}
 
+// ---- Serverless Shareable Park Code (PARK1-..., sparse RLE diff + rides/coasters + FNV-1a-16 checksum)
+const RIDE_KEYS=Object.keys(RIDES),KIND_KEYS=Object.keys(COASTER_TYPES),PIECE_KEYS=Object.keys(TRACK_PIECES);
+const STATUS_KEYS=['open','test','closed','broken'];
+function fnv1a16(bytes,len=bytes.length){
+  let h=0x811c9dc5;
+  for(let i=0;i<len;i++)h=Math.imul(h^bytes[i],0x01000193)>>>0;
+  return((h>>>16)^(h&0xffff))&0xffff}
+function u8ToUrlB64(u8){return u8ToB64(u8).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function urlB64ToU8(b){
+  const pad=b.length%4===0?'':'='.repeat(4-(b.length%4));
+  return b64ToU8(b.replace(/-/g,'+').replace(/_/g,'/')+pad)}
+function pushU16(arr,v){arr.push(v&255,(v>>8)&255)}
+function pushI16(arr,v){const x=clamp(Math.round(v),-32768,32767)&0xffff;arr.push(x&255,(x>>8)&255)}
+function pushI32(arr,v){const x=clamp(Math.round(v),-2000000000,2000000000)|0;arr.push(x&255,(x>>8)&255,(x>>16)&255,(x>>24)&255)}
+
+function defaultCellPacked(x,y){
+  const hill=Math.max(0,Math.floor((x*0.09+(GH-y)*0.11)-1.2));
+  const flatPlaza=x<=15&&y>=9&&y<=16;
+  const pond=x>=17&&x<=23&&y>=17&&y<=22&&hyp(x-20,y-19.5)<=2.9;
+  const elev=pond?0:flatPlaza?1:clamp(1+Math.min(3,hill),1,4);
+  let cell=pond?CELL_WATER:CELL_GRASS;
+  if(y===ENTRANCE.y&&x>=ENTRANCE.x&&x<=ENTRANCE.x+2&&cell!==CELL_WATER)cell=CELL_PATH;
+  let scen=0;
+  if(cell===CELL_GRASS&&(x<=1||y<=1||x>=GW-2||y>=GH-2)&&((x*7+y*13)%3===0)&&!(x<=5&&y>=11&&y<=15))scen=1;
+  return(elev&7)|((cell&3)<<3)|(scen<<7)}
+
+function encodeParkCode(){
+  const out=[0x46,0x52,1]; // 'FR', v1
+  pushU16(out,clamp(G.year|0,1,9999));
+  out.push(clamp(G.month|0,0,7),clamp(G.day|0,1,30));
+  pushI32(out,G.cash);pushI32(out,G.loan);
+  pushU16(out,clamp(G.entryFee|0,0,500));
+  const scIdx=G.scenario?SCENARIOS.findIndex(s=>s.id===G.scenario)+1:0;
+  const sdIdx=G.scenDone==='won'?1:G.scenDone==='lost'?2:0;
+  out.push(clamp(G.weather|0,0,2)|((scIdx&7)<<2)|((sdIdx&3)<<5));
+  pushI16(out,G.camX);pushI16(out,G.camY);pushU16(out,clamp(Math.round(G.zoom*1000),450,1800));
+  // Sparse cell diffs against buildTerrain()
+  const diffs=[];
+  for(let k=0;k<N;k++){
+    const x=k%GW,y=(k/GW)|0;
+    const pack=(G.elev[k]&7)|((G.cell[k]&3)<<3)|(G.bench[k]?32:0)|(G.bin[k]?64:0)|((G.scenery[k]&7)<<7);
+    if(pack!==defaultCellPacked(x,y))diffs.push([k,pack])}
+  pushU16(out,diffs.length);
+  for(const[k,pack]of diffs){pushU16(out,k);pushU16(out,pack)}
+  // Rides
+  pushU16(out,G.rides.length);
+  for(const r of G.rides){
+    const ti=Math.max(0,RIDE_KEYS.indexOf(r.type));
+    const si=Math.max(0,STATUS_KEYS.indexOf(r.status));
+    out.push(ti,clamp(r.x|0,0,GW-1),clamp(r.y|0,0,GH-1),clamp(r.price|0,0,255),si)}
+  // Coasters (4-bit packed piece indices)
+  const enc=new TextEncoder();
+  out.push(clamp(G.coasters.length,0,255));
+  for(const c of G.coasters){
+    const ki=Math.max(0,KIND_KEYS.indexOf(c.kind));
+    const si=Math.max(0,STATUS_KEYS.indexOf(c.status));
+    out.push((ki&3)|((c.dir&3)<<2)|((si&3)<<4),clamp(c.ox|0,0,GW-1),clamp(c.oy|0,0,GH-1),clamp(c.price|0,0,255));
+    const nb=enc.encode((c.name||'Coaster').slice(0,24));
+    out.push(nb.length);for(let i=0;i<nb.length;i++)out.push(nb[i]);
+    const pcs=c.pieces||[];out.push(clamp(pcs.length,0,255));
+    for(let i=0;i<pcs.length;i+=2){
+      const a=Math.max(0,PIECE_KEYS.indexOf(pcs[i]))&15;
+      const b=i+1<pcs.length?Math.max(0,PIECE_KEYS.indexOf(pcs[i+1]))&15:0;
+      out.push(a|(b<<4))}}
+  // Staff counts
+  const cnt=t=>clamp(G.staff.filter(s=>s.type===t).length,0,30);
+  out.push(cnt('handyman'),cnt('mechanic'),cnt('entertainer'));
+  const u8=new Uint8Array(out.length+2);u8.set(out,0);
+  const chk=fnv1a16(u8,out.length);
+  new DataView(u8.buffer).setUint16(out.length,chk,true);
+  return'PARK1-'+u8ToUrlB64(u8)}
+
+function decodeParkCode(str){
+  const bad=()=>({ok:false,err:tr('Invalid or corrupted park code')});
+  try{
+    if(typeof str!=='string')return bad();
+    const cleaned=str.replace(/\s+/g,'');
+    const m=/(?:PARK1|FRYD1)-([A-Za-z0-9_-]+)/.exec(cleaned);
+    if(!m)return bad();
+    const raw=urlB64ToU8(m[1]);
+    if(u8ToUrlB64(raw)!==m[1])return bad();
+    if(raw.length<26||raw.length>24000)return bad();
+    const dv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),end=raw.length-2;
+    if(fnv1a16(raw,end)!==dv.getUint16(end,true))return bad();
+    if(raw[0]!==0x46||raw[1]!==0x52||raw[2]!==1)return bad();
+    let p=3;
+    const year=clamp(dv.getUint16(p,true),1,9999);p+=2;
+    const month=clamp(raw[p++],0,7),day=clamp(raw[p++],1,30);
+    const cash=dv.getInt32(p,true);p+=4;
+    const loan=clamp(dv.getInt32(p,true),0,1000000);p+=4;
+    const entryFee=clamp(dv.getUint16(p,true),0,500);p+=2;
+    const flags=raw[p++];
+    const weather=clamp(flags&3,0,2),scIdx=(flags>>2)&7,sdIdx=(flags>>5)&3;
+    const scenario=scIdx>=1&&scIdx<=SCENARIOS.length?SCENARIOS[scIdx-1].id:null;
+    const scenDone=sdIdx===1?'won':sdIdx===2?'lost':null;
+    const camX=clamp(dv.getInt16(p,true),-2000,2000);p+=2;
+    const camY=clamp(dv.getInt16(p,true),-2000,2000);p+=2;
+    const zoom=clamp(dv.getUint16(p,true)/1000,0.45,1.8);p+=2;
+    if(p+2>end)return bad();
+    const dLen=dv.getUint16(p,true);p+=2;
+    if(dLen>N||p+dLen*4>end)return bad();
+    const diffs=[];for(let i=0;i<dLen;i++){const k=dv.getUint16(p,true);const pk=dv.getUint16(p+2,true);p+=4;if(k>=N)return bad();diffs.push([k,pk])}
+    if(p+2>end)return bad();
+    const rLen=dv.getUint16(p,true);p+=2;
+    if(rLen>200||p+rLen*5>end)return bad();
+    const rides=[];for(let i=0;i<rLen;i++){
+      const type=RIDE_KEYS[raw[p++]]||null,x=raw[p++],y=raw[p++],price=raw[p++],status=STATUS_KEYS[raw[p++]]||'open';
+      if(!type||!inB(x,y))return bad();
+      rides.push({type,x,y,price,status})}
+    if(p>=end)return bad();
+    const cLen=raw[p++];if(cLen>40)return bad();
+    const dec=new TextDecoder(),coasters=[];
+    for(let i=0;i<cLen;i++){
+      if(p+5>end)return bad();
+      const bf=raw[p++],kind=KIND_KEYS[bf&3]||'wood',dir=(bf>>2)&3,status=STATUS_KEYS[(bf>>4)&3]||'open';
+      const ox=raw[p++],oy=raw[p++],price=raw[p++],nLen=raw[p++];
+      if(!inB(ox,oy)||nLen>48||p+nLen+1>end)return bad();
+      const name=dec.decode(raw.subarray(p,p+nLen));p+=nLen;
+      const pcLen=raw[p++],bytes=Math.ceil(pcLen/2);
+      if(pcLen>160||p+bytes>end)return bad();
+      const pieces=[];
+      for(let j=0;j<pcLen;j++){const bt=raw[p+(j>>1)],pi=(j&1)?(bt>>4):(bt&15);pieces.push(PIECE_KEYS[pi]||'FLAT')}
+      p+=bytes;
+      coasters.push({name,kind,ox,oy,dir,price,status,pieces})}
+    if(p+3!==end)return bad();
+    const staff={handyman:raw[p++],mechanic:raw[p++],entertainer:raw[p++]};
+    return{ok:true,state:{year,month,day,cash,loan,entryFee,weather,scenario,scenDone,camX,camY,zoom,diffs,rides,coasters,staff}}
+  }catch(e){return bad()}}
+
+function importParkCode(str){
+  const dec=decodeParkCode(str);if(!dec.ok)return dec;
+  const s=dec.state;
+  initPark(s.cash,s.scenario);
+  G.year=s.year;G.month=s.month;G.day=s.day;G.loan=s.loan;G.entryFee=s.entryFee;
+  G.weather=s.weather;G.scenDone=s.scenDone;G.camX=s.camX;G.camY=s.camY;G.zoom=s.zoom;
+  for(const[k,pk]of s.diffs){
+    G.elev[k]=pk&7;G.cell[k]=(pk>>3)&3;G.bench[k]=(pk&32)?1:0;G.bin[k]=(pk&64)?1:0;G.scenery[k]=(pk>>7)&7}
+  for(const r of s.rides){const pr=placeRideRaw(r.type,r.x,r.y,true);if(pr){pr.price=r.price;pr.status=r.status;pr.broken=r.status==='broken'}}
+  for(const c of s.coasters){
+    const ct=COASTER_TYPES[c.kind]||COASTER_TYPES.wood;
+    const mc=makeCoaster(c.name,c.kind,c.ox,c.oy,c.dir,c.pieces,ct.col,ct.rail,c.price,c.pieces.length*ct.costPerPiece);
+    mc.status=c.status;mc.broken=c.status==='broken';G.coasters.push(mc)}
+  for(const t of['handyman','mechanic','entertainer'])for(let i=0;i<(s.staff[t]||0);i++)hireStaffRaw(t,ENTRANCE.x+2,ENTRANCE.y);
+  spawnInitialGuests(24);
+  G.cash=s.cash;G.revMonth=0;
+  G.pathDirty=true;recomputePathMaps();recalcPark();saveGame(true);
+  return{ok:true,year:G.year,rating:G.rating,coasters:G.coasters.length,rides:G.rides.length}}
+
+const parkShareUrl=(code=encodeParkCode())=>location.origin+location.pathname+location.search+'#coaster?park='+code;
+function copyText(text,okMsg){
+  const fallback=()=>{try{const inp=document.createElement('input');inp.value=text;inp.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(inp);inp.select();const ok=document.execCommand('copy');inp.remove();if(ok){say(tr(okMsg),2200);return}}catch(e){}say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>say(tr(okMsg),2200),fallback);else fallback()}
+
 // ---- Isometric Canvas 2D Renderer
 function drawDiamond(ctx,px,py,hw,hh,fill,stroke=null){
   ctx.beginPath();ctx.moveTo(px,py-hh);ctx.lineTo(px+hw,py);ctx.lineTo(px,py+hh);ctx.lineTo(px-hw,py);ctx.closePath();
@@ -1043,16 +1224,32 @@ function drawRide(ctx,r){
     ctx.fillStyle='#b45309';ctx.beginPath();ctx.moveTo(-18*zm,18*zm);ctx.quadraticCurveTo(0,30*zm,18*zm,18*zm);ctx.lineTo(14*zm,22*zm);ctx.quadraticCurveTo(0,26*zm,-14*zm,22*zm);ctx.closePath();ctx.fill();
     ctx.restore()}
   else if(r.type==='drop'){
-    ctx.fillStyle='#334155';ctx.fillRect(px-4*zm,py-64*zm,8*zm,64*zm);
-    ctx.fillStyle='#6c5ce7';ctx.fillRect(px-6*zm,py-68*zm,12*zm,6*zm);
-    const dropPos=(Math.sin(t*1.6)>0.2?Math.pow(Math.abs(Math.cos(t*3.2)),0.4):1);
-    const gy=py-8*zm-dropPos*48*zm;
-    ctx.fillStyle='#ffd23c';ctx.fillRect(px-11*zm,gy,22*zm,6*zm)}
-  else if(r.type==='logflume'){
-    ctx.fillStyle='#0284c7';ctx.beginPath();ctx.ellipse(px,py-2*zm,32*zm,14*zm,0,0,7);ctx.fill();
-    ctx.fillStyle='#78350f';ctx.fillRect(px-16*zm,py-16*zm,26*zm,12*zm);
-    const lx=px-18*zm+((t*18)%36)*zm;
-    ctx.fillStyle='#a16207';ctx.fillRect(lx,py-6*zm,10*zm,5*zm)}
+    // SpinSpider giant swinging & rotating pendulum frisbee!
+    ctx.strokeStyle='#475569';ctx.lineWidth=3.5*zm;
+    ctx.beginPath();ctx.moveTo(px-18*zm,py);ctx.lineTo(px,py-44*zm);ctx.lineTo(px+18*zm,py);ctx.stroke();
+    const ang=Math.sin(t*1.65)*1.05;
+    ctx.save();ctx.translate(px,py-44*zm);ctx.rotate(ang);
+    ctx.strokeStyle='#6c5ce7';ctx.lineWidth=3*zm;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,30*zm);ctx.stroke();
+    ctx.fillStyle='#1e1b4b';ctx.beginPath();ctx.ellipse(0,32*zm,16*zm,6*zm,0,0,7);ctx.fill();
+    for(let i=0;i<6;i++){const ga=t*4.5+i*Math.PI/3;ctx.fillStyle=i%2?'#ffd23c':'#f43f5e';ctx.beginPath();ctx.arc(Math.cos(ga)*13*zm,32*zm+Math.sin(ga)*4.5*zm,2.6*zm,0,7);ctx.fill()}
+    ctx.restore()}
+  else if(r.type==='logflume'||r.type==='supersplash'){
+    const big=r.type==='supersplash';
+    ctx.fillStyle=big?'#0369a1':'#0284c7';ctx.beginPath();ctx.ellipse(px,py-2*zm,(big?38:34)*zm,(big?16:14)*zm,0,0,7);ctx.fill();
+    ctx.fillStyle=big?'#94a3b8':'#78350f';ctx.fillRect(px-20*zm,py-(big?28:18)*zm,12*zm,(big?28:18)*zm);
+    // Elevated chute drop ramp
+    ctx.strokeStyle=big?'#38bdf8':'#92400e';ctx.lineWidth=6*zm;
+    ctx.beginPath();ctx.moveTo(px-14*zm,py-(big?26:16)*zm);ctx.lineTo(px+16*zm,py-3*zm);ctx.stroke();
+    const ph=(t*0.85)%1,lx=px-14*zm+ph*32*zm,ly=py-(big?26:16)*zm+ph*(big?23:13)*zm;
+    ctx.fillStyle=big?'#facc15':'#a16207';ctx.fillRect(lx-5*zm,ly-4*zm,11*zm,5*zm);
+    // Trigger white-blue splashdown particles at bottom of drop
+    if(r.status==='open'&&!r.broken&&ph>0.82&&Math.random()<0.45&&G.splashes.length<45){
+      for(let s=0;s<3;s++)G.splashes.push({x:px+16*zm,y:py-3*zm,vx:(Math.random()-0.5)*36*zm,vy:(-18-Math.random()*28)*zm,t:0,life:0.55})}}
+  else if(r.type==='badefryd'){
+    ctx.fillStyle='#0891b2';ctx.beginPath();ctx.ellipse(px,py-2*zm,34*zm,14*zm,0,0,7);ctx.fill();
+    ctx.fillStyle='#06b6d4';ctx.fillRect(px-10*zm,py-26*zm,20*zm,24*zm);
+    ctx.strokeStyle='#fde047';ctx.lineWidth=4*zm;ctx.beginPath();ctx.moveTo(px-8*zm,py-22*zm);ctx.bezierCurveTo(px+22*zm,py-16*zm,px-22*zm,py-10*zm,px+16*zm,py-2*zm);ctx.stroke();
+    ctx.strokeStyle='#f472b6';ctx.lineWidth=3.5*zm;ctx.beginPath();ctx.moveTo(px+8*zm,py-22*zm);ctx.bezierCurveTo(px-22*zm,py-16*zm,px+22*zm,py-10*zm,px-14*zm,py-2*zm);ctx.stroke()}
   if(r.broken){
     ctx.fillStyle='#ef4444';ctx.font=`800 ${Math.max(10,Math.round(13*zm))}px sans-serif`;ctx.textAlign='center';
     ctx.fillText('⚠',px,py-36*zm+Math.sin(G.animT*8)*3*zm)}}
@@ -1105,6 +1302,9 @@ function drawGuest(ctx,p){
   const[px,py]=g2s(gx,gy,gz),zm=G.zoom;
   ctx.fillStyle=p.shirt;ctx.fillRect(px-2*zm,py-7*zm,4*zm,6*zm);
   ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(px,py-9*zm,2.1*zm,0,7);ctx.fill();
+  if(p.umbrella){
+    ctx.fillStyle=p.umbrella;ctx.beginPath();ctx.arc(px,py-12*zm,6*zm,Math.PI,0);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(px,py-12*zm);ctx.lineTo(px,py-7*zm);ctx.stroke()}
   if(p.balloon){
     const bx=px+Math.sin(G.animT*3+p.x)*2*zm,by=py-20*zm;
     ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(px,py-8*zm);ctx.lineTo(bx,by);ctx.stroke();
@@ -1117,9 +1317,62 @@ function drawStaff(ctx,s){
   ctx.fillRect(px-3*zm,py-9*zm,6*zm,8*zm);ctx.strokeRect(px-3*zm,py-9*zm,6*zm,8*zm);
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py-11*zm,2.6*zm,0,7);ctx.fill();ctx.stroke()}
 
+// ---- First-Person On-Ride POV Coaster Camera
+function enterPov(coasterId){
+  const c=G.coasters.find(q=>q.id===coasterId&&q.closed&&q.segs.length);
+  if(!c){say(tr('Select a closed coaster first'),1400);return false}
+  G.pov={coasterId:c.id,t:0,speed:14,gForce:1.0,alt:c.oz*3};
+  G.modal=null;renderHud();drawPark();return true}
+function exitPov(){if(!G.pov)return false;G.pov=null;renderHud();drawPark();return true}
+function stepPov(dt){
+  const pv=G.pov;if(!pv)return;
+  const c=G.coasters.find(q=>q.id===pv.coasterId);if(!c||!c.segs.length){exitPov();return}
+  const si=Math.min(c.segs.length-1,Math.floor(pv.t)),sg=c.segs[si];
+  const targetSp=sg.p==='LIFT'?24:sg.p==='DROP'?96:sg.p==='BOOST'?112:sg.p==='LOOP'?78:sg.p==='BRAKE'?30:62;
+  pv.speed+=(targetSp-pv.speed)*Math.min(1,dt*3.5);
+  pv.gForce=sg.p==='LOOP'?3.6:sg.p==='DROP'?0.3:sg.p==='UP'?2.2:sg.p==='LEFT'||sg.p==='RIGHT'?1.9:1.0;
+  pv.alt=Math.round((sg.z+(sg.ez-sg.z)*(pv.t-si))*4.5);
+  pv.t=(pv.t+dt*(pv.speed/22))%c.segs.length}
+function drawPov(ctx,W,H){
+  const pv=G.pov,c=G.coasters.find(q=>q.id===pv?.coasterId);if(!c)return;
+  const si=Math.min(c.segs.length-1,Math.floor(pv.t)),f=pv.t-si,sg=c.segs[si];
+  const pitch=sg.p==='LIFT'||sg.p==='UP'?0.22:sg.p==='DROP'?-0.32:0;
+  const roll=sg.p==='LOOP'?f*Math.PI*2:sg.p==='LEFT'?-0.25:sg.p==='RIGHT'?0.25:0;
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(roll);
+  const hz=pitch*H;
+  // Sky & Oslofjord horizon
+  const sky=ctx.createLinearGradient(0,-H,0,hz);sky.addColorStop(0,'#1e3a8a');sky.addColorStop(1,'#7dd3fc');
+  ctx.fillStyle=sky;ctx.fillRect(-W,-H,W*2,H+hz);
+  const grd=ctx.createLinearGradient(0,hz,0,H);grd.addColorStop(0,'#0284c7');grd.addColorStop(0.22,'#4d7c0f');grd.addColorStop(1,'#14532d');
+  ctx.fillStyle=grd;ctx.fillRect(-W,hz,W*2,H*1.5);
+  // Perspective rails, crossties & supports rushing forward
+  const vpY=hz,baseY=H*0.56;
+  ctx.strokeStyle=c.col;ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(-W*0.36,baseY);ctx.lineTo(-10,vpY);ctx.moveTo(W*0.36,baseY);ctx.lineTo(10,vpY);ctx.stroke();
+  ctx.strokeStyle=c.rail;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(-W*0.36,baseY);ctx.lineTo(-10,vpY);ctx.moveTo(W*0.36,baseY);ctx.lineTo(10,vpY);ctx.stroke();
+  const phase=(pv.t*6)%1;
+  ctx.strokeStyle='#fde68a';
+  for(let i=0;i<10;i++){
+    const d=Math.pow((i+1-phase)/10,2.2),y=vpY+(baseY-vpY)*d,hw=12+(W*0.36-12)*d;
+    ctx.lineWidth=1.5+4*d;ctx.beginPath();ctx.moveTo(-hw,y);ctx.lineTo(hw,y);ctx.stroke()}
+  // High-speed motion lines
+  if(pv.speed>70){
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;
+    for(let i=0;i<8;i++){const a=(i*0.785+G.animT*2)%6.28;ctx.beginPath();ctx.moveTo(Math.cos(a)*W*0.2,Math.sin(a)*H*0.2);ctx.lineTo(Math.cos(a)*W*0.6,Math.sin(a)*H*0.6);ctx.stroke()}}
+  ctx.restore();
+  // POV HUD Badge
+  ctx.fillStyle='rgba(15,23,42,.86)';ctx.fillRect(14,14,Math.min(350,W-28),54);
+  ctx.strokeStyle='#ffd23c';ctx.lineWidth=2;ctx.strokeRect(14,14,Math.min(350,W-28),54);
+  ctx.fillStyle='#ffd23c';ctx.font='800 13px Overpass,sans-serif';ctx.textAlign='left';
+  ctx.fillText(`🎥 POV · ${c.name}`,24,34);
+  ctx.fillStyle='#f8fafc';ctx.font='700 11.5px Overpass,sans-serif';
+  ctx.fillText(`${Math.round(pv.speed)} km/h · ${pv.alt} m · ${pv.gForce.toFixed(1)} G · E ${c.exc} / I ${c.int} / N ${c.nau}`,24,54)}
+
 function drawPark(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
   const W=cv.width,H=cv.height;
+  if(G.pov){drawPov(ctx,W,H);return}
   const grad=ctx.createLinearGradient(0,0,0,H);
   grad.addColorStop(0,WEATHERS[G.weather].id==='rain'?'#3b5169':WEATHERS[G.weather].id==='cloud'?'#647c94':'#4f8ec9');
   grad.addColorStop(1,'#2d4a3a');
@@ -1137,6 +1390,11 @@ function drawPark(){
   if(G.buildCoaster)drawList.push({d:G.buildCoaster.ox+G.buildCoaster.oy+1.2,fn:()=>drawCoaster(ctx,G.buildCoaster)});
   drawList.sort((a,b)=>a.d-b.d);
   for(const it of drawList)it.fn();
+  // Splashdown water particles
+  for(const sp of G.splashes){
+    ctx.globalAlpha=clamp(1-sp.t/sp.life,0,1);
+    ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(sp.x,sp.y,3.2*G.zoom,0,7);ctx.fill()}
+  ctx.globalAlpha=1;
   // Walking guests & staff
   for(const p of G.guests)if(p.state==='walk')drawGuest(ctx,p);
   for(const s of G.staff)drawStaff(ctx,s);
@@ -1153,8 +1411,8 @@ function drawPark(){
       if(!inB(x+dx,y+dy))continue;
       const[px,py]=g2s(x+dx,y+dy,G.elev[idx(x+dx,y+dy)]);
       drawDiamond(ctx,px,py,TW/2*G.zoom,TH/2*G.zoom,ok?'rgba(255,210,60,.36)':'rgba(239,68,68,.42)',ok?'#ffd23c':'#ef4444')}}
-  // Weather tint & Oslo raindrops
-  ctx.fillStyle=WEATHERS[G.weather].tint;ctx.fillRect(0,0,W,H);
+  // Weather / Halloween tint & Oslo raindrops
+  ctx.fillStyle=G.event?.id==='halloween'?'rgba(147,51,234,.14)':WEATHERS[G.weather].tint;ctx.fillRect(0,0,W,H);
   if(WEATHERS[G.weather].id==='rain'){
     if(!G.rain.length)for(let i=0;i<70;i++)G.rain.push({x:Math.random(),y:Math.random(),v:0.8+Math.random()*0.6});
     ctx.strokeStyle='rgba(200,225,255,.55)';ctx.lineWidth=1.2;ctx.beginPath();
@@ -1208,9 +1466,11 @@ function ensureUI(){
     const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';
     b.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#ffd23c';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
+  const povb=el('button','sec',tr('Exit POV'));povb.id='rcExitPov';povb.type='button';povb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;background:#ef4444;color:#fff;border-color:#fff;display:none';povb.onclick=()=>exitPov();
+  const cdb=el('button','sec',tr('Code'));cdb.id='rcCodeBtn';cdb.type='button';cdb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#ffd23c';cdb.onclick=()=>{G.modal='park';G.modalTab='code';renderModal()};
   const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#ffd23c';svb.onclick=()=>saveGame(false);
   const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
-  top.append(hud,spd,svb,mb);
+  top.append(hud,spd,povb,cdb,svb,mb);
 
   const scenBar=el('div','');scenBar.id='rcScenBar';
   scenBar.onclick=()=>{G.modal='park';G.modalTab='finance';renderModal()};
@@ -1267,7 +1527,7 @@ function ensureUI(){
   const endP=e=>{
     G.pointers.delete(e.pointerId);if(G.pointers.size<2)G.pinchD=0;
     if(!G.drag)return;const mv=G.drag.moved,fp=G.drag.forcePan;G.drag=null;
-    if(mv&&fp||G.modal)return;
+    if(mv&&fp||G.modal||G.pov)return;
     if(mv&&G.tool==='inspect')return;
     const r=cv.getBoundingClientRect(),{x,y}=screenToGrid(e.clientX-r.left,e.clientY-r.top);
     applyTool(x,y);drawPark()};
@@ -1312,13 +1572,15 @@ function renderScenarioBar(){
   const wasOn=bar.style.display==='flex';
   if(!sc||!sc.endYear){bar.style.display='none';if(wasOn)G.resize?.();return}
   bar.style.display='flex';bar.textContent='';
-  const left=Math.max(0,sc.endYear-G.year+1);
   const hd=el('b','',`${sc.icon} ${tr(sc.title)} · ⏳ ${tr('Deadline')}: ${tr('Oct Y'+sc.endYear)}`);
   hd.style.cssText='color:#ffd23c;white-space:nowrap;flex:0 0 auto';bar.append(hd);
   for(const it of sc.checks()){
     const sp=el('span','',`${it.ok?'✅':'○'} ${it.short}`);sp.title=tr(it.lbl);
     sp.style.cssText=`white-space:nowrap;flex:0 0 auto;padding:1px 6px;border-radius:10px;background:${it.ok?'rgba(55,214,122,.22)':'rgba(255,255,255,.1)'};color:${it.ok?'#86efac':'#e2e8f0'}`;
     bar.append(sp)}
+  if(G.event){
+    const ev=SEASON_EVENTS[G.event.id];
+    if(ev){const sp=el('span','',`${ev.icon} ${tr(ev.n)} (${G.event.daysLeft}d)`);sp.style.cssText='white-space:nowrap;flex:0 0 auto;padding:1px 6px;border-radius:10px;background:rgba(255,210,60,.2);color:#ffd23c';bar.append(sp)}}
   if(!wasOn)G.resize?.()}
 
 function renderAlert(){
@@ -1334,7 +1596,7 @@ function renderAlert(){
 
 function renderInspector(){
   const box=$('rcInsp');if(!box)return;
-  if(!G.sel||G.modal||G.buildCoaster){box.style.display='none';return}
+  if(!G.sel||G.modal||G.buildCoaster||G.pov){box.style.display='none';return}
   box.style.display='block';box.textContent='';
   const close=()=>{G.sel=null;box.style.display='none'};
   const hd=(ttl)=>{const h=el('div','');h.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px';const x=el('button','sec','✕');x.type='button';x.style.cssText='min-height:20px;padding:0 5px;font-size:11px';x.onclick=close;h.append(el('b','',ttl),x);box.append(h)};
@@ -1362,7 +1624,8 @@ function renderInspector(){
   const sb=(l,fn)=>{const b=el('button','sec',l);b.type='button';b.style.cssText='min-height:24px;padding:1px 6px;font-size:10.5px';b.onclick=()=>{fn();renderInspector();renderHud()};row.append(b)};
   if(obj.broken)sb('🔧 '+tr('Repair')+' (kr 600)',()=>{if(G.cash>=600){G.cash-=600;obj.broken=false;obj.status='open';obj.cond=95}});
   else if(G.sel.kind==='coaster'){
-    sb(tr('Open'),()=>{obj.status='open'});sb(tr('Test'),()=>{obj.status='test'});sb(tr('Close ride'),()=>{obj.status='closed'})}
+    sb(tr('Open'),()=>{obj.status='open'});sb(tr('Test'),()=>{obj.status='test'});sb(tr('Close ride'),()=>{obj.status='closed'});
+    if(obj.closed)sb('🎥 '+tr('Ride POV'),()=>enterPov(obj.id))}
   else sb(obj.status==='open'?tr('Close ride'):tr('Open'),()=>{obj.status=obj.status==='open'?'closed':'open'});
   box.append(row)}
 
@@ -1374,6 +1637,8 @@ function renderHud(){
   chip(tr('Cash'),fmtKr(G.cash),G.cash>=0?'#37d67a':'#ff5a4a');
   chip(tr('Rating'),G.rating,G.rating>=700?'#37d67a':G.rating>=500?'#ffd23c':'#ff5a4a');
   chip(tr('Guests'),G.guests.length,'#74b9ff');
+  if(G.event&&SEASON_EVENTS[G.event.id])chip(SEASON_EVENTS[G.event.id].icon,G.event.daysLeft+'d','#ffd23c');
+  const pb=$('rcExitPov');if(pb)pb.style.display=G.pov?'':'none';
   for(const b of document.querySelectorAll('#rcSpd button')){const on=+b.dataset.spd===G.speed;b.style.background=on?'#ffd23c':'';b.style.color=on?'#16181c':''}
   const insp=$('rcTInspect');if(insp){insp.style.background=G.tool==='inspect'?'#ffd23c':'';insp.style.color=G.tool==='inspect'?'#16181c':''}
   const dz=$('rcTDoze');if(dz){dz.style.background=G.tool==='doze'?'#ff5a4a':'';dz.style.color=G.tool==='doze'?'#fff':''}
@@ -1388,8 +1653,8 @@ function renderModal(){
   const btn=(l,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',l);b.type='button';b.style.cssText='min-height:28px;padding:2px 9px;font-size:12px'+(pri?'':';color:#1e1912;border-color:#26463b;background:transparent');b.onclick=fn;return b};
   const hdr=el('div','');hdr.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #26463b;padding-bottom:6px;margin-bottom:8px';
   hdr.append(el('h3','',tr('Park management')),btn('✕',closeModal));m.append(hdr);
-  const tabs=el('div','');tabs.style.cssText='display:flex;gap:4px;margin-bottom:10px';
-  for(const[k,l]of[['finance',tr('Finance')],['staff',tr('Staff')],['guests',tr('Guests')]])tabs.append(btn(l,()=>{G.modalTab=k;renderModal()},G.modalTab===k));
+  const tabs=el('div','');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px';
+  for(const[k,l]of[['finance',tr('Finance')],['staff',tr('Staff')],['guests',tr('Guests')],['code',tr('Code')]])tabs.append(btn(l,()=>{G.modalTab=k;renderModal()},G.modalTab===k));
   m.append(tabs);
   if(G.modalTab==='finance'){
     const info=el('div','');info.style.cssText='font-size:12.5px;margin-bottom:8px';
@@ -1417,6 +1682,17 @@ function renderModal(){
       row.innerHTML=`<div><b>${tr(ST.n)} (${cnt})</b><br><small>${tr(ST.desc)} · ${fmtKr(ST.wage)}${tr('/mo')}</small></div>`;
       row.append(btn(tr('Hire'),()=>{hireStaff(ST.id);renderModal()},true));
       m.append(row)}}
+  else if(G.modalTab==='code'){
+    const code=encodeParkCode();
+    m.append(el('p','',tr('Share your Solkollen park with a local PARK1 code (no server required).')));
+    const out=el('input','');out.type='text';out.readOnly=true;out.value=code;out.style.cssText='width:100%;padding:6px;margin-bottom:6px;font-family:monospace;font-size:11px;border:1px solid #26463b;border-radius:4px;box-sizing:border-box';
+    const bRow=el('div','');bRow.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px';
+    bRow.append(btn(tr('Copy code'),()=>copyText(code,'Park code copied!'),true),
+      btn(tr('Copy link'),()=>copyText(parkShareUrl(code),'Share link copied!')));
+    const inInp=el('input','');inInp.id='rcCodeIn';inInp.type='text';inInp.placeholder=tr('Paste PARK1-... code or link');
+    inInp.style.cssText='width:100%;padding:6px;margin-bottom:6px;font-family:monospace;font-size:11px;border:1px solid #26463b;border-radius:4px;box-sizing:border-box';
+    const imp=btn(tr('Import'),()=>{const r=importParkCode(inInp.value);if(r.ok){say(tr('Park imported!'),1800);closeModal();drawPark()}else say(r.err,2400)},true);
+    m.append(out,bRow,el('b','',tr('Import park code')),inInp,imp)}
   else{
     if(!G.guests.length){m.append(el('p','',tr('No guests in the park yet.')));return}
     for(const p of G.guests.slice(0,12)){
@@ -1454,10 +1730,10 @@ function finishGame(bankrupt=false){
     row(tr('Guests'),G.guests.length);row(tr('Park value'),fmtKr(parkValue()));row(tr('Cash'),fmtKr(G.cash));row(tr('Coasters'),G.coasters.length);
     c.append(L);
     self.OSLO_RETRO?.appendBeat(c,el,'coaster','',G.rating,false,'p');
-    const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
+    const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),cc=el('button','sec',tr('Code')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='rcplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
-    ng.onclick=()=>startScenario('tusenfryd1988');me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('coaster',tr('Park Boss'),G.rating),me);c.append(B);
+    ng.onclick=()=>startScenario('tusenfryd1988');cc.onclick=()=>copyText(encodeParkCode(),'Park code copied!');me.onclick=toMenu;
+    B.append(ct,ng,cc,shareBtn('coaster',tr('Park Boss'),G.rating),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 // ---- Entry Points
@@ -1479,13 +1755,21 @@ function menu(){
       b.append(el('b','',`${sc.icon} ${tr(sc.title)}${won?' 🏆':''}`),el('small','',tr(sc.shortDesc)));
       b.onclick=()=>startScenario(sc.id);grid.append(b)}
     c.append(grid);
+    const impRow=el('div','');impRow.style.cssText='display:flex;gap:6px;margin:8px 0';
+    const cInp=el('input','');cInp.id='rcMenuCodeIn';cInp.type='text';cInp.placeholder=tr('Paste PARK1-... code or link');
+    cInp.style.cssText='flex:1;min-width:0;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;font-family:monospace;font-size:11px';
+    const cBtn=el('button','sec',tr('Import'));cBtn.type='button';cBtn.onclick=()=>{
+      const r=importParkCode(cInp.value);
+      if(r.ok){card(null);ensureUI();S.mode='rcplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawPark();say(tr('Park imported!'),1800)}
+      else say(r.err,2400)};
+    impRow.append(cInp,cBtn);c.append(impRow);
     self.OSLO_RETRO?.appendBeat(c,el,'coaster','',0,false,'p');
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startScenario('tusenfryd1988');
     if(sv){const res=el('button','sec',tr('Continue')+' ('+tr('Y'+sv.year)+', '+tr('Rating')+' '+sv.rating+')');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='rcplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawPark()}};B.append(res)}
     me.onclick=toMenu;
     B.append(go,shareBtn('coaster',tr('Park Boss'),rec.best||0),me);c.append(B);
-    return k=>{if(k==='Enter'||k==='Space'){startScenario('tusenfryd1988');return true}}})}
+    return k=>{if(document.activeElement===cInp)return false;if(k==='Enter'||k==='Space'){startScenario('tusenfryd1988');return true}}})}
 
 function start(scenarioId='tusenfryd1988'){return startScenario(scenarioId)}
 function startScenario(id){
@@ -1494,20 +1778,32 @@ function startScenario(id){
   G.scenario=sc.endYear?sc.id:null;G.scenDone=null;G.ended=false;
   S.mode='rcplay';st.hold=true;setHash('coaster/'+sc.id);
   G.uiEl.style.display='flex';G.resize?.();renderHud();renderAlert();drawPark();return true}
-function openHash(ev){if(!st.ready)return;if(ev&&scenarioById(ev)){startScenario(ev);return}menu()}
+function openHash(ev){
+  if(!st.ready)return;
+  const qp=new URLSearchParams((location.hash.split('?')[1]||''));
+  const pk=qp.get('park');
+  if(pk){
+    const r=importParkCode(pk);
+    if(r.ok){card(null);ensureUI();S.mode='rcplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawPark();say(tr('Park imported!'),1800);return}
+    say(r.err,2400)}
+  if(ev&&scenarioById(ev)){startScenario(ev);return}
+  menu()}
 
 function tick(dt){
   if(S.mode!=='rcplay')return;
   G.animT+=dt;
   for(let i=G.popups.length-1;i>=0;i--){G.popups[i].t+=dt;if(G.popups[i].t>=G.popups[i].life)G.popups.splice(i,1)}
+  for(let i=G.splashes.length-1;i>=0;i--){const sp=G.splashes[i];sp.t+=dt;sp.x+=sp.vx*dt;sp.y+=sp.vy*dt;sp.vy+=95*dt;if(sp.t>=sp.life)G.splashes.splice(i,1)}
   for(let i=G.balloons.length-1;i>=0;i--){G.balloons[i].z+=G.balloons[i].vy*dt;if(G.balloons[i].z>20)G.balloons.splice(i,1)}
   if(G.alertT>0&&(G.alertT-=dt)<=0){G.alert=null;renderAlert()}
   if(WEATHERS[G.weather].id==='rain'){for(const d of G.rain){d.y+=d.v*dt;d.x-=d.v*0.18*dt;if(d.y>1){d.y=-0.05;d.x=Math.random()}if(d.x<0)d.x+=1}}
+  if(G.pov)stepPov(Math.min(0.1,dt));
   if(G.speed>0&&!G.modal){
     const sDt=Math.min(0.15,dt)*G.speed;
     G.dayT+=sDt;while(G.dayT>=2.0){G.dayT-=2.0;stepDay()}
-    G.weatherT-=sDt;if(G.weatherT<=0){G.weatherT=40+Math.random()*30;G.weather=Math.random()<0.28?2:Math.random()<0.55?1:0}
-    const mult=G.campaigns.reduce((a,c)=>a*c.rate,1)*(G.rating/650)*(WEATHERS[G.weather].id==='rain'?0.72:1);
+    G.weatherT-=sDt;if(G.weatherT<=0){G.weatherT=40+Math.random()*30;const prev=G.weather;G.weather=Math.random()<0.28?2:Math.random()<0.55?1:0;if(G.weather===2&&prev!==2&&!G.event&&Math.random()<0.5)triggerEvent('rainboom')}
+    const evMult=G.event?.id==='grad'?1.65:1.0;
+    const mult=G.campaigns.reduce((a,c)=>a*c.rate,1)*(G.rating/650)*(WEATHERS[G.weather].id==='rain'?0.72:1)*evMult;
     G.spawnT+=sDt*Math.max(0.2,mult);
     if(G.spawnT>=3.0){G.spawnT=0;spawnGuest()}
     stepRidesAndCoasters(sDt);stepGuests(sDt);stepStaff(sDt)}
@@ -1524,8 +1820,10 @@ const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='rcplay')return false;
-  if(k==='Escape'){if(G.modal){closeModal();return true}if(G.buildCoaster){cancelCustomCoaster();return true}if(G.tool!=='inspect'){selectTool('inspect');return true}return false}
+  if(k==='Escape'){if(G.pov){exitPov();return true}if(G.modal){closeModal();return true}if(G.buildCoaster){cancelCustomCoaster();return true}if(G.tool!=='inspect'){selectTool('inspect');return true}return false}
   if(G.modal)return true;
+  if(k==='KeyV'){if(G.pov){exitPov();return true}if(G.sel?.kind==='coaster'){enterPov(G.sel.id);return true}return false}
+  if(k==='KeyL'){G.modal='park';G.modalTab='code';renderModal();return true}
   if(k==='Space'){if(G.speed>0){G.prevSpeed=G.speed;G.speed=0}else G.speed=G.prevSpeed>0?G.prevSpeed:1;renderHud();return true}
   if(k==='Digit1'){G.speed=0;renderHud();return true}
   if(k==='Digit2'){G.speed=1;renderHud();return true}
@@ -1543,4 +1841,4 @@ const key=k=>{
   return false};
 
 if($('bCoaster'))$('bCoaster').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,GW,GH,SCENARIOS,BLUEPRINTS,active,flying,menu,start,startScenario,openHash,saveGame,loadGame,hasSave,placeBlueprint,startCustomCoaster,addTrackPiece,undoTrackPiece,autoCompleteCoaster,finishCustomCoaster,evalCoaster,placeRide,hireStaff,applyTool,selectTool,stepDay,recalcPark,air:()=>null,tick,frame,hud:()=>S.mode==='rcplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#c8102e';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.alert=null;G.buildCoaster=null}}}
+return{G,ENTRY,GW,GH,SCENARIOS,BLUEPRINTS,RIDES,SEASON_EVENTS,active,flying,menu,start,startScenario,openHash,saveGame,loadGame,hasSave,encodeParkCode,decodeParkCode,importParkCode,parkShareUrl,enterPov,exitPov,triggerEvent,placeBlueprint,startCustomCoaster,addTrackPiece,undoTrackPiece,autoCompleteCoaster,finishCustomCoaster,evalCoaster,placeRide,hireStaff,applyTool,selectTool,stepDay,recalcPark,air:()=>null,tick,frame,hud:()=>S.mode==='rcplay',mini:()=>{},map:(c,X,Y)=>{const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#c8102e';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()},hint,word,actLabel:()=>'',setAct:()=>{},use,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null;G.alert=null;G.buildCoaster=null;G.pov=null}}}
