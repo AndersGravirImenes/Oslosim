@@ -123,76 +123,119 @@ function frame(add,see,t){
       const a=i/16*Math.PI*2,px=RINK.x+Math.cos(a)*RINK.rx*Math.cos(RINK.a)-Math.sin(a)*RINK.ry*Math.sin(RINK.a),py=RINK.y+Math.cos(a)*RINK.rx*Math.sin(RINK.a)+Math.sin(a)*RINK.ry*Math.cos(RINK.a);
       add(12,px,py,.12,0,[.62,.86,.99],0,0,0,0,0)}}
   // Fjordløp glowing buoy gates
-  if(race.on)for(let i=race.i;i<BUOYS.length;i++){
-    const b=BUOYS[i],cur=i===race.i;if(!see(b.x,b.y))continue;
-    add(12,b.x,b.y,Math.sin(t*3+i)*.25+.9,t*1.8,cur?[.1,.92,.95]:[.95,.72,.15],0,0,0,0,0);
-    if(cur)add(11,b.x,b.y,0,0,[.1,.92,.95],0)}}
+  if(race.on)for(let i=race.i;i<race.gates.length;i++){
+    const b=race.gates[i],cur=i===race.i;if(!see(b.x,b.y))continue;
+    add(12,b.x,b.y,Math.sin(t*3+i)*.25+.9,t*1.8,race.kind==='sled'?(cur?[1,.42,.12]:[1,.78,.2]):(cur?[.1,.92,.95]:[.95,.72,.15]),0,0,0,0,0);
+    if(cur)add(11,b.x,b.y,0,0,race.kind==='sled'?[1,.42,.12]:[.1,.92,.95],0)}}
 
-// ---------- Fjordløp: 6-buoy checkpoint race in Oslofjorden
-const BUOYS=[
+// ---------- Fjordløp (short & long) + Akeløp (winter sled race down Holmenkollen)
+const FJORD_SHORT=[
+  {n:'Aker Brygge',x:-1230,y:-75,r:36},
+  {n:'Tjuvholmen',x:-1635,y:-490,r:44},
+  {n:'Rådhusbrygga',x:-940,y:-120,r:46},
+  {n:'Operaen',x:90,y:-390,r:48}];
+const FJORD_LONG=[
   {n:'Aker Brygge',x:-1230,y:-75,r:36},
   {n:'Tjuvholmen',x:-1635,y:-490,r:44},
   {n:'Bygdøynes',x:-2690,y:-760,r:54},
   {n:'Hovedøya',x:-991,y:-1527,r:60},
   {n:'Sørenga',x:155,y:-783,r:50},
   {n:'Operaen',x:90,y:-390,r:46}];
-const race={on:false,i:0,t:0};
+const SLED_GATES=[
+  {n:'Holmenkollen',x:-4650,y:6010,r:28},
+  {n:'Bakkekant',x:-4580,y:5890,r:32},
+  {n:'Midtbacken',x:-4490,y:5760,r:34},
+  {n:'Svingen',x:-4380,y:5620,r:36},
+  {n:'Mål',x:-4260,y:5480,r:42}];
+const BUOYS=FJORD_LONG;
+const race={on:false,kind:'boat',route:'long',gates:FJORD_LONG,i:0,t:0};
 const fmtR=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
-function startRace(S,mem,keep,enter,panel){
+const titleOf=()=>race.kind==='sled'?tr('Sled race'):race.route==='short'?tr('Fjord race (short)'):tr('Fjord race (long)');
+const memKey=()=>race.kind==='sled'?'sled':race.route==='short'?'boatS':'boat';
+const raceCol=()=>race.kind==='sled'?'#ff6b2b':'#19d8e6';
+
+function pickFjordRoute(S,mem,keep,enter,panel,card,toMenu){
+  if(!card)return startRace(S,mem,keep,enter,panel,'long');
+  const el=(t,cl,x)=>{const e=document.createElement(t);if(cl)e.className=cl;if(x!==undefined)e.textContent=x;return e};
+  st.hold=true;enter?.();document.body.classList.remove('race');panel?.(null);
+  card(c=>{
+    c.append(el('p','over',tr('Fjord race')),el('h2','',tr('Choose route')));
+    c.append(el('p','rules',tr('Pick a short harbour sprint or the full island-hopping loop around Oslofjorden.')));
+    const B=el('div','btns');
+    const bs=el('button','pri',tr('Short (4 buoys)'));bs.onclick=()=>{card(null);startRace(S,mem,keep,enter,panel,'short')};
+    const bl=el('button','sec',tr('Long (6 buoys)'));bl.onclick=()=>{card(null);startRace(S,mem,keep,enter,panel,'long')};
+    const m=el('button','sec',tr('Menu'));m.onclick=()=>{card(null);toMenu?.()};
+    B.append(bs,bl,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){bs.click();return true}}})}
+
+function startRace(S,mem,keep,enter,panel,route='long'){
   if(!st.ready)return;
-  const b=BOATS[0];boat=b;[b.x,b.y,b.a]=START;b.vx=b.vy=b.om=0;
+  const b=BOATS[0];boat=b;sled=null;[b.x,b.y,b.a]=START;b.vx=b.vy=b.om=0;
   pl.reset();pl.x=b.x;pl.y=b.y;pl.a=b.a;pl.z=FLOAT+.18;pl.jump=true;
-  race.on=true;race.i=0;race.t=0;
+  Object.assign(race,{on:true,kind:'boat',route,gates:route==='short'?FJORD_SHORT:FJORD_LONG,i:0,t:0});
   if(S){S.mode='boat';S.wp=[];S.wi=0}
   enter?.();document.body.classList.remove('race');panel?.(null);st.hold=false;
-  self.Sound?.horn?.();say(tr('Fjord race! Hit all 6 buoys as fast as you can'),3600)}
+  self.Sound?.horn?.();say(titleOf()+'! '+(route==='short'?tr('Hit all 4 buoys'):tr('Hit all 6 buoys as fast as you can')),3600)}
+
+function startSledRace(S,mem,keep,enter,panel){
+  if(!st.ready)return;
+  // Turn on winter snow so the sled slides smoothly down Holmenkollen
+  st.wx=3;st.snow=true;world.snow=1;st.sn=1;
+  const s=SLEDS[0];sled=s;boat=null;s.x=-4675;s.y=6060;s.a=-1.05;s.vx=s.vy=s.om=0;
+  pl.reset();pl.x=s.x;pl.y=s.y;pl.a=s.a;pl.z=.15;pl.jump=true;
+  Object.assign(race,{on:true,kind:'sled',route:'sled',gates:SLED_GATES,i:0,t:0});
+  if(S){S.mode='sled';S.wp=[];S.wi=0}
+  enter?.();document.body.classList.remove('race');panel?.(null);st.hold=false;
+  self.Sound?.whoosh?.();say(tr('Sled race! Carve downhill through all 5 gates with A/D'),3800)}
+
 function raceTick(dt,S,mem,keep,card,toMenu){
   if(!race.on)return;
-  race.t+=dt;const b=BUOYS[race.i];if(!b)return;
+  race.t+=dt;const b=race.gates[race.i];if(!b)return;
   if(Math.hypot(b.x-pl.x,b.y-pl.y)<b.r){
     race.i++;
-    if(race.i>=BUOYS.length){
-      race.on=false;const T=Math.round(race.t*10)/10,old=mem?.boat?.best||0,best=!old||T<old;
-      if(mem&&best){mem.boat={best:T};keep?.()}
+    if(race.i>=race.gates.length){
+      race.on=false;const T=Math.round(race.t*10)/10,mk=memKey(),old=mem?.[mk]?.best||0,best=!old||T<old;
+      const doneKind=race.kind,doneRoute=race.route,ttl=titleOf();
+      if(mem&&best){mem[mk]={best:T};keep?.();self.OSLO_RACE?.Net?.save?.()}
       self.Sound?.cheer?.();
       if(card){st.hold=true;card(c=>{
         const el=(t,cl,x)=>{const e=document.createElement(t);if(cl)e.className=cl;if(x!==undefined)e.textContent=x;return e};
-        c.append(el('p','over',tr('Fjord race')),el('h2','',fmtR(T)));
-        c.append(el('p','',best?(old?tr('New personal best!')+' ('+fmtR(old-T)+' '+tr('faster')+')':tr('First fjord race finished!')):tr('Best time')+': '+fmtR(old)));
+        c.append(el('p','over',ttl),el('h2','',fmtR(T)));
+        c.append(el('p','',best?(old?tr('New personal best!')+' ('+fmtR(old-T)+' '+tr('faster')+')':tr('First race finished!')):tr('Best time')+': '+fmtR(old)));
         const B=el('div','btns'),a=el('button','pri',tr('Race again')),m=el('button','sec',tr('Menu'));
-        a.onclick=()=>{card(null);startRace(S,mem,keep)};m.onclick=()=>{card(null);toMenu?.()};
+        a.onclick=()=>{card(null);doneKind==='sled'?startSledRace(S,mem,keep):startRace(S,mem,keep,undefined,undefined,doneRoute)};
+        m.onclick=()=>{card(null);toMenu?.()};
         B.append(a,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){a.click();return true}}})}
-      else say(tr('Fjord race finished!')+' '+fmtR(T),4200);
+      else say(ttl+' '+fmtR(T),4200);
       return}
-    self.Sound?.magic?.();say('✓ '+b.n+' · '+tr('Next')+': '+BUOYS[race.i].n,2600)}}
+    self.Sound?.magic?.();say('✓ '+b.n+' · '+tr('Next')+': '+race.gates[race.i].n,2600)}}
 function raceHud(){
-  if(!race.on)return false;const $=i=>document.getElementById(i),b=BUOYS[race.i];
-  $('rh').style.display='';$('rhLeg').textContent=tr('Fjord race')+' · '+(race.i+1)+' / '+BUOYS.length;
+  if(!race.on)return false;const $=i=>document.getElementById(i),b=race.gates[race.i];
+  $('rh').style.display='';$('rhLeg').textContent=titleOf()+' · '+(race.i+1)+' / '+race.gates.length;
   $('rhT').textContent=fmtR(race.t);
   $('rhS').textContent=b?tr('Next')+': '+b.n+' · '+Math.round(Math.hypot(b.x-pl.x,b.y-pl.y))+' m':'';
   return true}
 function raceMini(c,X,Y){
-  if(!race.on)return;
-  c.save();c.strokeStyle='#19d8e6';c.lineWidth=3;c.setLineDash([8,6]);c.beginPath();
-  c.moveTo(X(pl.x),Y(pl.y));for(let i=race.i;i<BUOYS.length;i++)c.lineTo(X(BUOYS[i].x),Y(BUOYS[i].y));
+  if(!race.on)return;const col=raceCol();
+  c.save();c.strokeStyle=col;c.lineWidth=3;c.setLineDash([8,6]);c.beginPath();
+  c.moveTo(X(pl.x),Y(pl.y));for(let i=race.i;i<race.gates.length;i++)c.lineTo(X(race.gates[i].x),Y(race.gates[i].y));
   c.stroke();c.setLineDash([]);c.restore();
-  for(let i=race.i;i<BUOYS.length;i++){
-    const b=BUOYS[i],x=X(b.x),y=Y(b.y);if(x<-20||y<-20||x>400||y>400)continue;
-    c.save();c.fillStyle=i===race.i?'#19d8e6':'#ffd23c';c.strokeStyle='#16181c';c.lineWidth=2;
+  for(let i=race.i;i<race.gates.length;i++){
+    const b=race.gates[i],x=X(b.x),y=Y(b.y);if(x<-20||y<-20||x>400||y>400)continue;
+    c.save();c.fillStyle=i===race.i?col:'#ffd23c';c.strokeStyle='#16181c';c.lineWidth=2;
     c.beginPath();c.arc(x,y,i===race.i?11:8,0,7);c.fill();c.stroke();
     c.fillStyle='#16181c';c.font='900 12px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';
     c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(i+1,0,1);c.restore()}}
 function raceMap(c,X,Y){
-  if(!race.on)return;
-  c.save();c.strokeStyle='#19d8e6';c.lineWidth=3.5;c.setLineDash([10,7]);c.beginPath();
-  for(let i=race.i;i<BUOYS.length;i++){const b=BUOYS[i];i===race.i?c.moveTo(X(b.x),Y(b.y)):c.lineTo(X(b.x),Y(b.y))}
+  if(!race.on)return;const col=raceCol();
+  c.save();c.strokeStyle=col;c.lineWidth=3.5;c.setLineDash([10,7]);c.beginPath();
+  for(let i=race.i;i<race.gates.length;i++){const b=race.gates[i];i===race.i?c.moveTo(X(b.x),Y(b.y)):c.lineTo(X(b.x),Y(b.y))}
   c.stroke();c.setLineDash([]);c.restore();
-  for(let i=race.i;i<BUOYS.length;i++){
-    const b=BUOYS[i],x=X(b.x),y=Y(b.y),t=(i+1)+'  '+b.n;
-    c.fillStyle=i===race.i?'#19d8e6':'#ffd23c';c.strokeStyle='#16181c';c.lineWidth=2;
+  for(let i=race.i;i<race.gates.length;i++){
+    const b=race.gates[i],x=X(b.x),y=Y(b.y),t=(i+1)+'  '+b.n;
+    c.fillStyle=i===race.i?col:'#ffd23c';c.strokeStyle='#16181c';c.lineWidth=2;
     c.beginPath();c.arc(x,y,10,0,7);c.fill();c.stroke();
     const w=c.measureText(t).width+16;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+14,y-12,w,24,5);c.fill();
     c.fillStyle='#fff';c.fillText(t,x+22,y+1.5)}}
 
 function stop(){boat=null;sled=null;race.on=false}
-return{BOATS,SLEDS,BUOYS,RINK,inRink,on,word,hint,use,step,frame,stop,race,startRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}
+return{BOATS,SLEDS,BUOYS,FJORD_SHORT,FJORD_LONG,SLED_GATES,RINK,inRink,on,word,hint,use,step,frame,stop,race,pickFjordRoute,startRace,startSledRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}
