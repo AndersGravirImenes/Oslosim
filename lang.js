@@ -519,7 +519,7 @@ const D={
   'Fire at the ships!':'Skyt på skipene!',
   'Fire!':'Fyr!',
   'Angle':'Vinkel',
-  'Power':'Kraft',
+  'Shot power':'Kraft',
   'Sunk':'Senket',
   'ships':'skip',
   'ships sunk':'skip senket',
@@ -608,6 +608,7 @@ const D={
   'Completed!':'Fullført!',
   'Play challenge':'Spill utfordring',
   'Goal':'Mål',
+  'pop':'innb.',
   'All':'Alle',
   'Retro arcade':'Retro-arkade',
   'Sport & fjord':'Sport og fjord',
@@ -1626,7 +1627,7 @@ function apply(){
   const b=$('bLang');if(b)b.textContent=lang==='nb'?'English':'Norsk';
   walk(document.body);if(typeof Sound!=='undefined')Sound.ui();busy=false}
 
-function set(l){lang=l==='nb'?'nb':'en';try{localStorage.setItem('oslo-lang',lang)}catch(e){}apply();if(self.OSLO?.st?.map)self.OSLO.mapDraw()}
+function set(l){lang=l==='nb'?'nb':'en';try{localStorage.setItem('oslo-lang',lang)}catch(e){}apply();if(self.OSLO?.st?.map)self.OSLO.mapDraw();dispatchEvent(new Event('oslo-lang'))}
 const toggle=()=>set(lang==='nb'?'en':'nb');
 if($('bLang'))$('bLang').onclick=toggle;
 new MutationObserver(M=>{if(busy||lang!=='nb')return;busy=true;for(const m of M){if(m.type==='characterData')walk(m.target);else for(const n of m.addedNodes)walk(n)}busy=false}).observe(document.body,{subtree:true,childList:true,characterData:true});

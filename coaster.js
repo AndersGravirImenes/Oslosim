@@ -1340,7 +1340,8 @@ function renderInspector(){
   if(G.sel.kind==='guest'){
     const p=G.guests.find(q=>q.id===G.sel.id);if(!p){close();return}
     hd(`👤 ${p.name}`);
-    box.innerHTML+=`${tr('Cash')}: <b>${fmtKr(p.cash)}</b> · ${tr('Mood')}: <b>${Math.round(p.happy)}%</b><br>${tr('Hunger')}: ${Math.round(p.hunger)}% · ${tr('Nausea')}: ${Math.round(p.nausea)}%<br><i>"${tr(p.thought)}"</i>`;
+    // not innerHTML+=, which makes the button for closing anew without its onclick
+    box.insertAdjacentHTML('beforeend',`${tr('Cash')}: <b>${fmtKr(p.cash)}</b> · ${tr('Mood')}: <b>${Math.round(p.happy)}%</b><br>${tr('Hunger')}: ${Math.round(p.hunger)}% · ${tr('Nausea')}: ${Math.round(p.nausea)}%<br><i>"${tr(p.thought)}"</i>`);
     return}
   const obj=G.sel.kind==='coaster'?G.coasters.find(q=>q.id===G.sel.id):G.rides.find(q=>q.id===G.sel.id);
   if(!obj){close();return}

@@ -35,7 +35,7 @@ function shareUrl(h,score){
 
 function shareLink(h,title,score=0,unit='p'){
   const url=shareUrl(h,score);
-  const text=score>0?title+' — '+tr('Can you beat')+' '+score+' '+unit+'?':title;
+  const text=score>0?title+' — '+tr('Can you beat')+' '+score+' '+tr(unit)+'?':title;
   if(navigator.share)navigator.share({title,text,url}).catch(()=>{});
   else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(
     ()=>say(tr('Link copied. Send it to anyone'),2200),
@@ -52,8 +52,8 @@ function appendBeat(cardEl,elFn,game,ev,curVal=0,lowerIsBetter=false,unit='p'){
   const d=elFn('p','ask','');d.style.color='#ffd23c';
   if(curVal>0){
     const won=lowerIsBetter?curVal<b:curVal>b;
-    d.textContent=won?'🏆 '+tr('You beat the challenge!')+' ('+curVal+' vs '+b+' '+unit+')':tr('Challenge target')+': '+b+' '+unit+' — '+tr('so close, try again!')}
-  else d.textContent='🎯 '+tr('Challenge: beat')+' '+b+' '+unit+'!';
+    d.textContent=won?'🏆 '+tr('You beat the challenge!')+' ('+curVal+' vs '+b+' '+tr(unit)+')':tr('Challenge target')+': '+b+' '+tr(unit)+' — '+tr('so close, try again!')}
+  else d.textContent='🎯 '+tr('Challenge: beat')+' '+b+' '+tr(unit)+'!';
   cardEl.append(d)}
 
 // Lightweight shared 2D HUD gauge bar below #rh (angle, power, takeoff zone, stamina/turbo)
@@ -104,7 +104,7 @@ const DAILY_POOL=[
   {game:'northug',ev:'',name:'Northugs langløp gjennom Nordmarka',target:1200,unit:'p',low:false},
   {game:'tycoon',ev:'',name:'Railroad Tycoon: Oslo (1896)',target:400000,unit:'kr',low:false},
   {game:'simtower',ev:'',name:'SimTower: Postgirobygget',target:260000,unit:'kr',low:false},
-  {game:'simcity',ev:'',name:'SimCity: Oslo',target:8000,unit:'innb.',low:false},
+  {game:'simcity',ev:'',name:'SimCity: Oslo',target:8000,unit:'pop',low:false},
   {game:'coaster',ev:'',name:'RollerCoaster Tycoon: TusenFryd',target:720,unit:'p',low:false}
 ];
 
