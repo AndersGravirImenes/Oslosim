@@ -37,3 +37,19 @@ Copyright (c) 2025, Volodymyr Agafonkin
 Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
 
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+## three.js (`kollen/lib/`)
+
+Version 0.187.0, unchanged. MIT License, Copyright © 2010-2026 three.js authors. The full text is in `kollen/lib/LICENSE.txt`.
+
+## Sofia Sans and Sofia Sans Extra Condensed (`kollen/fonts/`)
+
+Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans). Licensed under the SIL Open Font License, Version 1.1. The full text is in `kollen/fonts/OFL.txt`.
+
+## MakeHuman (`kollen/assets/jumper.*`)
+
+The body of the ski jumper is made from the MakeHuman base mesh (https://github.com/makehumancommunity/makehuman), released under CC0 1.0.
+
+## Kartverket (`kollen/assets/`)
+
+Terrain, trees, houses and land cover are made from elevation data and the topographic map of ©Kartverket, CC BY 4.0. They have been processed for the game.
