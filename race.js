@@ -153,7 +153,7 @@ const openLink=()=>{const p=self.OSLO_RETRO?.parseHash?.();if(!p||!st.ready)retu
   if(g==='northug'){Nt.menu();return true}
   if(g==='tycoon'){Ty.menu();return true}
   if(g==='simtower'){Stw.menu();return true}
-  if(g==='simcity'){Sm.menu();return true}
+  if(g==='simcity'){Sm.openHash?Sm.openHash(ev):Sm.menu();return true}
   return false};
 addEventListener('hashchange',openLink);
 hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bSledRace','bSkiDie','bSlaball','bSprint','bBislett','bSkate','bCalGames','bCannon','bPaperboy','bUllevaal','bArcade','bNorthug','bTycoon','bSimTower','bSimCity','bPenalty','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;document.querySelectorAll('#quickJump button').forEach(q=>q.disabled=false);menu();openLink()};

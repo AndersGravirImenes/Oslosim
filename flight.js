@@ -135,7 +135,7 @@ function hud(){
 function fields(c,X,Y,s){if(A)for(const[x,y,r,p]of A.th){const a=X(x),b=Y(y),q=r*1.15*s;if(a<-q||b<-q||a>innerWidth+q||b>innerHeight+q)continue;c.fillStyle='rgba(255,140,20,'+(.16+p*.045).toFixed(2)+')';c.strokeStyle='rgba(255,120,0,.9)';c.lineWidth=1.5;c.beginPath();c.arc(a,b,q,0,7);c.fill();c.stroke()}}
 const spot=(c,x,y,r)=>{c.fillStyle='#ffd23c';c.strokeStyle='#16181c';c.lineWidth=2.5;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke()};
 function mini(c,X,Y){fields(c,X,Y,.2);const g=goal();if(g)spot(c,X(g.e[0]),Y(g.e[1]),10)}
-function map(c,X,Y,s){fields(c,X,Y,s);const L=(t,p,f)=>{const x=X(p[0]),y=Y(p[1]),w=c.measureText(t).width+16;spot(c,x,y,8);c.fillStyle=f;c.beginPath();c.roundRect(x+13,y-12,w,24,5);c.fill();c.fillStyle='#16181c';c.fillText(t,x+21,y+1.5)};if(G.k!=='land')L('Take-off',TRIPS[G.k==='trip'?G.i:0].s,'#fff');const g=goal();if(g)L('Land here: '+g.to,g.e,'#ffd23c')}
+function map(c,X,Y,s){fields(c,X,Y,s);const L=(t,p,f)=>{t=self.OSLO_LANG?.t(t)||t;const x=X(p[0]),y=Y(p[1]),w=c.measureText(t).width+16;spot(c,x,y,8);c.fillStyle=f;c.beginPath();c.roundRect(x+13,y-12,w,24,5);c.fill();c.fillStyle='#16181c';c.fillText(t,x+21,y+1.5)};if(G.k!=='land')L('Take-off',TRIPS[G.k==='trip'?G.i:0].s,'#fff');const g=goal();if(g)L('Land here: '+g.to,g.e,'#ffd23c')}
 function view(M){const g=goal(),p=g?g.e:[-1500,1500];M.x=(G.x+p[0])/2;M.y=(G.y+p[1])/2;M.s=clamp(Math.min((innerWidth-120)/(Math.abs(G.x-p[0])+1500),(innerHeight-220)/(Math.abs(G.y-p[1])+1500)),.05,.5)}
 $('bFly').onclick=e=>{e.currentTarget.blur();menu()};
 // the best of each kind, for the lists on the menu
