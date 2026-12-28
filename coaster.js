@@ -29,7 +29,7 @@ const TRACK_PIECES={
   FLAT:{n:'Flat',dz:0,dt:0,len:1.0,cost:400},
   LIFT:{n:'Chain Lift',dz:1,dt:0,len:1.41,cost:650},
   UP:{n:'Slope Up',dz:1,dt:0,len:1.41,cost:480},
-  DROP:{n:'Drop',dz:-1,dt:0,len:1.41,cost:480},
+  DROP:{n:'Slope Down',dz:-1,dt:0,len:1.41,cost:480},
   LEFT:{n:'Left Turn',dz:0,dt:3,len:1.2,cost:460},
   RIGHT:{n:'Right Turn',dz:0,dt:1,len:1.2,cost:460},
   LOOP:{n:'Vertical Loop',dz:0,dt:0,len:4.0,cost:2800,needLoop:true},
@@ -466,7 +466,7 @@ function startCustomCoaster(kind,ox,oy,dir=0){
   if(G.cell[idx(ox,oy)]===CELL_WATER||isOccupiedByRide(ox,oy,1,1)||coasterAtCell(ox,oy))return false;
   if(G.cell[idx(ox+DX[dir],oy+DY[dir])]===CELL_WATER)return false;
   const oz=Math.max(1,G.elev[idx(ox,oy)]);
-  const c=makeCoaster(tr(ct.n)+' #'+(G.coasters.length+1),kind,ox,oy,dir,['STATION','STATION'],ct.col,ct.rail,ct.defPrice,1600);
+  const c=makeCoaster(ct.n+' #'+(G.coasters.length+1),kind,ox,oy,dir,['STATION','STATION'],ct.col,ct.rail,ct.defPrice,1600);
   c.status='building';c.closed=false;
   G.buildCoaster=c;G.tool='build_active';
   renderTrackBar();renderHud();drawPark();return true}
@@ -930,7 +930,7 @@ function loadGame(){
     G.bin.set(b64ToU8(sv.bin));G.litter.set(b64ToU8(sv.litter));G.vomit.set(b64ToU8(sv.vomit));
     G.scenery.set(b64ToU8(sv.scenery));
     G.rides=(sv.rides||[]).map(r=>({...r,queue:[]}));
-    G.coasters=(sv.coasters||[]).map(c=>{const mc=makeCoaster(c.name,c.kind,c.ox,c.oy,c.dir,c.pieces,c.col,c.rail,c.price,c.buildCost);mc.id=c.id;mc.status=c.status;mc.broken=!!c.broken;mc.cond=c.cond??95;mc.totalRiders=c.totalRiders||0;mc.income=c.income||0;return mc});
+    G.coasters=(sv.coasters||[]).map(c=>{const own=/ #\d+$/.exec(c.name),mc=makeCoaster(own&&COASTER_TYPES[c.kind]?COASTER_TYPES[c.kind].n+own[0]:c.name,c.kind,c.ox,c.oy,c.dir,c.pieces,c.col,c.rail,c.price,c.buildCost);mc.id=c.id;mc.status=c.status;mc.broken=!!c.broken;mc.cond=c.cond??95;mc.totalRiders=c.totalRiders||0;mc.income=c.income||0;return mc});
     G.staff=(sv.staff||[]).map(s=>hireStaffRaw(s.type,s.x,s.y)).filter(Boolean);
     G.guests=(sv.guests||[]).map(p=>({id:uid('g'),name:p.name,x:p.x,y:p.y,nx:p.x,ny:p.y,t:0,shirt:p.shirt,balloon:p.balloon,cash:p.cash,happy:p.happy,hunger:20,thirst:20,nausea:0,toilet:20,energy:80,pref:p.pref||4,thought:'This park looks great!',state:'walk',target:null,waitT:0,leaveT:240}));
     G.campaigns=(sv.campaigns||[]).slice();
@@ -1235,7 +1235,7 @@ function ensureUI(){
   for(const[ck,cl]of TOOL_CATS){
     mainRow.append(mkB('rcCat_'+ck,tr(cl),()=>{G.toolCat=ck;const f=TOOL_CATS.find(x=>x[0]===ck)?.[2]?.[0];if(f)selectTool(f);renderSubTools();renderHud()}))}
   mainRow.append(
-    mkB('rcTDoze','✕ '+tr('Bulldoze'),()=>selectTool('doze'),'#e74c3c'),
+    mkB('rcTDoze','✕ '+tr('Demolish'),()=>selectTool('doze'),'#e74c3c'),
     mkB('rcMFin',tr('Finance'),()=>{G.modal='park';G.modalTab='finance';renderModal()},'#37d67a'),
     mkB('rcMStaff',tr('Staff'),()=>{G.modal='park';G.modalTab='staff';renderModal()},'#38b6ff'),
     mkB('rcMGuests',tr('Guests'),()=>{G.modal='park';G.modalTab='guests';renderModal()},'#f472b6'),
@@ -1292,7 +1292,7 @@ function renderTrackBar(){
   tb.style.display='flex';tb.textContent='';
   const ct=COASTER_TYPES[bc.kind];
   const hd=el('div','');hd.style.cssText='width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px';
-  hd.append(el('b','',`🎢 ${bc.name}`),el('small','',bc.closed?`✅ E ${bc.exc} / I ${bc.int} / N ${bc.nau}`:tr(bc.err||'Open track')));
+  hd.append(el('b','',`🎢 ${tr(bc.name)}`),el('small','',bc.closed?`✅ E ${bc.exc} / I ${bc.int} / N ${bc.nau}`:tr(bc.err||'Open track')));
   tb.append(hd);
   for(const pk of['FLAT','LIFT','UP','DROP','LEFT','RIGHT','LOOP','BOOST','BRAKE']){
     const T=TRACK_PIECES[pk];
@@ -1312,7 +1312,7 @@ function renderScenarioBar(){
   if(!sc||!sc.endYear){bar.style.display='none';if(wasOn)G.resize?.();return}
   bar.style.display='flex';bar.textContent='';
   const left=Math.max(0,sc.endYear-G.year+1);
-  const hd=el('b','',`${sc.icon} ${tr(sc.title)} · ⏳ ${tr('Deadline')}: ${tr('Oct')} Y${sc.endYear}`);
+  const hd=el('b','',`${sc.icon} ${tr(sc.title)} · ⏳ ${tr('Deadline')}: ${tr('Oct Y'+sc.endYear)}`);
   hd.style.cssText='color:#ffd23c;white-space:nowrap;flex:0 0 auto';bar.append(hd);
   for(const it of sc.checks()){
     const sp=el('span','',`${it.ok?'✅':'○'} ${it.short}`);sp.title=tr(it.lbl);
@@ -1326,7 +1326,7 @@ function renderAlert(){
   bar.style.display='flex';bar.textContent='';
   bar.style.borderLeftColor=G.alert.kind==='warn'?'#e63946':'#1d4ed8';
   const txt=el('div','');txt.style.cssText='flex:1;min-width:0;line-height:1.25;font-size:11.5px';
-  txt.innerHTML=`<small style="opacity:.7;font-weight:700">${G.alert.date}</small> <b>${tr(G.alert.title)}</b><br><span style="opacity:.9">${tr(G.alert.body)}</span>`;
+  txt.innerHTML=`<small style="opacity:.7;font-weight:700">${tr(G.alert.date)}</small> <b>${tr(G.alert.title)}</b><br><span style="opacity:.9">${tr(G.alert.body)}</span>`;
   bar.append(txt);
   const x=el('button','sec','✕');x.type='button';x.style.cssText='min-height:26px;width:26px;padding:0;background:transparent;color:#111;border:1px solid #94a3b8';
   x.onclick=()=>{G.alert=null;bar.style.display='none'};bar.append(x)}
@@ -1345,7 +1345,7 @@ function renderInspector(){
   const obj=G.sel.kind==='coaster'?G.coasters.find(q=>q.id===G.sel.id):G.rides.find(q=>q.id===G.sel.id);
   if(!obj){close();return}
   const R=G.sel.kind==='coaster'?null:RIDES[obj.type];
-  hd(`${G.sel.kind==='coaster'?'🎢 ':'🎡 '}${G.sel.kind==='coaster'?obj.name:tr(R.n)}`);
+  hd(`${G.sel.kind==='coaster'?'🎢 ':'🎡 '}${tr(G.sel.kind==='coaster'?obj.name:R.n)}`);
   const info=el('div','');info.style.marginBottom='6px';
   const ein=G.sel.kind==='coaster'?`E ${obj.exc} · I ${obj.int} · N ${obj.nau}`:R.cat==='stall'?tr(R.desc):`E ${R.exc} · I ${R.int} · N ${R.nau}`;
   info.innerHTML=`${ein}<br>${tr('Status')}: <b>${obj.broken?tr('Broken!'):tr(obj.status)}</b> · ${tr('Queue')}: ${obj.queue?.length||0}<br>${tr('Income')}: ${fmtKr(obj.income)} · ${tr('Riders')}: ${obj.totalRiders}`;
@@ -1360,15 +1360,15 @@ function renderInspector(){
   const sb=(l,fn)=>{const b=el('button','sec',l);b.type='button';b.style.cssText='min-height:24px;padding:1px 6px;font-size:10.5px';b.onclick=()=>{fn();renderInspector();renderHud()};row.append(b)};
   if(obj.broken)sb('🔧 '+tr('Repair')+' (kr 600)',()=>{if(G.cash>=600){G.cash-=600;obj.broken=false;obj.status='open';obj.cond=95}});
   else if(G.sel.kind==='coaster'){
-    sb(tr('Open'),()=>{obj.status='open'});sb(tr('Test'),()=>{obj.status='test'});sb(tr('Close'),()=>{obj.status='closed'})}
-  else sb(obj.status==='open'?tr('Close'):tr('Open'),()=>{obj.status=obj.status==='open'?'closed':'open'});
+    sb(tr('Open'),()=>{obj.status='open'});sb(tr('Test'),()=>{obj.status='test'});sb(tr('Close ride'),()=>{obj.status='closed'})}
+  else sb(obj.status==='open'?tr('Close ride'):tr('Open'),()=>{obj.status=obj.status==='open'?'closed':'open'});
   box.append(row)}
 
 function renderHud(){
   const hud=$('rcStats');if(!hud)return;hud.textContent='';
   const chip=(l,v,c)=>{const s=el('span','');s.style.whiteSpace='nowrap';s.innerHTML=`<small style="opacity:.75">${l}</small> <b style="color:${c||'#ffd23c'}">${v}</b>`;hud.append(s)};
   const W=WEATHERS[G.weather];
-  chip('',`${tr(MONTHS[G.month])} ${G.day}, Y${G.year} ${W.icon}`,'#fff');
+  chip('',`${tr(`${MONTHS[G.month]} ${G.day}, Y${G.year}`)} ${W.icon}`,'#fff');
   chip(tr('Cash'),fmtKr(G.cash),G.cash>=0?'#37d67a':'#ff5a4a');
   chip(tr('Rating'),G.rating,G.rating>=700?'#37d67a':G.rating>=500?'#ffd23c':'#ff5a4a');
   chip(tr('Guests'),G.guests.length,'#74b9ff');
@@ -1412,7 +1412,7 @@ function renderModal(){
     for(const ST of Object.values(STAFF_TYPES)){
       const cnt=G.staff.filter(s=>s.type===ST.id).length;
       const row=el('div','');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.15);font-size:12px';
-      row.innerHTML=`<div><b>${tr(ST.n)} (${cnt})</b><br><small>${tr(ST.desc)} · ${fmtKr(ST.wage)}/mo</small></div>`;
+      row.innerHTML=`<div><b>${tr(ST.n)} (${cnt})</b><br><small>${tr(ST.desc)} · ${fmtKr(ST.wage)}${tr('/mo')}</small></div>`;
       row.append(btn(tr('Hire'),()=>{hireStaff(ST.id);renderModal()},true));
       m.append(row)}}
   else{
@@ -1428,7 +1428,7 @@ function finishScenario(won){
   S.mode='rcdone';st.hold=true;
   if(won)self.Sound?.fanfare?.();else self.Sound?.buzz?.();
   card(c=>{
-    c.append(el('p','over',`${sc.icon} ${tr(sc.title)} · Y${G.year}`),el('h2','',won?'🏆 '+tr('Scenario won!'):'⏳ '+tr('Time expired')));
+    c.append(el('p','over',`${sc.icon} ${tr(sc.title)} · ${tr('Y'+G.year)}`),el('h2','',won?'🏆 '+tr('Scenario won!'):'⏳ '+tr('Time expired')));
     const chk=el('div','res one');
     for(const it of sc.checks()){const r=el('div','who');r.append(el('b','',it.ok?'✅':'✕'),el('span','',tr(it.lbl)),el('em','',it.short));chk.append(r)}
     c.append(chk);
@@ -1446,7 +1446,7 @@ function finishGame(bankrupt=false){
   const wonDaily=self.OSLO_RETRO?.checkDaily('coaster','',G.rating);
   if(!bankrupt&&(G.rating>=700||wonDaily))self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   card(c=>{
-    c.append(el('p','over','RollerCoaster Tycoon: TusenFryd · Y'+G.year),el('h2','',tr('Rating')+' '+G.rating));
+    c.append(el('p','over','RollerCoaster Tycoon: TusenFryd · '+tr('Y'+G.year)),el('h2','',tr('Rating')+' '+G.rating));
     const L=el('div','res one');
     const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Guests'),G.guests.length);row(tr('Park value'),fmtKr(parkValue()));row(tr('Cash'),fmtKr(G.cash));row(tr('Coasters'),G.coasters.length);
@@ -1480,7 +1480,7 @@ function menu(){
     self.OSLO_RETRO?.appendBeat(c,el,'coaster','',0,false,'p');
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startScenario('tusenfryd1988');
-    if(sv){const res=el('button','sec',tr('Continue')+' (Y'+sv.year+', '+tr('Rating')+' '+sv.rating+')');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='rcplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawPark()}};B.append(res)}
+    if(sv){const res=el('button','sec',tr('Continue')+' ('+tr('Y'+sv.year)+', '+tr('Rating')+' '+sv.rating+')');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='rcplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawPark()}};B.append(res)}
     me.onclick=toMenu;
     B.append(go,shareBtn('coaster','RollerCoaster Tycoon: TusenFryd',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startScenario('tusenfryd1988');return true}}})}

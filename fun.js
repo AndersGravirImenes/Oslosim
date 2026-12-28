@@ -231,12 +231,14 @@ const FJORD_LONG=[
   {n:'Hovedøya',x:-991,y:-1527,r:60},
   {n:'Sørenga',x:155,y:-783,r:50},
   {n:'Operaen',x:95,y:-445,r:46}];
+// west of the ski jump: open ground that falls 80 m, clear of the arena and the houses
+const SLED_START=[-4728,6035,-1.5];
 const SLED_GATES=[
-  {n:'Holmenkollen',x:-4630,y:6000,r:28},
-  {n:'Bakkekant',x:-4580,y:5890,r:32},
-  {n:'Midtbacken',x:-4490,y:5760,r:34},
-  {n:'Svingen',x:-4380,y:5620,r:36},
-  {n:'Mål',x:-4260,y:5480,r:42}];
+  {n:'Holmenkollen',x:-4722,y:5950,r:28},
+  {n:'Bakkekant',x:-4700,y:5860,r:30},
+  {n:'Midtbacken',x:-4708,y:5765,r:28},
+  {n:'Svingen',x:-4668,y:5665,r:28},
+  {n:'Mål',x:-4672,y:5535,r:28}];
 const BUOYS=FJORD_LONG;
 const race={on:false,kind:'boat',route:'long',gates:FJORD_LONG,i:0,t:0};
 const fmtR=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
@@ -266,11 +268,13 @@ function startRace(S,mem,keep,enter,panel,route='long'){
   enter?.();document.body.classList.remove('race');panel?.(null);st.hold=false;
   self.Sound?.horn?.();say(titleOf()+'! '+(route==='short'?tr('Hit all 4 buoys'):tr('Hit all 6 buoys as fast as you can')),3600)}
 
+let prevWx=null; // the weather before the sled race, given back afterwards
 function startSledRace(S,mem,keep,enter,panel){
   if(!st.ready)return;
   // Turn on winter snow so the sled slides smoothly down Holmenkollen
-  st.wx=3;st.snow=true;world.snow=1;st.sn=1;
-  const s=SLEDS[0];sled=s;boat=null;s.x=-4675;s.y=6060;s.a=-1.05;s.vx=s.vy=s.om=0;
+  if(prevWx===null)prevWx=st.wx;
+  st.wx=3;st.snow=true;world.snow=1;st.sn=1;O.showLayer?.();
+  const s=SLEDS[0];sled=s;boat=null;[s.x,s.y,s.a]=SLED_START;s.vx=s.vy=s.om=0;
   pl.reset();pl.x=s.x;pl.y=s.y;pl.a=s.a;pl.z=.15;pl.jump=true;
   Object.assign(race,{on:true,kind:'sled',route:'sled',gates:SLED_GATES,i:0,t:0});
   if(S){S.mode='sled';S.wp=[];S.wi=0}
@@ -339,5 +343,6 @@ function raceMap(c,X,Y){
     const w=c.measureText(t).width+16;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+14,y-12,w,24,5);c.fill();
     c.fillStyle='#fff';c.fillText(t,x+22,y+1.5)}}
 
-function stop(){boat=null;sled=null;race.on=false;HK.on=false}
+function stop(){boat=null;sled=null;race.on=false;HK.on=false;
+  if(prevWx!==null){st.wx=prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;prevWx=null;O.showLayer?.()}}
 return{BOATS,SLEDS,BOTTLES,foundB,BUOYS,FJORD_SHORT,FJORD_LONG,SLED_GATES,RINK,HK,inRink,on,word,hint,use,step,frame,stop,race,pickFjordRoute,startRace,startSledRace,raceTick,raceHud,raceMini,raceMap,get boat(){return boat},get sled(){return sled}}}

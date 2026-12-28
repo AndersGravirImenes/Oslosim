@@ -10,6 +10,11 @@ const UL_SPOT=UL.toW(41,0),UL_GOAL=UL.toW(52,0); // Ullevaal east penalty spot &
 const G={mode:'',t:0,leg:0,cd:0,pos:0,spd:0,shot:0,goals:0,aim:0,phase:'aim',ball:null,gk:{v:0,tgt:0,dir:1}};
 const active=()=>/^(sprint|spbrief|spdone|penalty|pkbrief|pkdone)$/.test(S.mode);
 const fmtT=t=>t.toFixed(2)+' s';
+// from straight above, a narrow phone shows neither the goal nor the shooter: there the picture is taken from behind the ball
+const PHONE=matchMedia('(pointer:coarse)').matches,behind=()=>PHONE&&/^(penalty|pkbrief|pkdone)$/.test(S.mode);
+// the pitch lies flat at the height of the highest ground under the stadium (as in ullevaal.js): everyone stands on the grass
+const ulFloor=()=>{let m=-1e9;for(const u of[-76,0,76])for(const v of[-54,0,54]){const p=UL.toW(u,v);m=Math.max(m,O.world.hg(p.x,p.y))}return m+.15},ulZ=(p,fl=ulFloor())=>Math.max(.35,fl+.32-O.world.hg(p.x,p.y));
+function air(){if(!behind())return null;const up=innerHeight>innerWidth,p=up?UL.toW(43,-1):UL.toW(46.5,0);return{x:p.x,y:p.y,h:up?33:26,zc:ulFloor()+1.8,yaw:Math.atan2(UL.b,UL.a),tilt:.78,low:80}}
 
 // ---- Bislett 100 m sprint
 function spBrief(){
@@ -112,7 +117,7 @@ function tick(dt){
     return}
   if(S.mode==='penalty'){
     if(G.phase==='aim'){
-      const dir=(O.inp.right-O.inp.left);
+      const dir=behind()?(O.touch.x<-.08?1:O.touch.x>.08?-1:0):O.inp.right-O.inp.left;
       if(dir)G.aim=Math.max(-1,Math.min(1,G.aim+dir*dt*2.1));
       else G.aim+=(Math.sin(S.t*2.4)*.95-G.aim)*Math.min(1,dt*1.2);
       G.gk.v+=(Math.sin(S.t*3.2)*1.2-G.gk.v)*Math.min(1,dt*4)}
@@ -145,12 +150,14 @@ function frame({add,who,li,see}){
       if(see(p.x,p.y)){add(12,p.x,p.y,.4+Math.sin(S.t*4)*.15,S.t*2,col,0,0,0,0,0);add(11,p.x,p.y,.3,0,col,0);tag('sp'+lbl,lbl,p.x,p.y,2.5,'way',G.leg===1?'#27ae60':'#f39c12',false)}}
     return}
   if(S.mode==='penalty'||S.mode==='pkbrief'||S.mode==='pkdone'){
+    const fl=ulFloor();if(S.mode!=='pkdone')pl.z=ulZ(pl,fl);
     // Aiming reticle inside goal mouth
-    if(G.phase==='aim'){const ap=UL.toW(52,G.aim*3.15);if(see(ap.x,ap.y))add(12,ap.x,ap.y,1.1,S.t*4,[1,.86,.18],0,0,0,0,0)}
+    if(G.phase==='aim'){const ap=UL.toW(52,G.aim*3.15);if(see(ap.x,ap.y))add(12,ap.x,ap.y,ulZ(ap,fl)+1.1,S.t*4,[1,.86,.18],0,0,0,0,0)}
+    if(behind())who(0,pl.x,pl.y,ulZ(pl,fl),Math.atan2(UL.b,UL.a),[.95,.42,.12],0,[1,1,1],0,0);
     // Diving goalkeeper
-    const gp=UL.toW(51.4,G.gk.v);if(see(gp.x,gp.y))who(0,gp.x,gp.y,.35,Math.atan2(UL.b,UL.a)+Math.PI,[.9,.18,.16],S.t*4,[.95,.95,.95],0,0);
+    const gp=UL.toW(51.4,G.gk.v);if(see(gp.x,gp.y))who(0,gp.x,gp.y,ulZ(gp,fl),Math.atan2(UL.b,UL.a)+Math.PI,[.9,.18,.16],S.t*4,[.95,.95,.95],0,0);
     // Football (mesh 30)
-    if(G.ball){const bp=UL.toW(G.ball.u,G.ball.v);if(see(bp.x,bp.y)){add(30,bp.x,bp.y,G.ball.z+.15,S.t*6,[1,1,1],0,0,0,0,0);if(st.L.night>.05)li.push(bp.x-cam.x,bp.y-cam.y,10,0,1.2,1.2,1.0,0)}}}
+    if(G.ball){const bp=UL.toW(G.ball.u,G.ball.v);if(see(bp.x,bp.y)){add(30,bp.x,bp.y,ulZ(bp,fl)+G.ball.z,S.t*6,[1,1,1],0,0,0,0,0);if(st.L.night>.05)li.push(bp.x-cam.x,bp.y-cam.y,10,0,1.2,1.2,1.0,0)}}}
 }
 
 function hud(){
@@ -170,7 +177,7 @@ function hud(){
 
 const hint=()=>{
   if(S.mode==='sprint')return'Space  '+tr('Sprint!');
-  if(S.mode==='penalty'&&G.phase==='aim')return'A/D  '+tr('Aim')+' · Space  '+tr('Shoot!');
+  if(S.mode==='penalty'&&G.phase==='aim')return PHONE?'':'A/D  '+tr('Aim')+' · Space  '+tr('Shoot!');
   if(!active()&&!pl.car&&!pl.ride){
     if(dist(BI_S,pl)<9)return'E  100 m sprint (Bislett)';
     if(dist(UL_SPOT,pl)<9)return'E  '+tr('Penalty shootout')+' (Ullevaal)'}
@@ -193,4 +200,4 @@ function key(k){
   return false}
 if($('bSprint'))$('bSprint').onclick=e=>{e.currentTarget.blur();spBrief()};
 if($('bPenalty'))$('bPenalty').onclick=e=>{e.currentTarget.blur();pkBrief()};
-return{BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,hud,hint,word,use,key,stop(){}}}
+return{BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,air,hud,hint,word,use,key,stop(){}}}

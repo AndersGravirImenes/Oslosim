@@ -464,7 +464,7 @@ const D={
   'Board':'Planke',
   'Tap Space / A-D or hold W!':'Trykk Mellomrom / A-D eller hold W!',
   'Release to jump!':'Slipp for å hoppe!',
-  'Hold & release Space to jump':'Hold og slipp Mellomrom for å hoppe',
+  'Hold & release Space':'Hold og slipp Mellomrom','Hold & release Space to jump':'Hold og slipp Mellomrom for å hoppe',
   'Release to throw!':'Slipp for å kaste!',
   'Hold & release Space to throw':'Hold og slipp Mellomrom for å kaste',
   'JUMP NOW!':'HOPP NÅ!',
@@ -721,7 +721,7 @@ const D={
   'Cars':'Vogner',
   'Charts':'Grafer',
   'City network':'Bynettverk',
-  'Climb all the way to 468 moh.':'Klatre helt opp til 468 moh.',
+  'Climb all the way to 468 m a.s.l.':'Klatre helt opp til 468 moh.',
   'Connect 12 stations across Oslo':'Koble til 12 stasjoner i Oslo',
   'Connect 20 stations across Stor-Oslo':'Koble til 20 stasjoner i Stor-Oslo',
   'Connect Majorstuen to Besserud':'Koble Majorstuen til Besserud',
@@ -1024,6 +1024,92 @@ const D={
   // what the server for the houses may answer
   'A service we need did not answer. Try again':'En tjeneste vi trenger, svarte ikke. Prøv igjen','Facebook did not confirm the login':'Facebook bekreftet ikke innloggingen','Google did not confirm the login':'Google bekreftet ikke innloggingen','Log in first':'Logg inn først','Many photos are waiting. Try again later':'Mange bilder står i kø. Prøv igjen senere','Photos are not read here yet':'Bilder leses ikke her ennå','Somebody has already moved in here':'Noen har allerede flyttet inn her','Start from the game':'Start fra spillet','That house is gone':'Huset er borte','That is enough photos for today':'Det er nok bilder for i dag','That is enough reports for today':'Det er nok rapporter for i dag','That is not a photo we can use':'Vi kan ikke bruke dette bildet','That is not a place in the city':'Det er ikke et sted i byen','That login has run out. Start again from the game':'Innloggingen er utløpt. Start på nytt fra spillet','That login has run out. Try again':'Innloggingen er utløpt. Prøv igjen','That lot is not possible':'Den tomta kan ikke brukes','That photo is gone':'Bildet er borte','The city is full':'Byen er full','The house is not on its lot':'Huset står ikke på tomta si','There is no such front':'Den fasaden finnes ikke','This login is not set up':'Denne innloggingen er ikke satt opp','This page may not use the server':'Denne siden har ikke lov til å bruke serveren','Too many logins right now':'For mange innlogginger akkurat nå','Too fast. Wait a minute':'For fort. Vent et minutt','You already have a house. Remove it first':'Du har allerede et hus. Fjern det først','You have no house here yet':'Du har ikke noe hus her ennå',
   'Replaced by a newer photo':'Erstattet av et nyere bilde',
+  // Railroad Tycoon and SimTower, news and names
+  '17 February 1896':'17. februar 1896',
+  'A/S Holmenkolbanen founded!':'A/S Holmenkolbanen stiftet!',
+  'Halvor Emil Heyerdahl and Albert Fenger-Krog have founded the company! Build your first electric suburban line from Majorstuen up to Slemdal and Holmenkollen (Besserud).':'Halvor Emil Heyerdahl og Albert Fenger-Krog har stiftet selskapet! Bygg din første elektriske forstadsbane fra Majorstuen opp til Slemdal og Holmenkollen (Besserud).',
+  '1 January 1925':'1. januar 1925',
+  'Welcome to Oslo!':'Velkommen til Oslo!',
+  'Holmenkollbanen already runs to Holmenkollen. Next up: Frognerseteren (468 m a.s.l.) and the underground tunnel to Nationaltheatret!':'Holmenkollbanen går alt til Holmenkollen. Nå venter Frognerseteren (468 moh.) og undergrunnstunnelen til Nationaltheatret!',
+  '1960 · The T-bane era':'1960 · T-bane-æraen',
+  'Majorstuen is linked to the center. Build the whole T-bane network to Groruddalen, Ryen, Bergkrystallen and Sognsvann!':'Majorstuen er koblet til sentrum. Bygg ut hele T-banenettet til Groruddalen, Ryen, Bergkrystallen og Sognsvann!',
+  '31 May 1898':'31. mai 1898',
+  'Holmenkollbanen opens!':'Holmenkollbanen åpner!',
+  'From Majorstuen to Besserud (Holmenkollen) — Norway\'s first electric suburban line is running! The shareholders cheer: +kr 35 000 in grants.':'Fra Majorstuen til Besserud (Holmenkollen) — Norges første elektriske forstadsbane er i drift! Aksjonærene jubler: +kr 35 000 i tilskudd.',
+  '16 May 1916':'16. mai 1916',
+  'Frognerseteren reached!':'Frognerseteren nådd!',
+  'The line climbs all the way to 469 m a.s.l.! Skiers and timber bring a bonus of +kr 50 000.':'Banen klatrer hele veien til 469 moh.! Skiturister og tømmertransport gir +kr 50 000 i bonus.',
+  '28 June 1928':'28. juni 1928',
+  'The first underground in the Nordics!':'Nordens første undergrunnsbane!',
+  'The tunnel between Majorstuen and Nationaltheatret is open! The collapse at Valkyrie plass made it costly, but passenger numbers are soaring.':'Tunnelen mellom Majorstuen og Nationaltheatret er åpnet! Raset ved Valkyrie plass gjorde den kostbar, men passasjertallet eksploderer.',
+  'The T-bane is joined up!':'T-banen kobles sammen!',
+  'East meets west through the center!':'Øst møter vest gjennom sentrum!',
+  'A historic breakthrough for Oslo: +kr 100 000 in state investment support!':'Et historisk gjennombrudd for Oslo: +kr 100 000 i statlig investeringsstøtte!',
+  'Oslo, the hub':'Knutepunkt Oslo',
+  '12 stations connected!':'12 stasjoner tilkoblet!',
+  'Your network ties the districts of Oslo together! +kr 150 000 in expansion bonus.':'Oslos banenett binder bydelene sammen! +kr 150 000 i utvidelsesbonus.',
+  'Greater Oslo united!':'Stor-Oslo samlet!',
+  '20 stations in service!':'20 stasjoner i drift!',
+  'You have built one of the densest suburban networks in Europe! +kr 250 000 in jubilee grants.':'Du har skapt et av Europas tetteste forstadsbanenett! +kr 250 000 i jubileumstilskudd.',
+  '1912 · Competition':'1912 · Konkurranse',
+  'A/S Akersbanene starts up!':'A/S Akersbanene starter!',
+  'A new rival heads for Smestad, Røa and Sognsvann. You can buy shares in both Akersbanene and Sporveisselskabet in Stock & Bank!':'En ny rival satser på Smestad, Røa og Sognsvann. Du kan kjøpe aksjer i både Akersbanene og Sporveisselskapet i Børs & Bank!',
+  '1917 · Southeast':'1917 · Sørøst',
+  'A/S Ekebergbanen opens!':'A/S Ekebergbanen åpner!',
+  'A third rival builds a tram line up to Ekebergåsen. Keep an eye on the stock market!':'En tredje rival bygger trikkelinje opp til Ekebergåsen. Følg utviklingen på aksjemarkedet!',
+  '1 January 1925 · New name!':'1. januar 1925 · Byskifte!',
+  'Kristiania becomes Oslo!':'Kristiania blir Oslo!',
+  'The capital takes back its old name! The map changes to the new city map of Oslo, and Østbanen becomes Jernbanetorget.':'Hovedstaden tar tilbake sitt gamle navn! Kartet oppdateres til det nye bykartet over Oslo, og Østbanen blir Jernbanetorget.',
+  '1928 · New era':'1928 · Ny æra',
+  'Gullfisken, the Goldfish tram, is here!':'Gullfisken er her!',
+  'New modern cars are ready to buy. Can you build the underground tunnel Majorstuen → Nationaltheatret?':'Nye moderne vogner er klare til kjøp. Klarer du å bygge undergrunnstunnelen Majorstuen → Nationaltheatret?',
+  '1933 · Supreme Court':'1933 · Høyesterett',
+  'Damages after the tunnel works':'Erstatningskrav etter tunnelbyggingen',
+  'Damage to buildings at Valkyrie plass is expensive — keep your debt down or issue a bond in Stock & Bank!':'Bygningsskader ved Valkyrie plass koster dyrt — hold gjelden nede eller utsted en obligasjon i Børs & Bank!',
+  'February 1952 · Winter Olympics!':'Februar 1952 · Vinter-OL!',
+  'Olympics in Oslo — Holmenkollen is roaring!':'OL i Oslo — Holmenkollen koker!',
+  'Thousands flock to the hill! Passenger income to Besserud, Holmenkollen and Frognerseteren is doubled all year, and the HøKa tram is ready!':'Tusenvis strømmer til bakken! Passasjerinntektene til Besserud, Holmenkollen og Frognerseteren er doblet hele året, og HøKa-trikken er klar!',
+  '1960 · New map era':'1960 · Ny kartæra',
+  'The map changes to the city plan of the 1960s. New suburbs grow up around Helsfyr, Ryen and Lambertseter!':'Kartet skifter til 1960-tallets byplankart. Nye drabantbyer vokser fram rundt Helsfyr, Ryen og Lambertseter!',
+  '1966 · The T-bane opens!':'1966 · T-banen åpner!',
+  'T1000 red T-bane available':'T1000 Rød T-bane tilgjengelig',
+  'New, fast T-bane trains are ready for the whole Oslo network — from Frognerseteren to Bergkrystallen!':'Nye, raske T-banesett er klare for hele Oslo-nettet — fra Frognerseteren til Bergkrystallen!',
+  '2006 · Modernisation':'2006 · Modernisering',
+  'MX3000 enters service':'MX3000 settes i trafikk',
+  'Modern high-capacity trains are now available. You have almost built the whole rail history of Oslo!':'Moderne høykapasitetstog er nå tilgjengelig. Du har snart bygget hele Oslos skinnehistorie!',
+  '1995 · Jubilee':'1995 · Jubileum',
+  'East and west are one!':'Øst og vest er samlet!',
+  'A/S Holmenkolbanen has made history! Keep building, or press Summary to finish and see your rank.':'A/S Holmenkolbanen har skrevet historie! Fortsett å bygge eller trykk Oversikt for å avslutte og se rankingen din.',
+  'The bank warns you!':'Banken advarer!',
+  'The company is short of cash!':'Likviditetskrise i selskapet!',
+  'You are deep in the red. Sell rival shares, issue a bond or sell trains that lose money before the bank declares bankruptcy at −kr 500 000!':'Kassen er dypt i minus. Selg rivalaksjer, utsted obligasjon eller selg ulønnsomme tog før banken krever konkurs ved −kr 500 000!',
+  'Stock market coup!':'Børskupp!',
+  'You now own more than half the shares and get a yearly dividend from the company!':'Du eier nå over halvparten av aksjene og mottar årlig utbytte fra selskapet!',
+  'HKB teak car (1898)':'HKB Teakvogn (1898)',
+  'Tryvann Express (1912)':'Tryvann-ekspressen (1912)',
+  'HøKa tram (1952)':'HøKa-trikk (1952)',
+  'T1000 red T-bane (1966)':'T1000 Rød T-bane (1966)',
+  '+18 shares':'+18 aksjer',
+  'The city grows eastwards!':'Byen vokser østover!',
+  '% grade':'% stigning',
+  'CONTROL':'KONTROLL',
+  'Halt':'Holdeplass',
+  'Station':'Stasjon',
+  'Hub':'Knutepunkt',
+  'Newly renovated':'Nyoppusset',
+  'Well-known landmark':'Kjent landemerke',
+  'Well-known landmark!':'Kjent landemerke!',
+  'Office magnet':'Kontormagnet',
+  'Office magnet!':'Kontormagnet!',
+  'Oslo icon':'Oslo-ikon',
+  'Oslo icon!':'Oslo-ikon!',
+  'The Postgiro legend!':'Postgiro-legenden!',
+  'Postgirobygget is growing! You get a bonus of +kr 70 000 and unlock hotel rooms and floor 16.':'Postgirobygget vokser! Du får +kr 70 000 i bonus og låser opp Hotellrom samt etasje 16.',
+  'Oslo business is flocking here! You get +kr 105 000, the express elevator, the sky-lobby (floor 10/18) and floor 21!':'Oslos næringsliv strømmer hit! Du får +kr 105 000, Ekspressheis, Sky-lobby (etasje 10/18) og etasje 21!',
+  'The city loves your tower! +kr 140 000, floor 25 and the legendary Skybar at the top!':'Byen elsker tårnet ditt! +kr 140 000, etasje 25 og den legendariske Skybaren på toppen!',
+  'Congratulations! You have made a 5-star icon above Oslo S! +kr 175 000 in prize money — keep building or see the summary.':'Gratulerer! Du har skapt et 5-stjerners ikon over Oslo S! +kr 175 000 i hederspris — fortsett å bygge eller se oppsummeringen.',
+  'Welcome to Postgirobygget!':'Velkommen til Postgirobygget!',
+  'Build up the most iconic high-rise in Oslo, right by Oslo S! Place offices, condos, cafés and elevators — and keep the queues short in the morning, lunch and afternoon rush to reach ★5!':'Bygg ut Oslos mest ikoniske høyhus ved Oslo S! Plasser kontorer, leiligheter, kafeer og heiser — og hold køene korte under morgen-, lunsj- og ettermiddagsrush for å nå ★5!',
   // SimCity: Oslo, news and map titles
   'Welcome to Kristiania (1900)':'Velkommen til Kristiania (1900)',
   'Build homes, shops, industry, water and power around Sentrum and Akerselva!':'Bygg ut bolig, handel, industri, vann og strøm rundt Sentrum og Akerselva!',
@@ -1189,7 +1275,7 @@ const D={
   'Station':'Stasjon',
   'Chain Lift':'Kjedetrekk',
   'Slope Up':'Bakke opp',
-  'Drop':'Stup',
+  'Slope Down':'Stup',
   'Left Turn':'Venstresving',
   'Right Turn':'Høyresving',
   'Vertical Loop':'Vertikal loop',
@@ -1199,7 +1285,8 @@ const D={
   'Auto-complete':'Fullfør automatisk',
   'Test':'Testkjør',
   'Open':'Åpne',
-  'Close':'Steng',
+  'Close ride':'Steng',
+  '/mo':'/md.',
   'Cancel':'Avbryt',
   'Open track':'Åpen bane',
   'Empty track':'Tom bane',
@@ -1324,12 +1411,18 @@ const low=s=>s[0].toLowerCase()+s.slice(1);
 const rival=n=>({'your best':'din beste tid','your best flight':'din beste flytur'})[n]||n.replace(/^(.+)'s ghost$/,'spøkelset til $1');
 const VEHD={sedan:'bilen',suv:'SUV-en',van:'varebilen',taxi:'taxien','city bus':'bussen',lorry:'lastebilen','city bike':'bysykkelen','e-scooter':'elsparkesykkelen'},veh=v=>VEHD[v]||v;
 const P=[
+  // RollerCoaster Tycoon: years of play, own coasters and what the guests think
+  [/^Y(\d+)$/,(_,y)=>`år ${y}`],
+  [/^([A-Z][a-z]{2})(?: (\d+),)? Y(\d+)$/,(_,m,d,y)=>`${d?d+'. ':''}${D[m]||m} år ${y}`],
+  [/^(Wooden Coaster|Steel Looping Coaster|Launched Coaster) (#\d+)$/,(_,a,n)=>`${D[a]} ${n}`],
+  [/^Queuing for (.+)!$/,(_,a)=>`Står i kø til ${trNb(a)}!`],
   // SimCity: Oslo, news put together from a name and a sentence
   [/^Milestone: (.+)$/,(_,a)=>`Milepæl: ${trNb(a)}`],
   [/^Council: (.+)$/,(_,a)=>`Bystyret: ${trNb(a)}`],
   [/^(.+) — Open Council to decide!$/,(_,a)=>`${trNb(a)} — ${D['Open Council to decide!']}`],
   [/^(.+) (activated!|deactivated\.)$/,(_,a,w)=>`${trNb(a)} ${D[w]}`],
   [/^(City merger|Suburb expansion|Opera & Fjordbyen|Olympic bid)( \(\d+s?\))?: (.+)$/,(all,a,y,b)=>D[b]?`${trNb(a+(y||''))}: ${D[b]}`:all],
+  [/^Takeover of (.+)!$/,(_,a)=>`Overtakelse av ${a}!`],
   [/^Major fire in (.+)!$/,(_,a)=>`Storbrann i ${a}!`],
   [/^Fire is spreading in (.+) \(as in 1858 and 1900\)\. Use a fire station or bulldoze the tile to stop the flames!$/,(_,a)=>`Brann sprer seg i ${a} (som i 1858 og 1900). Bruk brannstasjon eller riv/slukk feltet for å stoppe flammene!`],
   // bike courier
@@ -1497,7 +1590,23 @@ function find(s){
   if(tr.includes(' · ')){const r=tr.split(' · ').map(trNb).join(' · ');if(r!==tr)return s.replace(tr,()=>r)}
   const m=/^(.*?(?<!\bSt)[.!?]) (?=[A-ZÆØÅ\d])(.+)$/s.exec(tr);if(m){const r=trNb(m[1])+' '+trNb(m[2]);if(r!==tr)return s.replace(tr,()=>r)}
   return s}
-const t=s=>lang==='nb'?trNb(s):s;
+// a phone has a stick and one big button, not keys: say that in the games' instructions
+const PHONE=matchMedia('(pointer:coarse)').matches,KEYS=/\bspace\b|W\/A\/S\/D|mellomrom|A\/D|W\/S|A-D|\bhold W\b/i,NOKEY=/skip ahead|spole frem|occupied|take off|ta av/;
+function phone(s){
+  if(!PHONE||typeof s!=='string'||!KEYS.test(s)||NOKEY.test(s))return s;
+  const nb=/mellomrom|[æøå]|\b(eller|styr|og|sikt|trykk)\b/i.test(s)||lang==='nb',the=nb?'knappen':'the button',tap=nb?'Trykk på knappen':'Tap the button',B=nb?'Knapp: ':'Button: ';
+  return s.replace(/ \((?:or|eller) [^)]*\)/g,'').replace(/, (?:E (?:step ashore|går i land)|Space (?:brakes|bremser))/g,'')
+    .replace(/(?:W\/A\/S\/D|A\/D\/W\/S)/g,nb?'Spak':'Stick')
+    .replace(/(?:Space|Mellomrom) \/ A-D/gi,the).replace(/W \/ A-D|W (?:or|eller) A-D/g,'↑')
+    .replace(/A\/D/g,'←→').replace(/W\/S/g,'↑↓').replace(/\b(hold) W\b/gi,'$1 ↑').replace(/Auto\/W/g,'Auto/↑')
+    .replace(/(^|· |\/ )([WS])(?= )/g,(_,a,k)=>a+(k==='W'?'↑':'↓'))
+    .replace(/Space or tap to/g,tap+' to').replace(/Mellomrom\/trykk /g,B)
+
+    .replace(/(^|· )(?:Space|Mellomrom)$/g,nb?'$1Knapp':'$1Button').replace(/(^|· )(?:Space (?=to )|Mellomrom (?=for å ))/g,'$1'+tap+' ').replace(/(^|· )(?:Space|Mellomrom) +/g,'$1'+B)
+    .replace(/(trykk) (?:på )?(?:mellomrom|knappen)/gi,'$1 på knappen').replace(/\b(?:Space|mellomrom)\b/gi,the)}
+// the hint need not name the button, which carries its own word
+const phoneHint=h=>PHONE&&KEYS.test(h)?phone(h.split(' · ').filter(x=>!/^(W \/ A-D \/ )?Space  /.test(x)).join(' · ')):h;
+const t=s=>phone(lang==='nb'?trNb(s):s);
 
 let busy=false;
 const skip=el=>!el||el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='KBD'||el.id==='nameNow'||el.id==='street'||el.classList?.contains('bai');
@@ -1521,5 +1630,5 @@ function set(l){lang=l==='nb'?'nb':'en';try{localStorage.setItem('oslo-lang',lan
 const toggle=()=>set(lang==='nb'?'en':'nb');
 if($('bLang'))$('bLang').onclick=toggle;
 new MutationObserver(M=>{if(busy||lang!=='nb')return;busy=true;for(const m of M){if(m.type==='characterData')walk(m.target);else for(const n of m.addedNodes)walk(n)}busy=false}).observe(document.body,{subtree:true,childList:true,characterData:true});
-self.OSLO_LANG={get lang(){return lang},set,toggle,t};
+self.OSLO_LANG={get lang(){return lang},set,toggle,t,phoneHint};
 apply()})();

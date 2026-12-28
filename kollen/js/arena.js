@@ -1,6 +1,6 @@
 // The jump itself: tower, mesh-clad wings, grandstands, landing hill, track, boards, lamps, video screen.
 import * as THREE from 'three';
-import { G, Pass, patch } from './shared.js';
+import { G, Pass, patch, family } from './shared.js';
 import { snowMaterial } from './snow.js';
 
 export const HILL_LEN = 272, HILL_HALF = 16;
@@ -23,16 +23,28 @@ export class Hill {
 }
 
 const CONC = /* glsl */`{ vec3 q=vWPos; vec3 a=abs(transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix)); vec2 uvw=a.y>.6?q.xz:(a.x>a.z?q.zy:q.xy); vec4 n1=texture2D(uNoise,uvw*.045), n2=texture2D(uNoise,uvw*.31), n3=texture2D(uNoise,vec2(uvw.x*.35,uvw.y*.03));
- vec3 c=mix(vec3(.265,.262,.255),vec3(.40,.395,.385),n1.r*.7+n2.g*.3); c*=mix(1.,.72,smoothstep(.52,.8,n3.r)*(1.-step(.6,a.y))); c*=.9+.2*n2.a; float up=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y; float sn=smoothstep(.75,.95,up)*smoothstep(.62-.45*uFresh,.85-.45*uFresh,n1.g*.6+n2.r*.4+(vAO<.55?.10:-.03)); snowC=sn; c=mix(c,vec3(.86,.88,.91),sn); diffuseColor.rgb=c; }`;
+ vec3 c=mix(vec3(.265,.262,.255),vec3(.40,.395,.385),n1.r*.7+n2.g*.3); c*=mix(1.,.72,smoothstep(.52,.8,n3.r)*(1.-step(.6,a.y))); c*=.9+.2*n2.a; float up=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y; float sn=smoothstep(.75,.95,up)*smoothstep(.62-.45*uFresh,.85-.45*uFresh,n1.g*.6+n2.r*.4+(vAO<.55?.10:-.03)); c=mix(c,vec3(.86,.88,.91),sn); diffuseColor.rgb=c; }`;
 
 export class Arena {
   constructor(r, data, q) {
     this.meta = data.meta; this.geo = data.geo; this.hill = new Hill(data.meta); this.group = new THREE.Group(); this.r = r; this.mesh = {}; const M = this.mats = {}, g = data.geo, S = THREE.DoubleSide;
     const AO = { USE_BAKED_AO: '' };
-    M.concrete = patch(new THREE.MeshStandardMaterial({ roughness: .9 }), { key: 'conc', defines: AO, fPars: 'float snowC=0.;', fColor: CONC });
-    M.steel = patch(new THREE.MeshStandardMaterial({ color: 0x9aa0a3, roughness: .48, metalness: .35, side: S }), { key: 'steel', defines: AO });
-    M.dark = patch(new THREE.MeshStandardMaterial({ color: 0x4d5357, roughness: .7, metalness: .2, side: S }), { key: 'dark', defines: AO, fPars: 'float snowC=0.;', fColor: `{ float up=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y*faceDir_(); vec4 n=texture2D(uNoise,vWPos.xz*.23); vec2 gu=vWPos.xz*vec2(27.,9.), gr=abs(fract(gu)-.5), gw=fwidth(gu); vec2 gb=smoothstep(.40-gw,.40+gw,gr); float gd=smoothstep(1.1,.35,max(gw.x,gw.y)); diffuseColor.rgb*=mix(.62,mix(.38,1.25,max(gb.x,gb.y)),gd*step(.8,up)+0.)*mix(1.6,1.,step(.8,up)); float sn=smoothstep(.8,.95,up)*smoothstep(.70-.4*uFresh,.92-.4*uFresh,n.r*.6+n.g*.4); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.86,.9),sn*.85); }`.replace('faceDir_()', '1.') });
-    M.glass = patch(new THREE.MeshStandardMaterial({ color: 0x0c1114, roughness: .06, metalness: .0, side: S }), { key: 'glass', defines: AO, fEmissive: 'if(uNight>0.){ vec2 id=floor(vec2(vWPos.x*.45+vWPos.z*.45,vWPos.y*.38)); float r=hash12(id); totalEmissiveRadiance+=vec3(1.,.72,.42)*(.25+.75*r)*step(.35,r)*.55*uNight; }', fRough: 'material_ior_boost();'.replace('material_ior_boost();', '') });
+    // seen from both sides
+    const D = this.double = family('both', {
+      steel: { defines: AO },
+      dark: { defines: AO, fColor: `{ float up=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y*faceDir_(); vec4 n=texture2D(uNoise,vWPos.xz*.23); vec2 gu=vWPos.xz*vec2(27.,9.), gr=abs(fract(gu)-.5), gw=fwidth(gu); vec2 gb=smoothstep(.40-gw,.40+gw,gr); float gd=smoothstep(1.1,.35,max(gw.x,gw.y)); diffuseColor.rgb*=mix(.62,mix(.38,1.25,max(gb.x,gb.y)),gd*step(.8,up)+0.)*mix(1.6,1.,step(.8,up)); float sn=smoothstep(.8,.95,up)*smoothstep(.70-.4*uFresh,.92-.4*uFresh,n.r*.6+n.g*.4); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.86,.9),sn*.85); }`.replace('faceDir_()', '1.') },
+      glass: { defines: AO, fEmissive: 'if(uNight>0.){ vec2 id=floor(vec2(vWPos.x*.45+vWPos.z*.45,vWPos.y*.38)); float r=hash12(id); totalEmissiveRadiance+=vec3(1.,.72,.42)*(.25+.75*r)*step(.35,r)*.55*uNight; }' },
+      board: { defines: AO, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU;', fColor: `{ float s=abs(fract(vU.x/2.4)-.5)*2.; diffuseColor.rgb*=mix(.72,1.,smoothstep(.0,.05,1.-s))*(.92+.1*texture2D(uNoise,vU*.13).r); }` },
+      lamp: { vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU;', fEmissive: 'totalEmissiveRadiance+=vec3(1.,.97,.92)*uNight*(vWPos.x<0.?26.:420.*smoothstep(.75,.0,length(vU-.5)));' },
+      ads: { defines: AO, uniforms: { tK: { value: this.makeAds() } }, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU; uniform sampler2D tK;', fColor: 'diffuseColor*=texture2D(tK,vU);' },
+      startboard: { vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU; uniform sampler2D tK;', fColor: 'diffuseColor*=texture2D(tK,vU); if(diffuseColor.a<.5) discard;' },
+    });
+    M.steel = patch(new THREE.MeshStandardMaterial({ color: 0x9aa0a3, roughness: .48, metalness: .35, side: S }), D.steel);
+    M.dark = patch(new THREE.MeshStandardMaterial({ color: 0x4d5357, roughness: .7, metalness: .2, side: S }), D.dark);
+    M.glass = patch(new THREE.MeshStandardMaterial({ color: 0x0c1114, roughness: .06, metalness: .0, side: S }), D.glass);
+    M.board = patch(new THREE.MeshStandardMaterial({ color: 0xd9dcdc, roughness: .35, metalness: 0, side: S }), D.board);
+    M.lamp = patch(new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: .15, metalness: .2, side: S }), D.lamp);
+    M.ads = patch(new THREE.MeshStandardMaterial({ roughness: .45, side: S }), D.ads);
     // stainless mesh panels: see-through strips
     M.skin = patch(new THREE.MeshStandardMaterial({ color: 0x979b9c, roughness: .42, metalness: .60, side: S, transparent: true, depthWrite: false }), {
       key: 'skin', defines: AO, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU;',
@@ -40,23 +52,31 @@ export class Arena {
         float open=.30; float tr=pow(open,1./cv); float w=fract(vU.y*38.), we=mix(.5,.35+.65*smoothstep(.1,.5,abs(w-.5)),exp(-vd*.10)); diffuseColor.rgb*=(.80+.30*r.x)*mix(1.,.72+.56*we,exp(-vd*.10)); diffuseColor.a=(1.-tr)*ga; `,
       fNormal: `{ vec3 r2=hash32(vec2(floor(vU.x/.62),floor(vU.y/6.3))+3.); normal=normalize(normal+(r2-.5)*.07); }`, fRough: 'roughnessFactor=.36+.2*r.y;',
     });
-    M.board = patch(new THREE.MeshStandardMaterial({ color: 0xd9dcdc, roughness: .35, metalness: 0, side: S }), { key: 'board', defines: AO, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU;', fColor: `{ float s=abs(fract(vU.x/2.4)-.5)*2.; diffuseColor.rgb*=mix(.72,1.,smoothstep(.0,.05,1.-s))*(.92+.1*texture2D(uNoise,vU*.13).r); }` });
-    M.snow = snowMaterial({ ao: true, key: 'deck', fColor: `{ vec4 n=texture2D(uNoise,vWPos.xz*.06), n2=texture2D(uNoise,vWPos.xz*.37); float bare=smoothstep(.60,.72,n.r*.62+n2.g*.38+.16*(1.-uFresh)); vec2 sl=abs(fract(vWPos.xz/vec2(2.4,1.2))-.5); vec3 slab=vec3(.40,.385,.36)*(.8+.4*n2.r)*mix(.6,1.,step(.02,min(sl.x,sl.y))); diffuseColor.rgb=mix(diffuseColor.rgb,slab,bare); snowGl=1.-bare; }` });
     this.paint = this.makePaint(); this.marks = this.makeMarks(q);
-    M.hill = snowMaterial({
-      ao: true, key: 'hill', grain: .55, uniforms: { tPaint: { value: this.paint }, tMarks: { value: this.marks.texture }, uLine: this.uLine = { value: new THREE.Vector4(-99, 0, -99, 0) } }, vPars: 'varying vec2 vU;', vMain: 'vU=uv;',
-      fPars: `varying vec2 vU; uniform sampler2D tPaint,tMarks; uniform vec4 uLine; vec2 hu; float gw; vec3 lineE=vec3(0.);`,
-      fColor: /* glsl */`hu=vec2(vU.x/${HILL_LEN}.,vU.y/${HILL_HALF * 2}.+.5); vec4 pc=texture2D(tPaint,hu); vec4 st=texture2D(uNoise,vec2(vU.x*.012,vU.y*.55)); gw=smoothstep(16.,14.5,abs(vU.y)); diffuseColor.rgb*=1.-.07*smoothstep(.4,.7,st.r); vec4 mk=texture2D(tMarks,hu); diffuseColor.rgb*=1.-.30*clamp(mk.r-.02,0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,pc.rgb,pc.a*(.80+.2*st.g)); snowGl=1.-pc.a; { float hw=smoothstep(.35,.0,abs(vU.y)-13.2); float a=smoothstep(.16,.10,abs(vU.x-uLine.x))*uLine.y*hw, b=smoothstep(.16,.10,abs(vU.x-uLine.z))*uLine.w*hw; lineE=vec3(.05,1.,.25)*a+vec3(1.,.80,.08)*b; diffuseColor.rgb=mix(diffuseColor.rgb,lineE*.8,max(a,b)*.8); }`, fEmissive: 'totalEmissiveRadiance+=lineE*(.9+uNight*.5);',
-      fNormal: /* glsl */`{ float cz=vU.y*62.8; float fp=fwidth(cz); float gr=cos(cz)*(1.-smoothstep(.8,2.6,fp))*.16*smoothstep(.35,.6,texture2D(uNoise,vU*.021).r); wn.z+=gr; float e1=.05,e2=.035; float h0=texture2D(tMarks,hu).r; float hx=texture2D(tMarks,hu+vec2(e1/${HILL_LEN}.,0.)).r-h0, hz=texture2D(tMarks,hu+vec2(0.,e2/${HILL_HALF * 2}.)).r-h0; wn+=vec3(hx*.8,0.,hz*1.6); float s=texture2D(uNoise,vec2(vU.x*.9,vU.y*.05)).g-.5; wn.x+=s*.10; wn=normalize(wn); }`,
+    const N = family('arena', {
+      snow: { fColor: `{ vec4 n=texture2D(uNoise,vWPos.xz*.06), n2=texture2D(uNoise,vWPos.xz*.37); float bare=smoothstep(.60,.72,n.r*.62+n2.g*.38+.16*(1.-uFresh)); vec2 sl=abs(fract(vWPos.xz/vec2(2.4,1.2))-.5); vec3 slab=vec3(.40,.385,.36)*(.8+.4*n2.r)*mix(.6,1.,step(.02,min(sl.x,sl.y))); diffuseColor.rgb=mix(diffuseColor.rgb,slab,bare); snowGl=1.-bare; }` },
+      hill: {
+        uniforms: { tPaint: { value: this.paint }, tMarks: { value: this.marks.texture }, uLine: this.uLine = { value: new THREE.Vector4(-99, 0, -99, 0) } }, vPars: 'varying vec2 vU;', vMain: 'vU=uv;',
+        fPars: `varying vec2 vU; uniform sampler2D tPaint,tMarks; uniform vec4 uLine; vec2 hu; float gw; vec3 lineE=vec3(0.);`,
+        fColor: /* glsl */`hu=vec2(vU.x/${HILL_LEN}.,vU.y/${HILL_HALF * 2}.+.5); vec4 pc=texture2D(tPaint,hu); vec4 st=texture2D(uNoise,vec2(vU.x*.012,vU.y*.55)); gw=smoothstep(16.,14.5,abs(vU.y)); diffuseColor.rgb*=1.-.07*smoothstep(.4,.7,st.r); vec4 mk=texture2D(tMarks,hu); diffuseColor.rgb*=1.-.30*clamp(mk.r-.02,0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,pc.rgb,pc.a*(.80+.2*st.g)); snowGl=1.-pc.a; { float hw=smoothstep(.35,.0,abs(vU.y)-13.2); float a=smoothstep(.16,.10,abs(vU.x-uLine.x))*uLine.y*hw, b=smoothstep(.16,.10,abs(vU.x-uLine.z))*uLine.w*hw; lineE=vec3(.05,1.,.25)*a+vec3(1.,.80,.08)*b; diffuseColor.rgb=mix(diffuseColor.rgb,lineE*.8,max(a,b)*.8); }`, fEmissive: 'totalEmissiveRadiance+=lineE*(.9+uNight*.5);',
+        fNormal: /* glsl */`{ float cz=vU.y*62.8; float fp=fwidth(cz); float gr=cos(cz)*(1.-smoothstep(.8,2.6,fp))*.16*smoothstep(.35,.6,texture2D(uNoise,vU*.021).r); wn.z+=gr; float e1=.05,e2=.035; float h0=texture2D(tMarks,hu).r; float hx=texture2D(tMarks,hu+vec2(e1/${HILL_LEN}.,0.)).r-h0, hz=texture2D(tMarks,hu+vec2(0.,e2/${HILL_HALF * 2}.)).r-h0; wn+=vec3(hx*.8,0.,hz*1.6); float s=texture2D(uNoise,vec2(vU.x*.9,vU.y*.05)).g-.5; wn.x+=s*.10; wn=normalize(wn); }`,
+      },
+      track: { uniforms: { uMark: this.uMark = { value: new THREE.Vector2(-5.85, 0) } }, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU; uniform vec2 uMark; float grv(float z){ float a=abs(abs(z)-.165); return smoothstep(.078,.062,a); }',
+      fColor: /* glsl */`{ float g=grv(vU.x); vec4 n=texture2D(uNoise,vec2(vU.x*.8,vU.y*.05)); diffuseColor.rgb=mix(diffuseColor.rgb*.97,vec3(.60,.72,.80)*(.85+.25*n.r),g*.85); float ed=smoothstep(1.32,1.15,abs(vU.x)); diffuseColor.rgb*=mix(.8,1.,ed); { float w=fwidth(vWPos.x), d=abs(vWPos.x-uMark.x); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.13,.50)*(.8+.4*n.r),smoothstep(.30+w,.30-w,d)*uMark.y*.92); } snowGl=.5*(1.-g); snowSSS=.7; }`, fNormal: `{ float e=.012; float h0=grv(vU.x-e),h1=grv(vU.x+e); float k=exp(-vd*.03); wn.z+=(h1-h0)*1.1*k; wn=normalize(wn); }` },
     });
-    M.track = snowMaterial({ ao: true, key: 'track', grain: .35, uniforms: { uMark: this.uMark = { value: new THREE.Vector2(-5.85, 0) } }, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU; uniform vec2 uMark; float grv(float z){ float a=abs(abs(z)-.165); return smoothstep(.078,.062,a); }',
-      fColor: /* glsl */`{ float g=grv(vU.x); vec4 n=texture2D(uNoise,vec2(vU.x*.8,vU.y*.05)); diffuseColor.rgb=mix(diffuseColor.rgb*.97,vec3(.60,.72,.80)*(.85+.25*n.r),g*.85); float ed=smoothstep(1.32,1.15,abs(vU.x)); diffuseColor.rgb*=mix(.8,1.,ed); { float w=fwidth(vWPos.x), d=abs(vWPos.x-uMark.x); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.13,.50)*(.8+.4*n.r),smoothstep(.30+w,.30-w,d)*uMark.y*.92); } snowGl=.5*(1.-g); snowSSS=.7; }`, fNormal: `{ float e=.012; float h0=grv(vU.x-e),h1=grv(vU.x+e); float k=exp(-vd*.03); wn.z+=(h1-h0)*1.1*k; wn=normalize(wn); }` });
-    M.lamp = patch(new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: .15, metalness: .2, side: S }), { key: 'lamp', vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU;', fEmissive: 'totalEmissiveRadiance+=vec3(1.,.97,.92)*uNight*(vWPos.x<0.?26.:420.*smoothstep(.75,.0,length(vU-.5)));' });
+    for (const [n, grain] of [['snow', 1], ['hill', .55], ['track', .35]]) M[n] = snowMaterial({ ...N[n], ao: true, grain });
     this.screenCv = cv(768, 432); this.screenTex = tex(this.screenCv, true, { generateMipmaps: true }); this.drawScreen({ t: 'HOLMENKOLLEN', a: 'OSLO', b: 'HS 134' });
-    M.screen = patch(new THREE.MeshStandardMaterial({ color: 0x050505, roughness: .4, emissive: 0xffffff, emissiveMap: this.screenTex, emissiveIntensity: 1 }), { key: 'screen' });
-    M.ads = patch(new THREE.MeshStandardMaterial({ map: this.makeAds(), roughness: .45, side: S }), { key: 'ads', defines: AO });
-    M.sign = patch(new THREE.MeshStandardMaterial({ map: this.makeSigns(), roughness: .5 }), { key: 'sign' });
-    M.wood = patch(new THREE.MeshStandardMaterial({ color: 0x33231a, roughness: .85 }), { key: 'wood', defines: AO, fColor: `{ float up=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y; vec4 n=texture2D(uNoise,vWPos.xz*.11+vWPos.y*.05); diffuseColor.rgb*=.75+.5*texture2D(uNoise,vec2((vWPos.x+vWPos.z)*.6,vWPos.y*.05)).r; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.87,.91),smoothstep(.18,.42,up)*smoothstep(.80-.75*uFresh,1.0-.6*uFresh,n.r*.6+n.g*.4+.1)); }` });
+    const F = this.front = family('front', {
+      concrete: { defines: AO, fColor: CONC },
+      wood: { defines: AO, fColor: `{ float up=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y; vec4 n=texture2D(uNoise,vWPos.xz*.11+vWPos.y*.05); diffuseColor.rgb*=.75+.5*texture2D(uNoise,vec2((vWPos.x+vWPos.z)*.6,vWPos.y*.05)).r; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.87,.91),smoothstep(.18,.42,up)*smoothstep(.80-.75*uFresh,1.0-.6*uFresh,n.r*.6+n.g*.4+.1)); }` },
+      sign: { uniforms: { tK: { value: this.makeSigns() } }, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU; uniform sampler2D tK;', fColor: 'diffuseColor*=texture2D(tK,vU);' },
+      screen: { uniforms: { tK: { value: this.screenTex } }, vPars: 'varying vec2 vU;', vMain: 'vU=uv;', fPars: 'varying vec2 vU; uniform sampler2D tK;', fEmissive: 'totalEmissiveRadiance*=texture2D(tK,vU).rgb;' },
+      plain: {},
+    });
+    M.concrete = patch(new THREE.MeshStandardMaterial({ roughness: .9 }), F.concrete);
+    M.wood = patch(new THREE.MeshStandardMaterial({ color: 0x33231a, roughness: .85 }), F.wood);
+    M.sign = patch(new THREE.MeshStandardMaterial({ roughness: .5 }), F.sign);
+    M.screen = patch(new THREE.MeshStandardMaterial({ color: 0x050505, roughness: .4, emissive: 0xffffff, emissiveIntensity: 1 }), F.screen);
     const alias = { fconc: 'concrete', fsteel: 'steel', fglass: 'glass', fads: 'ads' };
     for (const n in g) { const m = new THREE.Mesh(g[n], M[n] || M[alias[n]]); m.name = n; m.matrixAutoUpdate = false; m.userData.shadow = n === 'lamp' || n === 'track' ? 0 : n === 'wood' || alias[n] ? 2 : 3; if (n === 'skin') { m.renderOrder = 5; m.userData.shadowAlpha = .72; } this.group.add(m); this.mesh[n] = m; }
     this.group.add(this.startBoard());
@@ -89,10 +109,10 @@ export class Arena {
   makeSigns() { const c = cv(640, 320), x = c.getContext('2d'); for (let i = 0; i < 20; i++) { const X = (i % 5) * 128, Y = (i / 5 | 0) * 80, d = 50 + i * 5; x.fillStyle = d >= 120 ? '#c8102e' : '#ffffff'; x.fillRect(X, Y, 128, 80); x.fillStyle = d >= 120 ? '#fff' : '#14181d'; x.font = '800 62px Arial, Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d, X + 64, Y + 44); } return tex(c); }
   startBoard() {
     const g = new THREE.Group(), c = cv(512, 420), x = c.getContext('2d'); x.fillStyle = '#c8102e'; x.beginPath(); x.moveTo(0, 420); x.lineTo(0, 150); x.lineTo(256, 0); x.lineTo(512, 150); x.lineTo(512, 420); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(24, 400); x.lineTo(24, 166); x.lineTo(256, 30); x.lineTo(488, 166); x.lineTo(488, 400); x.fill(); x.textAlign = 'center'; x.fillStyle = '#11151c'; x.font = '800 50px Arial'; x.fillText('HOLMENKOLLEN', 256, 178, 420); x.fillStyle = '#0b3a6e'; x.fillRect(40, 205, 432, 82); x.fillStyle = '#fff'; x.font = '800 58px Arial'; x.fillText('NORDLYS', 256, 267); x.fillStyle = '#c8102e'; x.fillRect(40, 300, 432, 82); x.fillStyle = '#fff'; x.fillText('TINDEN SPORT', 256, 362, 400);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.1), patch(new THREE.MeshStandardMaterial({ map: tex(c), alphaTest: .5, roughness: .5, side: THREE.DoubleSide }), { key: 'sb' })); m.userData.shadow = 1; g.add(m); g.name = 'startboard'; this.startB = g; return g;
+    const t = tex(c), m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.1), patch(new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide }), { ...this.double.startboard, uniforms: { ...this.double.startboard.uniforms, tK: { value: t } } })); m.material.userData.depthPatch = d => { d.map = t; d.alphaTest = .5; }; m.userData.shadow = 1; g.add(m); g.name = 'startboard'; this.startB = g; return g;
   }
   /** gives a plain material the shared lighting */
-  simple(m, key) { return patch(m, { key }); }
+  simple(m) { return patch(m, this.front.plain); }
   /** content for the big video screen */
   drawScreen(o) {
     const c = this.screenCv, x = c.getContext('2d'), W = c.width, H = c.height; x.fillStyle = '#05070a'; x.fillRect(0, 0, W, H); x.fillStyle = '#c8102e'; x.fillRect(0, 0, W, 78); x.fillStyle = '#fff'; x.font = '800 48px Arial, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(o.t || '', 26, 42, W - 50);

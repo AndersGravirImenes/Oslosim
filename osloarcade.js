@@ -188,7 +188,7 @@ function hud(){
 function mini(c,X,Y){if(!active())return;c.save();c.fillStyle='#e67e22';c.beginPath();c.arc(X(ENTRY.x),Y(ENTRY.y),6,0,7);c.fill();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#e67e22';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='oaplay'?tr(G.ev==='frogger'?'Hop!':G.ev==='hoops'?(G.phase==='charge'?'Release!':'Shoot!'):''):'';
-const hint=()=>S.mode==='oaplay'?(G.ev==='frogger'?'W/A/S/D · Space  '+tr('Hop!'):G.ev==='hoops'?'Hold & release Space  '+tr('Shoot!'):'A/D  '+tr('Steer')):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Oslo Arcade':'');
+const hint=()=>S.mode==='oaplay'?(G.ev==='frogger'?'W/A/S/D · Space  '+tr('Hop!'):G.ev==='hoops'?tr('Hold & release Space')+'  '+tr('Shoot!'):'A/D  '+tr('Steer')):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Oslo Arcade':'');
 const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Oslo Arcade':'';
 const use=()=>S.mode==='oaplay'?onPress():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='oaplay'&&k==='Space'?(!G.spaceHeld?(G.spaceHeld=true,onPress()):true):false;
