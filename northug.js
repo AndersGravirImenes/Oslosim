@@ -1,4 +1,4 @@
-// Northugs langløp gjennom Nordmarka — Ski or Die-aesthetic cross-country marathon with runaway snow groomers, rolling timber logs & crossing barneskirenn!
+// Nordmarka Ski Marathon (Langløp gjennom Nordmarka) — arcade cross-country marathon with runaway snow groomers, rolling timber logs & crossing barneskirenn!
 function Northug(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -21,9 +21,9 @@ const rankOf=p=>RANKS.find(r=>p>=r[0])[1];
 const mkRng=seed=>{let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 
 const RIVAL_DEFS=[
-  {n:'Hellner',rgb:[.12,.48,.96],col:'#257af4',base:21.4,v0:-3.2,s0:34},
-  {n:'Cologna',rgb:[.92,.18,.18],col:'#e83232',base:21.8,v0:2.8,s0:46},
-  {n:'Klaebo-bot',rgb:[.08,.86,.72],col:'#14dbb8',base:22.2,v0:0,s0:58}];
+  {n:'Sven',rgb:[.12,.48,.96],col:'#257af4',base:21.4,v0:-3.2,s0:34},
+  {n:'Urs',rgb:[.92,.18,.18],col:'#e83232',base:21.8,v0:2.8,s0:46},
+  {n:'Robo-Ola',rgb:[.08,.86,.72],col:'#14dbb8',base:22.2,v0:0,s0:58}];
 
 const G={
   prevWx:null,actHeld:false,spaceHeld:false,
@@ -85,15 +85,15 @@ function menu(){
   snapCam(p.x+N_DX*12,p.y+N_DY*12,world.hg(p.x,p.y)+3,52,N_A+.22,.76);
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Nordmarka · 15 km')),el('h2','',tr('Northugs langløp gjennom Nordmarka')));
-    c.append(el('p','',tr('Ski or Die-style marathon through Nordmarka! Double-pole, draft Hellner, Cologna & Klaebo-bot, and dodge runaway snow groomers, rolling logs and barneskirenn!')));
+    c.append(el('p','over',tr('Nordmarka · 15 km')),el('h2','',tr('Nordmarka Ski Marathon')));
+    c.append(el('p','',tr('A wild ski marathon through Nordmarka! Double-pole, draft Sven, Urs & Robo-Ola, and dodge runaway snow groomers, rolling logs and barneskirenn!')));
     if(rec.best>0)c.append(el('p','dim',tr('Your best score')+': '+rec.best+' p'+(rec.time?' · '+rec.time.toFixed(1)+' s':'')+(rec.wins?' · 🏆 '+rec.wins:' ')));
     c.append(el('p','rules',tr('W cruise · A/D steer & pole rhythm · S brake · Space hop & Spurt!')));
     self.OSLO_RETRO?.appendBeat(c,el,'northug','',0,false,'p');
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start race')));
     go.onclick=start;me.onclick=toMenu;
-    B.append(go,shareBtn('northug','Northugs langløp · Oslo Simulator',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('northug',tr('Nordmarka Ski Marathon')+' · Oslo Simulator',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){start();return true}}})}
 
 function start(){
@@ -137,7 +137,7 @@ function finish(){
     self.OSLO_RETRO?.appendBeat(c,el,'northug','',score,false,'p');
     const B=el('div','btns'),ag=el('button','pri',tr('Race again')),me=el('button','sec',tr('Menu'));
     ag.onclick=start;me.onclick=toMenu;
-    B.append(ag,shareBtn('northug','Northugs langløp gjennom Nordmarka',score),me);c.append(B);
+    B.append(ag,shareBtn('northug',tr('Nordmarka Ski Marathon'),score),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)start();return true}}})}
 
 function doAction(){
@@ -271,10 +271,10 @@ function frame({add,who,li,see}){
     if(see(ENTRY.x,ENTRY.y)){
       add(11,ENTRY.x,ENTRY.y,.25,0,[.08,.95,.85],0);
       add(32,ENTRY.x+1.5,ENTRY.y,.2,N_A,[.95,.22,.12],0,0,0,0,.85);
-      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('nthi','E  Northugs langløp',ENTRY.x,ENTRY.y,2.6,'stop','#00a8cc')}
+      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<55)tag('nthi','E  Ski Marathon',ENTRY.x,ENTRY.y,2.6,'stop','#00a8cc')}
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
-  // Ski or Die neon-cyan / gold course marker poles along Nordmarka trail
+  // neon-cyan / gold course marker poles along Nordmarka trail
   const sMin=S.mode==='ntmenu'?0:Math.max(0,Math.floor((G.s-40)/36)*36),sMax=S.mode==='ntmenu'?220:Math.min(N_L,G.s+190);
   for(let s=sMin;s<=sMax;s+=36){
     const c=s%72===0?[.08,.92,1]:[1,.82,.14];
@@ -312,7 +312,7 @@ function frame({add,who,li,see}){
   // Drink stations (varm saft) & kickers
   for(const d of G.drinks)if(!d.got){const dp=ntW(d.s,d.v);if(see(dp.x,dp.y)){add(25,dp.x,dp.y,.9+Math.sin(S.t*4+d.s)*.2,S.t*3,[1,.52,.1],0);if(Math.abs(d.s-G.s)<70)tag('ntdr'+d.s,tr('Saft'),dp.x,dp.y,2.3,'way','#e67e22',false)}}
   for(const k of G.kickers){const kp=ntW(k.s,k.v);if(see(kp.x,kp.y))add(37,kp.x,kp.y,0,N_A,[.1,.95,1],0)}
-  // Player (Northug!)
+  // Player
   const p=ntW(G.s,G.v);
   add(32,p.x,p.y,Math.max(0,G.z),N_A,[.95,.12,.12],0,G.wipeT>0?Math.sin(S.t*25)*.8:steerX()*.22,0,0,.85);
   who(0,p.x,p.y,Math.max(0,G.z)+.15,N_A,[.95,.12,.12],pl.ph,[1,1,1],G.wipeT>0?Math.sin(S.t*25)*.8:0,0)}
@@ -340,11 +340,11 @@ function mini(c,X,Y){
 function map(c,X,Y){
   const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;
   c.fillStyle='#c8102e';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke();
-  if(active()){const t='Northugs langløp',w=c.measureText(t).width+14;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+12,y-11,w,22,5);c.fill();c.fillStyle='#fff';c.fillText(t,x+19,y+1.5)}}
+  if(active()){const t=tr('Ski Marathon'),w=c.measureText(t).width+14;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+12,y-11,w,22,5);c.fill();c.fillStyle='#fff';c.fillText(t,x+19,y+1.5)}}
 
 const actLabel=()=>S.mode==='ntplay'?tr(G.s>N_L-210||G.stam>=65?'Spurt!':'Stak!'):'';
-const hint=()=>S.mode==='ntplay'?'A/D  '+tr('Steer')+' · Space  '+tr('Jump / Spurt!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  Northugs langløp':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'Northugs langløp':'';
+const hint=()=>S.mode==='ntplay'?'A/D  '+tr('Steer')+' · Space  '+tr('Jump / Spurt!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  Ski Marathon':'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'Ski Marathon':'';
 const use=()=>S.mode==='ntplay'?doAction():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?(menu(),true):false);
 const key=k=>S.mode==='ntplay'&&k==='Space'?(!G.spaceHeld?(G.spaceHeld=true,doAction()):true):false;
 

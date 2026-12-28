@@ -1,4 +1,4 @@
-// Oslo Arcade — Frogger at Jernbanetorget, 3-Point Shootout & Air Hockey outside Oslo Spektrum.
+// Oslo Arcade — Cross the Square at Jernbanetorget, 3-Point Shootout & Air Hockey outside Oslo Spektrum.
 function OsloArcade(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -10,7 +10,7 @@ const ENTRY={x:298,y:344};
 
 const EVENTS=['frogger','hoops','airhockey'];
 const INFO={
-  frogger:{n:'Jernbanetorget Frogger',d:'Hop across 5 busy tram and car lanes at Jernbanetorget! Reach the goal 3 times'},
+  frogger:{n:'Cross the Square',d:'Hop across 5 busy tram and car lanes at Jernbanetorget! Reach the goal 3 times'},
   hoops:{n:'Spektrum 3-Point Shootout',d:'Hold & release Space to sink 3-pointers into the hoop outside Oslo Spektrum (10 balls)'},
   airhockey:{n:'Spektrum Air Hockey',d:'Classic retro table duel vs AI outside Oslo Spektrum — first to 5 goals!'}};
 
@@ -104,7 +104,7 @@ function finishEvent(summary=''){
 
 function onPress(){
   if(S.mode!=='oaplay')return false;
-  if(G.ev==='frogger'){G.fy=Math.min(12,G.fy+4);G.pts+=20;self.Sound?.tap?.();checkFroggerGoal();return true}
+  if(G.ev==='frogger'){G.fy=Math.min(12,G.fy+4);G.pts+=20;self.Sound?.tap?.();checkSquareGoal();return true}
   if(G.ev==='hoops'&&G.phase==='aim'){G.phase='charge';G.chargeT=0;G.ang=26;G.angDir=1;return true}
   return false}
 
@@ -113,7 +113,7 @@ function onRelease(){
     const ang=G.chargeT<.14?46:G.ang;G.ang=ang;G.ball++;G.phase='fly';
     const ok=Math.abs(ang-46)<=6;G.hb={x:-10,z:2.1,vx:11.5,vz:8.4+(ang-46)*.14,ok};self.Sound?.whoosh?self.Sound.whoosh():self.Sound?.tap?.()}}
 
-function checkFroggerGoal(){
+function checkSquareGoal(){
   if(G.fy>=12){G.goals++;G.pts+=250;self.Sound?.cheer?.();flashMsg(tr('MADE IT!')+' ('+G.goals+'/3)',900);G.fy=-12;G.fx=0;if(G.goals>=3)finishEvent('3/3 '+tr('crossings'))}}
 
 function tick(dt){
@@ -124,7 +124,7 @@ function tick(dt){
     else if(Math.abs(sx)>.4||Math.abs(sy)>.4){
       if(Math.abs(sx)>Math.abs(sy))G.fx=clamp(G.fx+Math.sign(sx)*4,-14,14);
       else G.fy=clamp(G.fy+Math.sign(sy)*4,-12,12);
-      G.hopCd=.22;self.Sound?.tap?.();checkFroggerGoal()}
+      G.hopCd=.22;self.Sound?.tap?.();checkSquareGoal()}
     for(const l of G.lanes)for(let i=0;i<l.cars.length;i++){
       l.cars[i]+=l.spd*dt;if(l.cars[i]>20)l.cars[i]=-20;else if(l.cars[i]<-20)l.cars[i]=20;
       if(Math.abs(G.fy-l.y)<1.8&&Math.abs(G.fx-l.cars[i])<(l.ty===5?5.5:2.4)){

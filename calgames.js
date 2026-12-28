@@ -1,4 +1,4 @@
-// California Games: Fjord — 4 coastal retro events + Fjord Cup across Sørenga sjøbad, Frammuseet, Tjuvholmen & Aker Brygge.
+// Fjord Fun (Fjordlekene) — 4 coastal retro events + Fjord Cup across Sørenga sjøbad, Frammuseet, Tjuvholmen & Aker Brygge.
 function CalGames(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -12,7 +12,7 @@ const SURF_O={x:-2760,y:-860},SURF_A=-Math.PI/2;
 const surfW=(s,v)=>({x:SURF_O.x+Math.cos(SURF_A)*s-Math.sin(SURF_A)*v,y:SURF_O.y+Math.sin(SURF_A)*s+Math.cos(SURF_A)*v});
 // Tjuvholmen sjøbad
 const TJ={x:-1662,y:-412};
-// Aker Brygge / Rådhusbrygga Frisbee promenade
+// Aker Brygge / Rådhusbrygga flying disc promenade
 const FR_S={x:-1190,y:65},FR_E={x:-900,y:15},FR_L=hyp(FR_E.x-FR_S.x,FR_E.y-FR_S.y);
 const FR_DX=(FR_E.x-FR_S.x)/FR_L,FR_DY=(FR_E.y-FR_S.y)/FR_L,FR_A=Math.atan2(FR_DY,FR_DX);
 const frW=(s,v)=>({x:FR_S.x+FR_DX*s-FR_DY*v,y:FR_S.y+FR_DY*s+FR_DX*v});
@@ -22,8 +22,8 @@ const EVENTS=['dive','surf','hacky','frisbee'];
 const INFO={
   dive:{n:'Sørenga High Dive',d:'Flip and spin off the real diving tower — land vertically for a 10.0! (3 dives)'},
   surf:{n:'Fram Fjord Surf',d:'Slalom buoys, ride ramps and grab rings on Oslofjorden by Frammuseet'},
-  hacky:{n:'Tjuvholmen Hacky Sack',d:'Keep the glowing sack aloft with timed kicks and combos! (3 drops)'},
-  frisbee:{n:'Harbour Frisbee',d:'Hold & release for throw angle, steer mid-air through bonus rings (3 throws)'}};
+  hacky:{n:'Tjuvholmen Footbag',d:'Keep the glowing sack aloft with timed kicks and combos! (3 drops)'},
+  frisbee:{n:'Harbour Flying Disc',d:'Hold & release for throw angle, steer mid-air through bonus rings (3 throws)'}};
 const RANKS=[[3600,'Gold — Fjord Legend!'],[2400,'Silver — Summer Champion!'],[1200,'Bronze — Pier Local!'],[0,'Landlubber']];
 const rankOf=pts=>RANKS.find(r=>pts>=r[0])[1];
 const mkRng=seed=>{let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -71,7 +71,7 @@ function menu(){
   const p=srW(0,6);pl.x=p.x;pl.y=p.y;pl.z=.5;pl.jump=true;snapCam(p.x,p.y,2,58,SR_A+0.4,.80);
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Sørenga · Frammuseet · Tjuvholmen')),el('h2','','California Games: Fjord'));
+    c.append(el('p','over',tr('Sørenga · Frammuseet · Tjuvholmen')),el('h2','','Fjord Fun'));
     c.append(el('p','',tr('Four sunny coastal retro events on Oslofjorden! Play the full Fjord Cup or pick an event.')));
     self.OSLO_RETRO?.appendBeat(c,el,'calgames','');
     const tb=el('button','pri',tr('All 4 events (Fjord Cup)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
@@ -79,7 +79,7 @@ function menu(){
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';
     EVENTS.forEach(ev=>{const b=el('button','game'),sc=rec[ev]||0;b.append(el('b','',tr(INFO[ev].n)+(sc?' · '+sc+' p':'')),el('span','',tr(INFO[ev].d)));b.onclick=()=>{G.tour=false;brief(ev)};grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('calgames','California Games: Fjord'),me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('calgames',tr('Fjord Fun')),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){tb.click();return true}}})}
 
 function brief(ev){
@@ -100,7 +100,7 @@ function brief(ev){
     self.OSLO_RETRO?.appendBeat(c,el,'calgames',ev);
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
-    B.append(go,bk,shareBtn('calgames/'+ev,'California Games: '+tr(INFO[ev].n)));c.append(B);
+    B.append(go,bk,shareBtn('calgames/'+ev,tr('Fjord Fun')+': '+tr(INFO[ev].n)));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function setupEvent(ev){
@@ -138,14 +138,14 @@ function finishEvent(summary=''){
       self.OSLO_RETRO?.appendBeat(c,el,'calgames','',tot);
       const B=el('div','btns'),ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};hub.onclick=menu;m.onclick=toMenu;
-      B.append(ag,hub,shareBtn('calgames','California Games: Fjord · '+tot+' p!',tot),m);c.append(B);
+      B.append(ag,hub,shareBtn('calgames',tr('Fjord Fun')+' · '+tot+' p!',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',score+' p'));
     c.append(el('p','',(summary?summary+' · ':'')+(best&&score>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,score)+' p')));
     self.OSLO_RETRO?.appendBeat(c,el,'calgames',G.ev,score);
     const B=el('div','btns');
-    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('calgames','California Games: Fjord',tot))}
-    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('calgames/'+G.ev,'California Games: '+tr(INFO[G.ev].n)+' · '+score+' p',score))}
+    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('calgames',tr('Fjord Fun'),tot))}
+    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('calgames/'+G.ev,tr('Fjord Fun')+': '+tr(INFO[G.ev].n)+' · '+score+' p',score))}
     const m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -214,7 +214,7 @@ function air(dt){
 
 function frame({add,who,li,see}){
   if(!active()){
-    if(see(ENTRY.x,ENTRY.y)){add(11,ENTRY.x,ENTRY.y,.35,0,[.1,.85,.95],0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('cghi','E  California Games: Fjord',ENTRY.x,ENTRY.y,2.4,'stop','#00a8cc')}
+    if(see(ENTRY.x,ENTRY.y)){add(11,ENTRY.x,ENTRY.y,.35,0,[.1,.85,.95],0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('cghi','E  Fjord Fun',ENTRY.x,ENTRY.y,2.4,'stop','#00a8cc')}
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
   if(S.mode==='cgmenu')return;
@@ -244,8 +244,8 @@ function hud(){
 function mini(c,X,Y){if(!active())return;const x=X(ENTRY.x),y=Y(ENTRY.y);c.save();c.fillStyle='#00d2ff';c.beginPath();c.arc(x,y,6,0,7);c.fill();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#00a8cc';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='cgplay'?tr(G.ev==='dive'?'Dive!':G.ev==='surf'?'Jump!':G.ev==='hacky'?'Kick!':G.phase==='charge'?'Release!':'Throw!'):'';
-const hint=()=>S.mode==='cgplay'?'A/D · Space  '+actLabel():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  California Games: Fjord':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'California Games':'';
+const hint=()=>S.mode==='cgplay'?'A/D · Space  '+actLabel():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Fjord Fun':'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Fjord Fun':'';
 const use=()=>S.mode==='cgplay'?onPress():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='cgplay'&&k==='Space'?(!G.spaceHeld?(G.spaceHeld=true,onPress()):true):false;
 function setAct(v){const b=!!v;if(b&&!G.actHeld){G.actHeld=true;onPress()}else if(!b&&G.actHeld){G.actHeld=false;onRelease()}}

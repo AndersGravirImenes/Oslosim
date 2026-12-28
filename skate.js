@@ -1,4 +1,4 @@
-// Skate or Die: Oslo — 5 street & ramp skate events + Tournament across Rådhusplassen, Karl Johan, Aker Brygge & Operataket.
+// Skate Oslo (Brettbyen) — 5 street & ramp skate events + Tournament across Rådhusplassen, Karl Johan, Aker Brygge & Operataket.
 function SkateOrDie(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -68,7 +68,7 @@ function menu(){
   snapCam(JAM.x,JAM.y,world.hg(JAM.x,JAM.y)+8,110,.3,.74);
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Rådhusplassen & Operataket · Oslo')),el('h2','','Skate or Die: Oslo'));
+    c.append(el('p','over',tr('Rådhusplassen & Operataket · Oslo')),el('h2','','Skate Oslo'));
     c.append(el('p','',tr('Five classic street and ramp skate events across Oslo! Play the full tournament or pick an event.')));
     self.OSLO_RETRO?.appendBeat(c,el,'skate','');
     const tb=el('button','pri',tr('All 5 events (Tournament)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
@@ -80,7 +80,7 @@ function menu(){
       b.append(el('b','',tr(INFO[ev].n)+(sc?' · '+sc+' p':'')),el('span','',tr(INFO[ev].d)));
       b.onclick=()=>{G.tour=false;brief(ev)};grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('skate','Skate or Die: Oslo'),me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('skate',tr('Skate Oslo')),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){tb.click();return true}}})}
 
 function brief(ev){
@@ -102,7 +102,7 @@ function brief(ev){
     self.OSLO_RETRO?.appendBeat(c,el,'skate',ev);
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
-    B.append(go,bk,shareBtn('skate/'+ev,'Skate or Die: '+tr(INFO[ev].n)));c.append(B);
+    B.append(go,bk,shareBtn('skate/'+ev,tr('Skate Oslo')+': '+tr(INFO[ev].n)));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function setupEvent(ev){
@@ -157,14 +157,14 @@ function finishEvent(summary=''){
       self.OSLO_RETRO?.appendBeat(c,el,'skate','',tot);
       const B=el('div','btns'),ag=el('button','pri',tr('Play tournament again')),hub=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};hub.onclick=menu;m.onclick=toMenu;
-      B.append(ag,hub,shareBtn('skate','Skate or Die: Oslo · '+tot+' p!',tot),m);c.append(B);
+      B.append(ag,hub,shareBtn('skate',tr('Skate Oslo')+' · '+tot+' p!',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',score+' p'));
     c.append(el('p','',(summary?summary+' · ':'')+(best&&score>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,score)+' p')));
     self.OSLO_RETRO?.appendBeat(c,el,'skate',G.ev,score);
     const B=el('div','btns');
-    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('skate','Skate or Die: Oslo',tot))}
-    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('skate/'+G.ev,'Skate or Die: '+tr(INFO[G.ev].n)+' · '+score+' p',score))}
+    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('skate',tr('Skate Oslo'),tot))}
+    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('skate/'+G.ev,tr('Skate Oslo')+': '+tr(INFO[G.ev].n)+' · '+score+' p',score))}
     const m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -249,7 +249,7 @@ function air(dt){
 function frame({add,who,li,see}){
   if(!active()){
     if(see(ENTRY.x,ENTRY.y)){add(11,ENTRY.x,ENTRY.y,.2,0,[1,.35,.15],0);add(42,ENTRY.x+1.5,ENTRY.y,.25,S.t,[1,.78,.15],0,0,0,0,.15);
-      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('skhi','E  Skate or Die: Oslo',ENTRY.x,ENTRY.y,2.4,'stop','#e67e22')}
+      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('skhi','E  Skate Oslo',ENTRY.x,ENTRY.y,2.4,'stop','#e67e22')}
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
   const drawSkater=(x,y,z,a)=>{add(42,x,y,z,a+G.spin,[1,.28,.12],0,G.roll,G.pitch,0,.15);who(0,x,y,z+.20,a+G.spin,[.12,.58,.95],0,[.95,.95,.95],G.roll,0)};
@@ -288,8 +288,8 @@ function hud(){
 function mini(c,X,Y){if(!active())return;c.save();c.strokeStyle='#ff7a59';c.lineWidth=3;c.beginPath();c.moveTo(X(DH.sx),Y(DH.sy));c.lineTo(X(DH.ex),Y(DH.ey));c.stroke();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#e67e22';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='skplay'?tr(G.air?'Grab!':'Ollie!'):'';
-const hint=()=>S.mode==='skplay'?'A/D/W/S · Space  '+tr(G.air?'Grab!':'Ollie!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Skate or Die: Oslo':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Skate or Die':'';
+const hint=()=>S.mode==='skplay'?'A/D/W/S · Space  '+tr(G.air?'Grab!':'Ollie!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Skate Oslo':'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Skate Oslo':'';
 const use=()=>S.mode==='skplay'?doJump():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='skplay'&&k==='Space'?doJump():false;
 if($('bSkate'))$('bSkate').onclick=e=>{e.currentTarget.blur();menu()};

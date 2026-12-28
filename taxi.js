@@ -1,4 +1,4 @@
-// Oslo Taxi: a ten minute shift. Pick up waving passengers at stops and squares, drive smoothly to real Oslo addresses, earn taximeter fare + tip.
+// Taxi Shift (Drosjeskift): a ten minute shift. Pick up waving passengers at stops and squares, drive smoothly to real Oslo addresses, earn taximeter fare + tip.
 function Taxi(X){
 const{O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}=X,{st,city,pl,bus,world,cam,say}=O,$=i=>document.getElementById(i);
 const SHIFT=600,BASE_FARE=52,PER_KM=16.5,PER_MIN=7.5,PICK_R=20,DROP_R=22;
@@ -35,7 +35,7 @@ function brief(){
   get().then(()=>S.mode==='tbrief'&&ready()).catch(e=>{console.error(e);say('The addresses did not load. Try again',4000)});
   const m=mem.taxi;
   card(c=>{
-    c.append(el('p','over',tr('Oslo Taxi')),el('h2','',tr('A ten minute shift')),
+    c.append(el('p','over',tr('Taxi Shift')),el('h2','',tr('A ten minute shift')),
       el('p','',m?.best?tr('Your best shift')+': '+kr(m.best):tr('Pick up waving passengers and drive them to real Oslo addresses.')),
       el('p','rules',tr('Stop beside a waving passenger to pick them up. Follow the blue route to their destination. Smooth, fast driving without hard braking or bumps earns a big tip!')),
       el('p','dim',tr('Taximeter starts at 52 kr and counts distance and time.')));

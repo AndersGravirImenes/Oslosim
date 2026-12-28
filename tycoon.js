@@ -128,7 +128,7 @@ const api={BOUNDS,ERAS,AKERSELVA,SOGNSVANNET,URBAN_BLOBS,eraForYear,mkRng,terrW,
 if(typeof self!=='undefined')self.OSLO_ERAS=api;
 return api})();
 
-// Railroad Tycoon: Kristiania (1896) — Full-featured Sid Meier's Railroad Tycoon 1-inspired strategy game on real Oslo coordinates, terrain contours and historic maps.
+// Kristiania Railways 1896 (Banebygger 1896) — strategy game on real Oslo coordinates, terrain contours and historic maps.
 function TycoonOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -1040,7 +1040,7 @@ function ensureUI(){
     mkBtn('tycTBank',tr('Stock & Bank'),()=>openBank()),
     mkBtn('tycTGoals',tr('Goals'),()=>openGoals()),
     mkBtn('tycTDone',tr('Summary'),()=>finishGame()),
-    mkBtn('tycTShare',tr('Challenge a friend'),()=>self.OSLO_RETRO?.shareLink('tycoon','Railroad Tycoon: Kristiania (1896)',netWorth(),'kr')));
+    mkBtn('tycTShare',tr('Challenge a friend'),()=>self.OSLO_RETRO?.shareLink('tycoon',tr('Kristiania Railways 1896'),netWorth(),'kr')));
   wrap.append(top,mid,bot);document.body.append(wrap);
   G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
   const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawMap()};
@@ -1144,7 +1144,7 @@ function renderModal(){
   if(G.news){
     m.style.display='block';
     const hd=el('div','');hd.style.cssText='border-bottom:2px solid #211a11;padding-bottom:6px;margin-bottom:8px;text-align:center';
-    hd.append(el('small','','AFTENPOSTEN · '+tr(G.news.date)),el('h3','',tr(G.news.title)));
+    hd.append(el('small','',tr('THE CITY PAPER')+' · '+tr(G.news.date)),el('h3','',tr(G.news.title)));
     m.append(hd,el('p','',tr(G.news.body)));
     const ok=el('button','pri',tr('OK'));ok.style.cssText='margin-top:12px;width:100%';ok.onclick=closeModal;m.append(ok);return}
   if(!G.modal){m.style.display='none';return}
@@ -1334,7 +1334,7 @@ function finishGame(bankrupt=false){
   const wonDaily=self.OSLO_RETRO?.checkDaily('tycoon','',nw);
   if(!bankrupt&&(nw>=600000||wonDaily))self.Sound?.fanfare?.();else if(!bankrupt)self.Sound?.cheer?.();else self.Sound?.buzz?.();
   card(c=>{
-    c.append(el('p','over',(bankrupt?tr('Bankruptcy')+' · ':'')+'Railroad Tycoon: Oslo · '+G.year),el('h2','',fmtKr(nw)));
+    c.append(el('p','over',(bankrupt?tr('Bankruptcy')+' · ':'')+'Kristiania Railways · '+G.year),el('h2','',fmtKr(nw)));
     c.append(el('p','',bankrupt?tr('Insolvent — The bank seized your railway!'):tr(rankOf(nw))));
     const L=el('div','res one');
     const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
@@ -1348,7 +1348,7 @@ function finishGame(bankrupt=false){
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);S.mode='tycplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>start(1896,G.diff);me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('tycoon','Railroad Tycoon: Kristiania (1896)',nw),me);c.append(B);
+    B.append(ct,ng,shareBtn('tycoon',tr('Kristiania Railways 1896'),nw),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 // ---- Entry points
@@ -1359,8 +1359,8 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store();
   card(c=>{
-    c.append(el('p','over','Kristiania · 1896'),el('h2','','Railroad Tycoon: Oslo'));
-    c.append(el('p','',tr('Classic Sid Meier-style railway strategy on real Oslo terrain! Start A/S Holmenkolbanen in 1896, climb from Majorstuen to Besserud and Frognerseteren, dig the 1928 tunnel to Nationaltheatret, and connect the whole city.')));
+    c.append(el('p','over','Kristiania · 1896'),el('h2','','Kristiania Railways 1896'));
+    c.append(el('p','',tr('Railway strategy on real Oslo terrain! Start A/S Holmenkolbanen in 1896, climb from Majorstuen to Besserud and Frognerseteren, dig the 1928 tunnel to Nationaltheatret, and connect the whole city.')));
     if(rec.best>0)c.append(el('p','dim',tr('Best net worth')+': '+fmtKr(rec.best)+' · '+tr('Stations')+': '+rec.stations));
     // Difficulty & era selector row
     let pickDiff=G.diff||'normal',pickYear=1896;
@@ -1379,7 +1379,7 @@ function menu(){
       res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='tycplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();fitView();renderHud()}};
       B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('tycoon','Railroad Tycoon: Kristiania (1896)',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('tycoon',tr('Kristiania Railways 1896'),rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){start(pickYear,pickDiff);return true}}})}
 
 function start(startYear=1896,diff='normal'){
@@ -1400,10 +1400,10 @@ function tick(dt){
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.85,.65,.18],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('tychi','E  Railroad Tycoon: Oslo',ENTRY.x,ENTRY.y,2.6,'stop','#7d4e2d')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('tychi','E  Kristiania Railways 1896',ENTRY.x,ENTRY.y,2.6,'stop','#7d4e2d')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  Railroad Tycoon: Oslo':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'Railroad Tycoon':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  Kristiania Railways 1896':'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'Kristiania Railways':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='tycplay')return false;

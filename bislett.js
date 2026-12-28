@@ -1,4 +1,4 @@
-// Bislett Games: 5 classic 1980s/90s Track & Field 3D events + Pentathlon inside Bislett Stadion.
+// Bislett Pentathlon (Femkamp på Bislett): 5 classic Track & Field 3D events + Pentathlon inside Bislett Stadion.
 // Events: 100 m Dash, 110 m Hurdles, Long Jump, Javelin Throw, High Jump.
 function BislettGames(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp}=O;
@@ -16,18 +16,18 @@ const ENTRY=biW(10,-35); // clear of stadium.js BI_S at biW(-26,-32)
 
 const EVENTS=['sprint','hurdles','longjump','javelin','highjump'];
 const INFO={
-  sprint:{n:'100 m Dash',d:'Explosive straight sprint on the red track vs Ingrid, Karsten and Jakob'},
+  sprint:{n:'100 m Dash',d:'Explosive straight sprint on the red track vs Ingrid, Kåre and Jonas'},
   hurdles:{n:'110 m Hurdles',d:'Sprint and clear 8 red-and-white hurdles cleanly — knock them and stumble!'},
   longjump:{n:'Long Jump',d:'Run up, hold and release to set your jump angle, fly into the sand pit (3 tries)'},
   javelin:{n:'Javelin Throw',d:'Sprint down the runway, hold and release to launch a 3D spear across the infield (3 tries)'},
   highjump:{n:'High Jump',d:'Curved J-approach and Fosbury Flop over a rising crossbar (3 tries per height)'}};
-const RANKS=[[4800,'Gold — Bislett Legend!'],[3600,'Silver — Diamond League Star!'],[2400,'Bronze — Stadium Finalist!'],[0,'Track Rookie']];
+const RANKS=[[4800,'Gold — Bislett Legend!'],[3600,'Silver — Track Ace!'],[2400,'Bronze — Stadium Finalist!'],[0,'Track Rookie']];
 const rankOf=pts=>RANKS.find(r=>pts>=r[0])[1];
 
 const HURDLE_U=[-26,-18,-10,-2,6,14,22,30];
 const HJ_HEIGHTS=[1.85,1.95,2.05,2.15,2.25,2.35,2.45,2.55];
-const SP_RIVALS=[['Ingrid',-35,'#e84393',[.92,.26,.58],10.65],['Karsten',-29,'#00a8ff',[.08,.56,.96],9.98],['Jakob',-26,'#27ae60',[.14,.68,.38],10.32]];
-const HU_RIVALS=[['Karsten',29,'#ff7a59',[.96,.42,.22],13.45],['Sander',35,'#00a8ff',[.08,.56,.96],14.30]];
+const SP_RIVALS=[['Ingrid',-35,'#e84393',[.92,.26,.58],10.65],['Kåre',-29,'#00a8ff',[.08,.56,.96],9.98],['Jonas',-26,'#27ae60',[.14,.68,.38],10.32]];
+const HU_RIVALS=[['Kåre',29,'#ff7a59',[.96,.42,.22],13.45],['Sander',35,'#00a8ff',[.08,.56,.96],14.30]];
 
 // ---- State
 const G={
@@ -100,7 +100,7 @@ function menu(){
   snapCam(p.x,p.y,fl+1.5,140,BI_A+.25,.76);
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Bislett Games · Oslo')),el('h2','','Bislett Games'));
+    c.append(el('p','over','Bislett Stadion · Oslo'),el('h2','','Bislett Pentathlon'));
     c.append(el('p','',tr('Five classic Track & Field events in 3D inside Bislett Stadion! Play the full Pentathlon or pick any event.')));
     self.OSLO_RETRO?.appendBeat(c,el,'bislett','');
     const tb=el('button','pri'),ts=el('span','',tr('All 5 events (Pentathlon)'));
@@ -116,7 +116,7 @@ function menu(){
       b.onclick=()=>{G.tour=false;brief(ev)};
       grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('bislett','Bislett Games · Oslo Simulator'),me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('bislett',tr('Bislett Pentathlon')+' · Oslo Simulator'),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){tb.click();return true}}})}
 
 function brief(ev){
@@ -143,7 +143,7 @@ function brief(ev){
     self.OSLO_RETRO?.appendBeat(c,el,'bislett',ev);
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));
-    go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('bislett/'+ev,'Bislett Games: '+tr(INFO[ev].n)));c.append(B);
+    go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('bislett/'+ev,tr('Bislett Pentathlon')+': '+tr(INFO[ev].n)));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function startEvent(ev){
@@ -217,9 +217,9 @@ function finishEvent(pts,mark,summary){
       EVENTS.forEach((ev,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',tr(INFO[ev].n)),el('em','',(G.tourScores[i]||0)+' p'));L.append(r)});
       c.append(L);
       self.OSLO_RETRO?.appendBeat(c,el,'bislett','',tourTot);
-      const B=el('div','btns'),ag=el('button','pri',tr('Play Pentathlon again')),hub=el('button','sec',tr('Bislett Games')),me=el('button','sec',tr('Menu'));
+      const B=el('div','btns'),ag=el('button','pri',tr('Play Pentathlon again')),hub=el('button','sec',tr('Events')),me=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};
-      hub.onclick=menu;me.onclick=toMenu;B.append(ag,hub,shareBtn('bislett','Bislett Games · '+tourTot+' p!',tourTot),me);c.append(B);
+      hub.onclick=menu;me.onclick=toMenu;B.append(ag,hub,shareBtn('bislett',tr('Bislett Pentathlon')+' · '+tourTot+' p!',tourTot),me);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)+(G.tour?' · '+(G.tourIdx+1)+'/5':'')),el('h2','',mark>0?fmtMark(G.ev,mark):G.pts+' p'));
     c.append(el('p','',summary+(bestP?' · '+tr('New personal best!'):'')));
@@ -229,10 +229,10 @@ function finishEvent(pts,mark,summary){
     if(G.tour){
       const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));
       nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};
-      B.append(nx,shareBtn('bislett','Bislett Games · Oslo Simulator',tourTot))}
+      B.append(nx,shareBtn('bislett',tr('Bislett Pentathlon')+' · Oslo Simulator',tourTot))}
     else{
-      const ag=el('button','pri',tr('Try again')),hub=el('button','sec',tr('Bislett Games'));
-      ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('bislett/'+G.ev,'Bislett Games: '+tr(INFO[G.ev].n)+(mark>0?' · '+fmtMark(G.ev,mark):''),G.pts))}
+      const ag=el('button','pri',tr('Try again')),hub=el('button','sec',tr('Events'));
+      ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('bislett/'+G.ev,tr('Bislett Pentathlon')+': '+tr(INFO[G.ev].n)+(mark>0?' · '+fmtMark(G.ev,mark):''),G.pts))}
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -513,7 +513,7 @@ function frame({add,who,li,see}){
       const ez=trackZ(ENTRY.x,ENTRY.y,fl);
       add(11,ENTRY.x,ENTRY.y,ez,0,[1,.78,.15],0);
       add(38,ENTRY.x+BI_UY*2.5,ENTRY.y-BI_UX*2.5,ez,BI_A,[1,1,1],0,0,0,0,.5);
-      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('bghi','E  Bislett Games',ENTRY.x,ENTRY.y,ez+2.4,'stop','#d4a017')}
+      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('bghi','E  Bislett Pentathlon',ENTRY.x,ENTRY.y,ez+2.4,'stop','#d4a017')}
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
   if(S.mode==='bgmenu'){
@@ -613,7 +613,7 @@ function mini(c,X,Y){
 function map(c,X,Y){
   const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;
   c.fillStyle='#d4a017';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke();
-  if(active()){const t='Bislett Games',w=c.measureText(t).width+14;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+12,y-11,w,22,5);c.fill();c.fillStyle='#fff';c.fillText(t,x+19,y+1.5)}}
+  if(active()){const t=tr('Pentathlon'),w=c.measureText(t).width+14;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+12,y-11,w,22,5);c.fill();c.fillStyle='#fff';c.fillText(t,x+19,y+1.5)}}
 
 const actLabel=()=>{
   if(S.mode!=='bgplay')return'';
@@ -630,10 +630,10 @@ const hint=()=>{
     if(G.ev==='longjump')return'W / A-D  '+tr('Run')+' · '+tr('Hold & release Space to jump');
     if(G.ev==='javelin')return'W / A-D  '+tr('Run')+' · '+tr('Hold & release Space to throw');
     return'W  '+tr('Run')+' · Space  '+tr('Jump!')}
-  if(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12)return'E  Bislett Games';
+  if(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12)return'E  Bislett Pentathlon';
   return''};
 
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Bislett Games':'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Pentathlon':'';
 function use(){
   if(S.mode==='bgplay')return onPress();
   if(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12){menu();return true}

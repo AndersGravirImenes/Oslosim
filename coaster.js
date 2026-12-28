@@ -1,13 +1,13 @@
-// RollerCoaster Tycoon: TusenFryd — Classic 1999 Chris Sawyer-inspired isometric theme-park & custom roller coaster builder set in Oslo.
+// Park Boss (Parksjefen) — isometric theme-park & custom roller coaster builder set in Oslo.
 function CoasterOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 
-const ENTRY={x:465,y:115}; // Oslo Bussterminal (TusenFryd Express Bus 505)
+const ENTRY={x:465,y:115}; // Oslo Bussterminal (where the park bus leaves)
 const SAVE_KEY='oslo-coaster-save-v1';
 const GW=26,GH=26,N=GW*GH,TW=54,TH=27,ZH=12;
-const ENTRANCE={x:3,y:13}; // SW park gate with TusenFryd arch
+const ENTRANCE={x:3,y:13}; // SW park gate with arch
 const idx=(x,y)=>y*GW+x,inB=(x,y)=>x>=0&&y>=0&&x<GW&&y<GH;
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 const MONTHS=['Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
@@ -37,13 +37,13 @@ const TRACK_PIECES={
   BRAKE:{n:'Brakes',dz:0,dt:0,len:1.0,cost:550}
 };
 
-// 3 iconic TusenFryd pre-built closed-circuit blueprints
+// 3 pre-built closed-circuit blueprints
 const BLUEPRINTS=[
-  {id:'bp_thunder',n:'ThunderCoaster',kind:'wood',cost:24000,w:9,h:4,col:'#9c6633',rail:'#e0b17e',defPrice:50,desc:'Classic wooden airtime coaster',
+  {id:'bp_thunder',n:'Tømmerlynet',kind:'wood',cost:24000,w:9,h:4,col:'#9c6633',rail:'#e0b17e',defPrice:50,desc:'Classic wooden airtime coaster',
    pieces:['STATION','STATION','LIFT','LIFT','LIFT','LIFT','LIFT','RIGHT','DROP','DROP','RIGHT','DROP','DROP','UP','DROP','UP','DROP','DROP','RIGHT','BRAKE','BRAKE','RIGHT']},
-  {id:'bp_loopen',n:'Loopen',kind:'steel',cost:28000,w:10,h:4,col:'#c0392b',rail:'#ff7675',defPrice:58,desc:'Iconic steel vertical-loop coaster',
+  {id:'bp_loopen',n:'Kollbøtta',kind:'steel',cost:28000,w:10,h:4,col:'#c0392b',rail:'#ff7675',defPrice:58,desc:'Iconic steel vertical-loop coaster',
    pieces:['STATION','STATION','LIFT','LIFT','LIFT','LIFT','LIFT','LIFT','RIGHT','DROP','DROP','RIGHT','DROP','DROP','DROP','DROP','LOOP','UP','DROP','BRAKE','RIGHT','BRAKE','FLAT','RIGHT']},
-  {id:'bp_speed',n:'SpeedMonster',kind:'launch',cost:36000,w:9,h:4,col:'#0984e3',rail:'#74b9ff',defPrice:72,desc:'Launched steel coaster with double loops',
+  {id:'bp_speed',n:'Raketten',kind:'launch',cost:36000,w:9,h:4,col:'#0984e3',rail:'#74b9ff',defPrice:72,desc:'Launched steel coaster with double loops',
    pieces:['STATION','STATION','BOOST','UP','UP','UP','UP','RIGHT','DROP','DROP','RIGHT','DROP','DROP','LOOP','BOOST','UP','LOOP','DROP','RIGHT','BRAKE','BRAKE','RIGHT']}
 ];
 
@@ -53,7 +53,7 @@ const RIDES={
   ferris:{id:'ferris',n:'Ferris Wheel',cat:'gentle',cost:5500,w:2,h:2,exc:4.2,int:1.8,nau:1.5,price:28,upkeep:200,cap:16,dur:11,rel:93,col:'#f1c40f',desc:'Panoramic view of Oslofjorden'},
   bumper:{id:'bumper',n:'Bumper Cars',cat:'gentle',cost:4200,w:2,h:2,exc:4.6,int:3.2,nau:2.2,price:25,upkeep:180,cap:12,dur:9,rel:90,col:'#00b894',desc:'Covered indoor electric bumper hall'},
   viking:{id:'viking',n:'Viking Ship',cat:'thrill',cost:6800,w:2,h:2,exc:6.1,int:5.4,nau:4.8,price:38,upkeep:260,cap:16,dur:9,rel:89,col:'#d35400',desc:'Swinging Norse longship over the crowd'},
-  drop:{id:'drop',n:'SpinSpider Drop',cat:'thrill',cost:9500,w:2,h:2,exc:7.2,int:7.1,nau:5.6,price:48,upkeep:340,cap:12,dur:8,rel:85,col:'#6c5ce7',desc:'Tall tower free-fall thrill ride'},
+  drop:{id:'drop',n:'Free Fall',cat:'thrill',cost:9500,w:2,h:2,exc:7.2,int:7.1,nau:5.6,price:48,upkeep:340,cap:12,dur:8,rel:85,col:'#6c5ce7',desc:'Tall tower free-fall thrill ride'},
   logflume:{id:'logflume',n:'Timber Splash',cat:'thrill',cost:8200,w:3,h:2,exc:6.6,int:4.6,nau:2.8,price:42,upkeep:290,cap:14,dur:10,rel:87,col:'#00cec9',desc:'Log flume water splashdown'},
   hotdog:{id:'hotdog',n:'Hot Dog Stall',cat:'stall',cost:1400,w:1,h:1,price:32,upkeep:65,food:55,col:'#e17055',desc:'Classic pølse i lompe for hungry guests'},
   waffle:{id:'waffle',n:'Waffle & Coffee',cat:'stall',cost:1600,w:1,h:1,price:36,upkeep:70,food:42,drink:35,col:'#fdcb6e',desc:'Warm waffles loved on rainy Oslo days'},
@@ -70,11 +70,11 @@ const SCENERY={
 const STAFF_TYPES={
   handyman:{id:'handyman',n:'Handyman',wage:550,col:'#38b6ff',desc:'Sweeps litter and cleans vomit on paths'},
   mechanic:{id:'mechanic',n:'Mechanic',wage:750,col:'#f59e0b',desc:'Inspects rides and repairs breakdowns'},
-  entertainer:{id:'entertainer',n:'Fryd Mascot',wage:650,col:'#f472b6',desc:'Cheers up nearby & queuing guests'}
+  entertainer:{id:'entertainer',n:'Park Mascot',wage:650,col:'#f472b6',desc:'Cheers up nearby & queuing guests'}
 };
 const MARKETING=[
   {id:'tbane',n:'T-bane Posters',cost:4000,days:30,rate:1.45,desc:'+45% guest arrivals for 1 month'},
-  {id:'nrk',n:'NRK Super Spot',cost:9500,days:45,rate:1.75,desc:'+75% guest arrivals for 6 weeks'},
+  {id:'nrk',n:'TV Spot',cost:9500,days:45,rate:1.75,desc:'+75% guest arrivals for 6 weeks'},
   {id:'pass',n:'Summer Pass Promo',cost:14000,days:60,rate:1.95,desc:'+95% guest arrivals for 2 months'}
 ];
 const WEATHERS=[
@@ -98,9 +98,9 @@ const TOOL_INFO={
   queue:{n:'Queue path',cost:150,icon:'▤',desc:'Roped queue path for rides'},
   bench:{n:'Park bench',cost:200,icon:'🪑',desc:'Place on path to recover energy & nausea'},
   bin:{n:'Litter bin',cost:180,icon:'🗑',desc:'Place on path to cut litter by 75%'},
-  bp_thunder:{n:'ThunderCoaster',cost:24000,icon:'🎢',desc:'Wooden airtime coaster (9×4)'},
-  bp_loopen:{n:'Loopen',cost:28000,icon:'⭕',desc:'Steel vertical-loop coaster (10×4)'},
-  bp_speed:{n:'SpeedMonster',cost:36000,icon:'⚡',desc:'Launched double-loop coaster (9×4)'},
+  bp_thunder:{n:'Tømmerlynet',cost:24000,icon:'🎢',desc:'Wooden airtime coaster (9×4)'},
+  bp_loopen:{n:'Kollbøtta',cost:28000,icon:'⭕',desc:'Steel vertical-loop coaster (10×4)'},
+  bp_speed:{n:'Raketten',cost:36000,icon:'⚡',desc:'Launched double-loop coaster (9×4)'},
   build_wood:{n:'Custom Wood',cost:0,icon:'🪵',desc:'Build custom Wooden Coaster piece by piece'},
   build_steel:{n:'Custom Steel',cost:0,icon:'🔴',desc:'Build custom Steel Looping Coaster'},
   build_launch:{n:'Custom Launch',cost:0,icon:'🔵',desc:'Build custom Launched Coaster'}
@@ -114,7 +114,7 @@ const GUEST_NAMES=['Ingrid','Ola','Nora','Lars','Maja','Henrik','Sofie','Emil','
 
 // ---- Scenarios
 const SCENARIOS=[
-  {id:'tusenfryd1988',icon:'🎪',title:'TusenFryd Opening (1988)',endYear:3,cash:120000,
+  {id:'tusenfryd1988',icon:'🎪',title:'Solkollen Opening (1988)',endYear:3,cash:120000,
    shortDesc:'120+ guests & Rating ≥ 650 by Oct Y3',
    setup(){
      initPark(120000,'tusenfryd1988');
@@ -127,11 +127,11 @@ const SCENARIOS=[
      placeSceneryRaw('fountain',11,13,true);
      hireStaffRaw('handyman',7,13);
      spawnInitialGuests(18);
-     pushAlert('Welcome to TusenFryd (1988)!','Opening day in Oslo! Build thrilling rides, food stalls and a coaster to reach 120 guests and Rating 650 by Oct Year 3.',11,13,'info')},
+     pushAlert('Welcome to Solkollen Park (1988)!','Opening day in Oslo! Build thrilling rides, food stalls and a coaster to reach 120 guests and Rating 650 by Oct Year 3.',11,13,'info')},
    checks(){return[
      {lbl:'120+ guests',ok:G.guests.length>=120,short:'👥 '+G.guests.length+'/120'},
      {lbl:'Park Rating ≥ 650',ok:G.rating>=650,short:'★ '+G.rating+'/650'}]}},
-  {id:'thunder2001',icon:'🎢',title:'Year of ThunderCoaster (2001)',endYear:3,cash:160000,
+  {id:'thunder2001',icon:'🎢',title:'Year of Tømmerlynet (2001)',endYear:3,cash:160000,
    shortDesc:'2 coasters (E ≥ 6.0), 180 guests & Rating ≥ 700',
    setup(){
      initPark(160000,'thunder2001');
@@ -146,7 +146,7 @@ const SCENARIOS=[
      hireStaffRaw('handyman',10,13);
      hireStaffRaw('mechanic',12,13);
      spawnInitialGuests(42);
-     pushAlert('Year of ThunderCoaster (2001)!','Loopen is roaring! Add a second major coaster (Excitement ≥ 6.0), reach 180 guests and Rating 700 by Oct Year 3.',11,8,'info')},
+     pushAlert('Year of Tømmerlynet (2001)!','Kollbøtta is roaring! Add a second major coaster (Excitement ≥ 6.0), reach 180 guests and Rating 700 by Oct Year 3.',11,8,'info')},
    checks(){
      const bigC=G.coasters.filter(c=>c.closed&&c.status!=='closed'&&c.exc>=6.0).length;
      return[
@@ -196,7 +196,7 @@ const SCENARIOS=[
      placeRideRaw('wc',11,12,true);
      hireStaffRaw('handyman',8,13);
      spawnInitialGuests(24);
-     pushAlert('Free Sandbox Mode','Build your dream TusenFryd with kr 300 000 and no deadline!',10,13,'info')},
+     pushAlert('Free Sandbox Mode','Build your dream park with kr 300 000 and no deadline!',10,13,'info')},
    checks(){return[]}}
 ];
 const scenarioById=id=>SCENARIOS.find(s=>s.id===id)||null;
@@ -274,7 +274,7 @@ function screenToGrid(sx,sy){
 function buildTerrain(){
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
     const k=idx(x,y);
-    // Gentle TusenFryd hillside rising NE, flat entrance plaza SW
+    // Gentle hillside rising NE, flat entrance plaza SW
     const hill=Math.max(0,Math.floor((x*0.09+(GH-y)*0.11)-1.2));
     const flatPlaza=x<=15&&y>=9&&y<=16;
     const pond=x>=17&&x<=23&&y>=17&&y<=22&&hyp(x-20,y-19.5)<=2.9;
@@ -719,7 +719,7 @@ function stepGuests(dt){
     // Leave park?
     if(p.leaveT<=0||p.cash<15||p.happy<16){
       if(p.x===ENTRANCE.x&&p.y===ENTRANCE.y){G.guests.splice(i,1);continue}
-      p.thought=p.happy<30?'I want to go home!':'Great day at TusenFryd!';
+      p.thought=p.happy<30?'I want to go home!':'Great day at Solkollen Park!';
       p.leaving=true}
     p.t+=dt*(p.leaving?1.45:1.15);
     if(p.t<1)continue;
@@ -930,7 +930,8 @@ function loadGame(){
     G.bin.set(b64ToU8(sv.bin));G.litter.set(b64ToU8(sv.litter));G.vomit.set(b64ToU8(sv.vomit));
     G.scenery.set(b64ToU8(sv.scenery));
     G.rides=(sv.rides||[]).map(r=>({...r,queue:[]}));
-    G.coasters=(sv.coasters||[]).map(c=>{const own=/ #\d+$/.exec(c.name),mc=makeCoaster(own&&COASTER_TYPES[c.kind]?COASTER_TYPES[c.kind].n+own[0]:c.name,c.kind,c.ox,c.oy,c.dir,c.pieces,c.col,c.rail,c.price,c.buildCost);mc.id=c.id;mc.status=c.status;mc.broken=!!c.broken;mc.cond=c.cond??95;mc.totalRiders=c.totalRiders||0;mc.income=c.income||0;return mc});
+    // a ready-made coaster takes its name from the list, also in parks that were saved before the names changed
+    G.coasters=(sv.coasters||[]).map(c=>{const own=/ #\d+$/.exec(c.name),mc=makeCoaster(own&&COASTER_TYPES[c.kind]?COASTER_TYPES[c.kind].n+own[0]:BLUEPRINTS.find(b=>b.kind===c.kind)?.n||c.name,c.kind,c.ox,c.oy,c.dir,c.pieces,c.col,c.rail,c.price,c.buildCost);mc.id=c.id;mc.status=c.status;mc.broken=!!c.broken;mc.cond=c.cond??95;mc.totalRiders=c.totalRiders||0;mc.income=c.income||0;return mc});
     G.staff=(sv.staff||[]).map(s=>hireStaffRaw(s.type,s.x,s.y)).filter(Boolean);
     G.guests=(sv.guests||[]).map(p=>({id:uid('g'),name:p.name,x:p.x,y:p.y,nx:p.x,ny:p.y,t:0,shirt:p.shirt,balloon:p.balloon,cash:p.cash,happy:p.happy,hunger:20,thirst:20,nausea:0,toilet:20,energy:80,pref:p.pref||4,thought:'This park looks great!',state:'walk',target:null,waitT:0,leaveT:240}));
     G.campaigns=(sv.campaigns||[]).slice();
@@ -1437,7 +1438,7 @@ function finishScenario(won){
     sb.onclick=()=>{G.scenario=null;G.scenDone=null;G.ended=false;card(null);S.mode='rcplay';G.speed=1;if(G.uiEl)G.uiEl.style.display='flex';setHash('coaster');G.resize?.();renderHud();drawPark()};
     const rt=el('button','sec',tr('Retry scenario'));rt.onclick=()=>startScenario(sc.id);
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;
-    B.append(sb,rt,shareBtn('coaster','RollerCoaster Tycoon: TusenFryd',G.rating),me);c.append(B);
+    B.append(sb,rt,shareBtn('coaster',tr('Park Boss'),G.rating),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){sb.click();return true}}})}
 
 function finishGame(bankrupt=false){
@@ -1446,7 +1447,7 @@ function finishGame(bankrupt=false){
   const wonDaily=self.OSLO_RETRO?.checkDaily('coaster','',G.rating);
   if(!bankrupt&&(G.rating>=700||wonDaily))self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   card(c=>{
-    c.append(el('p','over','RollerCoaster Tycoon: TusenFryd · '+tr('Y'+G.year)),el('h2','',tr('Rating')+' '+G.rating));
+    c.append(el('p','over','Park Boss · '+tr('Y'+G.year)),el('h2','',tr('Rating')+' '+G.rating));
     const L=el('div','res one');
     const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
     row(tr('Guests'),G.guests.length);row(tr('Park value'),fmtKr(parkValue()));row(tr('Cash'),fmtKr(G.cash));row(tr('Coasters'),G.coasters.length);
@@ -1455,7 +1456,7 @@ function finishGame(bankrupt=false){
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='rcplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>startScenario('tusenfryd1988');me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('coaster','RollerCoaster Tycoon: TusenFryd',G.rating),me);c.append(B);
+    B.append(ct,ng,shareBtn('coaster',tr('Park Boss'),G.rating),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 // ---- Entry Points
@@ -1466,8 +1467,8 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store(),sv=readSaveMeta();
   card(c=>{
-    c.append(el('p','over','TusenFryd · RollerCoaster Tycoon'),el('h2','','RollerCoaster Tycoon: TusenFryd'));
-    c.append(el('p','',tr('Classic 1999 isometric theme-park simulator! Design custom roller coasters with loops & launches, place ThunderCoaster, Loopen & SpeedMonster, manage queues, staff, weather and guest thoughts.')));
+    c.append(el('p','over','Solkollen Park · Oslo'),el('h2','','Park Boss'));
+    c.append(el('p','',tr('Run your own theme park! Design custom roller coasters with loops & launches, place Tømmerlynet, Kollbøtta & Raketten, manage queues, staff, weather and guest thoughts.')));
     if(rec.best>0)c.append(el('p','dim',tr('Best rating')+': '+rec.best+' · '+tr('Guests')+': '+(rec.guests||0)));
     const grid=el('div','');grid.id='rcScenGrid';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:8px 0';
     for(const sc of SCENARIOS){
@@ -1482,7 +1483,7 @@ function menu(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start')));go.onclick=()=>startScenario('tusenfryd1988');
     if(sv){const res=el('button','sec',tr('Continue')+' ('+tr('Y'+sv.year)+', '+tr('Rating')+' '+sv.rating+')');res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='rcplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawPark()}};B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('coaster','RollerCoaster Tycoon: TusenFryd',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('coaster',tr('Park Boss'),rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startScenario('tusenfryd1988');return true}}})}
 
 function start(scenarioId='tusenfryd1988'){return startScenario(scenarioId)}
@@ -1515,10 +1516,10 @@ function tick(dt){
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.9,.45,.1],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('rchi','E  TusenFryd RCT',ENTRY.x,ENTRY.y,2.8,'stop','#c8102e')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('rchi','E  Park Boss',ENTRY.x,ENTRY.y,2.8,'stop','#c8102e')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  RollerCoaster Tycoon: TusenFryd':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'TusenFryd RCT':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  Park Boss':'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'Park Boss':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='rcplay')return false;

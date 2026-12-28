@@ -1,4 +1,4 @@
-// Paperboy: Oslo — ride Frogner / Bygdøy allé throwing newspapers at glowing mailboxes while dodging trams and cars.
+// Paper Route Oslo (Avisbudet) — ride Frogner / Bygdøy allé throwing newspapers at glowing mailboxes while dodging trams and cars.
 function Paperboy(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -43,14 +43,14 @@ function menu(){
   pl.x=S0.x;pl.y=S0.y;pl.z=0;pl.jump=true;G.cx=S0.x;G.cy=S0.y;G.cz=world.hg(S0.x,S0.y)+2;G.ch=38;G.cyaw=A;G.ctilt=.76;G.camSnap=true;
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Frogner & Majorstuen · Oslo')),el('h2','','Paperboy: Oslo'));
+    c.append(el('p','over',tr('Frogner & Majorstuen · Oslo')),el('h2','','Paper Route Oslo'));
     self.OSLO_RETRO?.appendBeat?.(c,el,'paperboy','',0,false,'p');
     c.append(el('p','',tr('Pedal down Bygdøy allé throwing rolled newspapers at glowing mailboxes while dodging trams and cars!')));
     if(rec.best)c.append(el('p','dim',tr('Your best score')+': '+rec.best+' p · '+rec.delivered+' '+tr('delivered')));
     c.append(el('p','rules',tr('A/D steer · W faster / S brake · Space toss newspaper!')));
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start shift')));go.onclick=start;me.onclick=toMenu;
-    B.append(go,shareBtn('paperboy','Paperboy: Oslo',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('paperboy',tr('Paper Route Oslo'),rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){start();return true}}})}
 
 function start(){
@@ -77,7 +77,7 @@ function endGame(finished){
     self.OSLO_RETRO?.appendBeat?.(c,el,'paperboy','',G.pts,false,'p');
     c.append(el('p','',G.delivered+'/'+G.boxes.length+' '+tr('delivered')+(best&&G.pts>0?' · '+tr('New personal best!'):'')));
     const B=el('div','btns'),ag=el('button','pri',tr('Play again')),me=el('button','sec',tr('Menu'));
-    ag.onclick=start;me.onclick=toMenu;B.append(ag,shareBtn('paperboy','Paperboy: Oslo',G.pts),me);c.append(B);
+    ag.onclick=start;me.onclick=toMenu;B.append(ag,shareBtn('paperboy',tr('Paper Route Oslo'),G.pts),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)start();return true}}})}
 
 function tick(dt){
@@ -106,7 +106,7 @@ function air(dt){
 
 function frame({add,who,li,see}){
   if(!active()){
-    if(see(ENTRY.x,ENTRY.y)){add(11,ENTRY.x,ENTRY.y,.2,0,[1,.82,.15],0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('pbhi','E  Paperboy: Oslo',ENTRY.x,ENTRY.y,2.4,'stop','#d4a017')}
+    if(see(ENTRY.x,ENTRY.y)){add(11,ENTRY.x,ENTRY.y,.2,0,[1,.82,.15],0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('pbhi','E  Paper Route Oslo',ENTRY.x,ENTRY.y,2.4,'stop','#d4a017')}
     return}
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
   for(const b of G.boxes){const bp=toW(b.s,b.v);if(see(bp.x,bp.y)){add(12,bp.x,bp.y,.4,0,b.hit?[.2,.9,.35]:[1,.82,.15],0);if(!b.hit&&b.s>G.s-5&&b.s<G.s+60)tag('pbb'+b.s,'★',bp.x,bp.y,2.2,'way','#d4a017',false)}}
@@ -117,14 +117,14 @@ function frame({add,who,li,see}){
 function hud(){
   if(S.mode!=='pbplay')return false;
   $('rh').style.display='';
-  $('rhLeg').textContent='Paperboy · '+Math.max(0,Math.round(L-G.s))+' m · '+G.delivered+'/'+G.boxes.length;
+  $('rhLeg').textContent=tr('Paper Route Oslo')+' · '+Math.max(0,Math.round(L-G.s))+' m · '+G.delivered+'/'+G.boxes.length;
   $('rhT').textContent=G.pts+' p';
   $('rhS').textContent=tr('Lives')+': '+'♥'.repeat(Math.max(0,G.lives))+(G.msgT>0?' · '+G.lastMsg:'');return true}
 function mini(c,X,Y){if(!active())return;c.save();c.strokeStyle='#ffd23c';c.lineWidth=3;c.beginPath();c.moveTo(X(S0.x),Y(S0.y));c.lineTo(X(E0.x),Y(E0.y));c.stroke();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#d4a017';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='pbplay'?tr('Toss!'):'';
-const hint=()=>S.mode==='pbplay'?'A/D '+tr('Steer')+' · Space  '+tr('Toss!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Paperboy: Oslo':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Paperboy':'';
+const hint=()=>S.mode==='pbplay'?'A/D '+tr('Steer')+' · Space  '+tr('Toss!'):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Paper Route Oslo':'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Paper Route Oslo':'';
 const use=()=>S.mode==='pbplay'?toss():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='pbplay'&&k==='Space'?toss():false;
 if($('bPaperboy'))$('bPaperboy').onclick=e=>{e.currentTarget.blur();menu()};

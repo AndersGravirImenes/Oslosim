@@ -1,4 +1,4 @@
-// SimCity: Oslo — Classic SimCity 2000-style Canvas 2D city builder on the real Oslo map, sharing period-authentic map eras with tycoon.js.
+// Oslo City Planner (Byplan Oslo) — Canvas 2D city builder on the real Oslo map, sharing period-authentic map eras with tycoon.js.
 function SimCityOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -80,7 +80,7 @@ const RANKS=[
 ];
 const rankOf=p=>(RANKS.find(r=>p>=r[0])||RANKS[RANKS.length-1])[1];
 
-// Oslo historical districts for inspector & localized Aftenposten headlines
+// Oslo historical districts for inspector & localized newspaper headlines
 const DISTRICTS=[
   ['Sentrum',-520,280,820],
   ['Kvadraturen',-320,-40,560],
@@ -131,7 +131,7 @@ const POLICIES=[
    a:{k:'merge',lbl:'Merge Oslo & Aker',desc:'+kr 25 000 state grant & strong outer suburban growth'},
    b:{k:'compact',lbl:'Densify inner city',desc:'+20% inner-city land value & −20% road upkeep'}},
   {id:'drabant1960',year:1960,title:'Suburb expansion (1960s)',sub:'Drabantbyutbyggingen',
-   a:{k:'obos',lbl:'OBOS drabantby program',cost:18000,desc:'kr 18 000 · +40% R demand, high-rises & east T-bane push'},
+   a:{k:'obos',lbl:'Co-op suburb programme',cost:18000,desc:'kr 18 000 · +40% R demand, high-rises & east T-bane push'},
    b:{k:'greenbelt',lbl:'Preserve greenbelts',desc:'+15% approval & +12 hillside land value'}},
   {id:'rush1990',year:1990,toggle:true,title:'Rush-hour toll (1990)',sub:'Rushtidsavgift / Bomringen',
    desc:'Steady toll income scaled by road traffic & −25% congestion (−6% approval).'},
@@ -140,8 +140,8 @@ const POLICIES=[
   {id:'opera2000',year:2000,title:'Opera & Fjordbyen (2000)',sub:'Operahuset / Bjørvika',
    a:{k:'opera',lbl:'Build Operahuset',cost:35000,desc:'kr 35 000 · Reclaims Bjørvika marble Opera, +40 waterfront value, +25% C demand & tourism'},
    b:{k:'port',lbl:'Keep container port',desc:'+20% industrial output & lower harbour upkeep'}},
-  {id:'olympic',year:1952,title:'Olympic bid',sub:'OL-søknad (Holmenkollen)',
-   a:{k:'bid',lbl:'Launch OL bid',cost:28000,desc:'kr 28 000 · Builds Holmenkollbakken! If power, transit & approval are strong: 3-year boom (+35% C, +kr 12 000/yr).'},
+  {id:'olympic',year:1952,title:'Championship bid',sub:'Vintermesterskapet (Holmenkollen)',
+   a:{k:'bid',lbl:'Launch the bid',cost:28000,desc:'kr 28 000 · Builds Holmenkollbakken! If power, transit & approval are strong: 3-year boom (+35% C, +kr 12 000/yr).'},
    b:{k:'skip',lbl:'Focus on city services',desc:'Avoid cost overrun risk (+4% approval)'}}
 ];
 
@@ -198,18 +198,18 @@ const SCENARIOS=[
        {lbl:'3 000+ inhabitants',ok:G.pop>=3000,short:'👥 '+fmtNum(G.pop)+'/3 000'},
        {lbl:'Approval ≥ 65%',ok:G.approval>=65,short:'😊 '+G.approval+'%/65%'}]}},
   {id:'drabant1960',icon:'🚇',title:'Suburb Boom (1960)',startYear:1960,endYear:1972,
-   shortDesc:'OBOS drabantbyer, 5 T-bane stations & 10 000 pop',
+   shortDesc:'Co-op suburbs, 5 T-bane stations & 10 000 pop',
    setup(){
      initCity(1960,'normal');
      G.cash=165000;
      delete G.policies.drabant1960;
      G.policySeen.drabant1960=true;G.badgePol=1;
      recalcCity();rebuildCars();
-     pushAlert('The Suburb Era (1960–1972)','Open Council to enact OBOS drabantbyer, run at least 5 active T-bane stations, and reach 10 000 inhabitants before 1972!',G.panX,G.panY,'info')},
+     pushAlert('The Suburb Era (1960–1972)','Open Council to enact the co-op suburbs, run at least 5 active T-bane stations, and reach 10 000 inhabitants before 1972!',G.panX,G.panY,'info')},
    checks(){
      const obos=G.policies.drabant1960==='obos';
      return[
-       {lbl:'Enact OBOS drabantby',ok:obos,short:'🏛 OBOS'},
+       {lbl:'Enact co-op suburbs',ok:obos,short:'🏛 '+tr('Suburbs')},
        {lbl:'5+ active T-bane stations',ok:G.activeStations>=5,short:'🚇 '+G.activeStations+'/5'},
        {lbl:'10 000+ inhabitants',ok:G.pop>=10000,short:'👥 '+fmtNum(G.pop)+'/10 000'}]}},
   {id:'fjord2000',icon:'🏛️',title:'Fjordbyen & Green City (2000)',startYear:2000,endYear:2010,
@@ -239,8 +239,8 @@ const SCENARIOS=[
        {lbl:'Car-free center + ≥2 Sentrum T',ok:cf,short:'🚲 '+G.sentrumMetro+'/2 T'},
        {lbl:'Pollution < 20',ok:G.avgPoll<20,short:'🌿 '+G.avgPoll+'<20'},
        {lbl:'8 500+ pop & ≥72% approval',ok:G.pop>=8500&&G.approval>=72,short:'👥 '+fmtNum(G.pop)+'/8 500'}]}},
-  {id:'olkaos',icon:'🎿',title:'Winter Olympics & Snow Chaos (1992)',startYear:1992,endYear:1998,
-   shortDesc:'Win OL bid in snow chaos, 4 T-stations & 6 500 pop',
+  {id:'olkaos',icon:'🎿',title:'Winter Championship & Snow Chaos (1992)',startYear:1992,endYear:1998,
+   shortDesc:'Win the bid in snow chaos, 4 T-stations & 6 500 pop',
    setup(){
      initCity(1960,'normal');
      G.year=1992;G.startYear=1992;G.cash=145000;
@@ -253,10 +253,10 @@ const SCENARIOS=[
      G.policySeen.olympic=true;G.badgePol=1;
      G.snowYrs=0.6;initSnowFlakes();
      recalcCity();rebuildCars();
-     pushAlert('Olympic Chaos & Snowstorm (1992)!','Snow chaos hits Oslo! Secure power headroom and approval, win the Olympic bid in Council, run ≥4 active T-bane stations, reach ≥6 500 pop, and stay cash-positive before 1998.',G.panX,G.panY,'snow')},
+     pushAlert('Championship Chaos & Snowstorm (1992)!','Snow chaos hits Oslo! Secure power headroom and approval, win the championship bid in Council, run ≥4 active T-bane stations, reach ≥6 500 pop, and stay cash-positive before 1998.',G.panX,G.panY,'snow')},
    checks(){
      return[
-       {lbl:'Win Olympic bid',ok:G.olympicWon===true,short:'🏅 OL'},
+       {lbl:'Win the championship bid',ok:G.olympicWon===true,short:'🏅 '+tr('Bid')},
        {lbl:'4+ active T-bane stations',ok:G.activeStations>=4,short:'🚇 '+G.activeStations+'/4'},
        {lbl:'6 500+ inhabitants',ok:G.pop>=6500,short:'👥 '+fmtNum(G.pop)+'/6 500'},
        {lbl:'Cash ≥ kr 0',ok:G.cash>=0,short:'💰 '+(G.cash>=0?'OK':'−')}]}}
@@ -619,7 +619,7 @@ function importCityCode(str){
   saveGame(true);
   return{ok:true,year:G.year,pop:G.pop,scenario:G.scenario}}
 
-const cityShareUrl=(code=encodeCityCode())=>location.origin+location.pathname+location.search+'#simcity?city='+code;
+const cityShareUrl=(code=encodeCityCode())=>location.origin+location.pathname+location.search+'#'+(self.OSLO_RETRO?.outward?.('simcity')||'simcity')+'?city='+code;
 function copyText(text,okMsg){
   const fallback=()=>{
     try{const inp=document.createElement('input');inp.value=text;inp.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(inp);inp.select();const ok=document.execCommand('copy');inp.remove();if(ok){say(tr(okMsg),2200);return}}catch(e){}
@@ -769,7 +769,7 @@ function initCity(startYear=1900,diff='normal'){
   G.hist=[{y:startYear,pop:G.pop,cash:G.cash,val:G.avgVal,app:G.approval}];
   rebuildCars();
   const welcome=startYear===1900?['Welcome to Kristiania (1900)','Build homes, shops, industry, water and power around Sentrum and Akerselva!']:
-    startYear===1960?['Oslo 1960 · The suburb era','The T-bane runs from Majorstuen to Helsfyr. Open Council for the suburb programme and the Olympic bid!']:
+    startYear===1960?['Oslo 1960 · The suburb era','The T-bane runs from Majorstuen to Helsfyr. Open Council for the suburb programme and the championship bid!']:
     ['Greater Oslo 1995 · Fjordbyen','The toll ring is in place and the city is growing. Ready for a car-free center and an opera house in Bjørvika?'];
   pushAlert(welcome[0],welcome[1],wxOf(sx),wyOf(sy),'info');
   fitView()}
@@ -1234,7 +1234,7 @@ function enactPolicy(id,choice){
     seedTile(lx,ly,T_TSTATION,0,BIT_METRO|BIT_PIPE|BIT_PLINE);
     seedLine(hx,hy,lx,ly,(x,y)=>{if(inB(x,y))G.grid.flags[idx(x,y)]|=BIT_METRO|BIT_PIPE|BIT_PLINE});
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy)seedTile(lx+dx,ly+dy,T_R,1);
-    pushAlert('Suburb programme approved!','OBOS builds Lambertseter & Helsfyr with new T-bane lines and high-rises!',wxOf(lx),wyOf(ly),'info')}
+    pushAlert('Suburb programme approved!','The housing co-op builds Lambertseter & Helsfyr with new T-bane lines and high-rises!',wxOf(lx),wyOf(ly),'info')}
   else if(id==='opera2000'&&choice==='opera'){
     const[ox,oy]=setLandmark(4);
     G.grid.flags[idx(ox,oy)]|=BIT_PLINE|BIT_PIPE;
@@ -1242,8 +1242,8 @@ function enactPolicy(id,choice){
   else if(id==='olympic'&&choice==='bid'){
     setLandmark(5);
     const healthy=G.pwrCap>G.pwrUse&&G.activeStations>=2&&G.approval>=55;
-    if(healthy){G.olympicYrs=3;G.olympicWon=true;pushAlert('Olympics for Oslo — Joy!','Holmenkollbakken is ready and the world is coming! +35% commerce & kr 12 000/yr for 3 years.',LM_POS[5][0],LM_POS[5][1],'info')}
-    else{G.cash-=8000;pushAlert('Olympic bid: Over budget!','Aftenposten criticises the lack of power, T-bane and support. Extra bill: −kr 8 000.',LM_POS[5][0],LM_POS[5][1],'fire')}}
+    if(healthy){G.olympicYrs=3;G.olympicWon=true;pushAlert('Winter Championship for Oslo — Joy!','Holmenkollbakken is ready and the world is coming! +35% commerce & kr 12 000/yr for 3 years.',LM_POS[5][0],LM_POS[5][1],'info')}
+    else{G.cash-=8000;pushAlert('Championship bid: Over budget!','The City Paper criticises the lack of power, T-bane and support. Extra bill: −kr 8 000.',LM_POS[5][0],LM_POS[5][1],'fire')}}
   else pushAlert(P.title+': '+opt.lbl,opt.desc,null,null,'info');
   self.Sound?.fanfare?.();recalcCity();renderModal();renderHud();checkScenario()}
 
@@ -1269,7 +1269,7 @@ function stepCars(dt){
         const nx=gx+dx,ny=gy+dy;if(inB(nx,ny)&&g.type[idx(nx,ny)]===T_ROAD)opts.push(idx(nx,ny))}
       if(opts.length)c.nk=opts[(Math.random()*opts.length)|0]}}}
 
-// ---- 2.5D SimCity 2000-style Canvas Renderer
+// ---- 2.5D Canvas Renderer
 const tileHash=k=>((k*2654435761)>>>0);
 const R1_ROOFS=['#a84a32','#8b3e2f','#4c5c68','#7c4d35'];
 const R1_WALLS=['#f4ead2','#ead9b7','#dce4ea','#e8dfc8'];
@@ -1347,7 +1347,7 @@ function drawBuilding(ctx,k,gx,gy,sx,sy,sz,ei,anyFire){
     if(G.grid.flags[k]&BIT_BRIDGE){ // Steel bridge guardrails over Akerselva
       ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(1.5,sz*0.12);ctx.strokeRect(sx+1,sy+1,sz-2,sz-2)}
     return}
-  // Residential (Bolig): L1 trevilla, L2 Oslo bygård, L3 OBOS-høyblokk / Fjordbyen tower
+  // Residential (Bolig): L1 trevilla, L2 Oslo bygård, L3 høyblokk / Fjordbyen tower
   if(t===T_R){
     ctx.fillStyle='rgba(55,178,77,.40)';ctx.fillRect(sx+1,sy+1,sz-2,sz-2);
     ctx.strokeStyle='#2b8a3e';ctx.lineWidth=0.9;ctx.strokeRect(sx+1,sy+1,sz-2,sz-2);
@@ -1373,7 +1373,7 @@ function drawBuilding(ctx,k,gx,gy,sx,sy,sz,ei,anyFire){
       const roof=G.snowYrs>0?'#f8fafc':nearFjord?'#334155':'#475569';
       const h=sz*1.3;
       drawBox25(ctx,bx,by,bw,h,roof,wall,side,roof);
-      if(sz>=10){ // Balcony bands (OBOS-høyblokk / Fjordbyen)
+      if(sz>=10){ // Balcony bands (høyblokk / Fjordbyen)
         ctx.fillStyle=nearFjord?'rgba(56,189,248,.65)':'rgba(100,116,139,.65)';
         for(let r=0;r<5;r++)ctx.fillRect(bx+bw*0.08,by-h+sz*0.1+r*(h*0.18),bw*0.56,Math.max(1.2,sz*0.06))}
     }
@@ -1487,7 +1487,7 @@ function drawBuilding(ctx,k,gx,gy,sx,sy,sz,ei,anyFire){
     }else if(lm===2){ // Akershus festning — stone citadel + dark spire
       drawBox25(ctx,sx,by,sz,sz*0.72,'#95a5a6','#7f8c8d','#566573','#2c3e50');
       ctx.fillStyle='#1e293b';ctx.beginPath();ctx.moveTo(sx+sz*0.58,by-sz*0.85);ctx.lineTo(sx+sz*0.7,by-sz*1.32);ctx.lineTo(sx+sz*0.82,by-sz*0.85);ctx.closePath();ctx.fill();
-    }else if(lm===5){ // Holmenkollbakken ski jump + Olympic floodlights
+    }else if(lm===5){ // Holmenkollbakken ski jump + floodlights
       if(G.olympicYrs>0){ctx.fillStyle='rgba(254,240,138,.36)';ctx.beginPath();ctx.arc(sx+sz*0.5,sy+sz*0.15,sz*0.82,0,Math.PI*2);ctx.fill()}
       ctx.strokeStyle='#f8fafc';ctx.lineWidth=Math.max(3,sz*0.26);
       ctx.beginPath();ctx.moveTo(sx,sy+sz*0.92);ctx.quadraticCurveTo(sx+sz*0.35,sy+sz*0.48,sx+sz*0.92,sy-sz*0.82);ctx.stroke();
@@ -1732,7 +1732,7 @@ function renderAlert(){
   bar.style.borderColor=col;
   bar.innerHTML='';
   const txt=el('div','');txt.style.cssText='flex:1;min-width:140px;line-height:1.25';
-  const hd=el('b','',`AFTENPOSTEN · ${newsDate(a)}: ${tr(a.title)}`);hd.style.cssText='display:block;font-size:12px;color:#111';
+  const hd=el('b','',`${tr('THE CITY PAPER')} · ${newsDate(a)}: ${tr(a.title)}`);hd.style.cssText='display:block;font-size:12px;color:#111';
   const bd=el('small','',tr(a.body));bd.style.cssText='display:block;font-size:11.5px;color:#333';
   txt.append(hd,bd);
   bar.append(txt);
@@ -1842,7 +1842,7 @@ function ensureUI(){
     b.style.cssText='min-height:24px;padding:1px 7px;font-size:10.5px;border-radius:4px;background:rgba(20,28,36,.84);border-color:#5d9ac8;flex:0 0 auto';
     b.onclick=()=>{G.overlay=k;renderHud();drawMap()};ovBar.append(b)}
 
-  // Non-blocking Aftenposten breaking-news alert strip (bottom-center, zero overlap!)
+  // Non-blocking breaking-news alert strip (bottom-center, zero overlap!)
   const alertBar=el('div','');alertBar.id='simAlert';
 
   // Zoom controls (top-right)
@@ -1860,7 +1860,7 @@ function ensureUI(){
 
   mid.append(cv,cart,ovBar,alertBar,zc,insp,mod);
 
-  // Bottom SimCity 2000 tool dock (padding-bottom keeps #credit visible!)
+  // Bottom tool dock (padding-bottom keeps #credit visible!)
   const bot=el('div','');bot.id='simBot';
   const subRow=el('div','');subRow.id='simSubTools';
   const mainRow=el('div','');mainRow.id='simMainTools';
@@ -2158,7 +2158,7 @@ function renderModal(){
     inInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doImport()}};
     imp.append(inInp,errMsg,smBtn(tr('Load city'),doImport,true));m.append(imp);
   }else if(G.modal==='disasters'){
-    hdr(tr('Disasters & Aftenposten'));
+    hdr(tr('Disasters & news'));
     const tog=el('label','');tog.style.cssText='display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px';
     const cb=el('input','');cb.type='checkbox';cb.checked=G.autoDisasters;cb.onchange=()=>{G.autoDisasters=cb.checked};
     tog.append(cb,el('span','',tr('Automatic historic disasters')));m.append(tog);
@@ -2166,7 +2166,7 @@ function renderModal(){
     for(const[k,lbl]of[['fire','🔥 '+tr('City fire')],['flood','🌊 '+tr('Akerselva flood')],['snow','❄ '+tr('Snow chaos')],['blackout','⚡ '+tr('Blackout')]]){
       grid.append(smBtn(lbl,()=>{triggerDisaster(k);closeModal()},true))}
     m.append(grid);
-    m.append(el('h4','',tr('Recent Aftenposten bulletins')));
+    m.append(el('h4','',tr('Latest from The City Paper')));
     if(!G.newsLog.length)m.append(el('p','',tr('No bulletins yet.')));
     for(const n of G.newsLog.slice(0,8)){
       const r=el('div','');r.style.cssText='padding:5px 0;border-bottom:1px solid rgba(51,65,85,.2);font-size:12px';
@@ -2207,7 +2207,7 @@ function finishGame(bankrupt=false){
   const wonDaily=self.OSLO_RETRO?.checkDaily('simcity','',G.pop);
   if(!bankrupt&&(G.pop>=12000||wonDaily))self.Sound?.fanfare?.();else if(!bankrupt)self.Sound?.cheer?.();else self.Sound?.buzz?.();
   card(c=>{
-    c.append(el('p','over',(bankrupt?tr('Receivership')+' · ':'')+'SimCity: Oslo · '+G.year),el('h2','',fmtNum(G.pop)+' '+tr('inhabitants')));
+    c.append(el('p','over',(bankrupt?tr('Receivership')+' · ':'')+'Oslo City Planner · '+G.year),el('h2','',fmtNum(G.pop)+' '+tr('inhabitants')));
     c.append(el('p','',bankrupt?tr('Municipal bankruptcy — State administration stepped in!'):tr(rankOf(G.pop))));
     const L=el('div','res one');
     const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
@@ -2221,7 +2221,7 @@ function finishGame(bankrupt=false){
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),cc=el('button','sec',tr('City code')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);G.ended=false;S.mode='simplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=()=>start(1900,G.diff);cc.onclick=()=>copyText(encodeCityCode(),'City code copied!');me.onclick=toMenu;
-    B.append(ct,ng,cc,shareBtn('simcity','SimCity: Oslo',G.pop),me);c.append(B);
+    B.append(ct,ng,cc,shareBtn('simcity',tr('Oslo City Planner'),G.pop),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 // ---- Entry points
@@ -2232,8 +2232,8 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store(),sv=readSaveMeta();
   card(c=>{
-    c.append(el('p','over','Oslo · SimCity 2000'),el('h2','','SimCity: Oslo'));
-    c.append(el('p','',tr('Classic SimCity 2000-style builder on real Oslo terrain! Zone R/C/I, lay roads, T-bane tunnels, power & water grids, steer historic Oslo decisions (drabantbyer, Operahuset, car-free center, OL bid) and survive fires, Akerselva floods, snow chaos and blackouts.')));
+    c.append(el('p','over','Kristiania · Oslo'),el('h2','','Oslo City Planner'));
+    c.append(el('p','',tr('Plan and build the city on real Oslo terrain! Zone R/C/I, lay roads, T-bane tunnels, power & water grids, steer historic Oslo decisions (drabantbyer, Operahuset, car-free center, championship bid) and survive fires, Akerselva floods, snow chaos and blackouts.')));
     if(rec.best>0)c.append(el('p','dim',tr('Best population')+': '+fmtNum(rec.best)+' ('+rec.year+')'));
     let pickDiff=G.diff||'normal',pickYear=1900;
     const opts=el('div','');opts.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0';
@@ -2281,7 +2281,7 @@ function menu(){
       res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='simplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud();drawMap()}};
       B.append(res)}
     me.onclick=toMenu;
-    B.append(go,cc,shareBtn('simcity','SimCity: Oslo',rec.best||0),me);c.append(B);
+    B.append(go,cc,shareBtn('simcity',tr('Oslo City Planner'),rec.best||0),me);c.append(B);
     return k=>{const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return false;if(k==='Enter'||k==='Space'){start(pickYear,pickDiff);return true}}})}
 
 function start(startYear=1900,diff='normal'){
@@ -2330,10 +2330,10 @@ function tick(dt){
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.18,.48,.85],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('simhi','E  SimCity: Oslo',ENTRY.x,ENTRY.y,2.6,'stop','#1d5fd0')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('simhi','E  Oslo City Planner',ENTRY.x,ENTRY.y,2.6,'stop','#1d5fd0')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  SimCity: Oslo':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'SimCity: Oslo':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  Oslo City Planner':'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'Oslo City Planner':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='simplay')return false;

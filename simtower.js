@@ -1,4 +1,4 @@
-// SimTower: Postgirobygget — Classic 1994 SimTower-inspired side-view elevator & high-rise management game set in Oslo.
+// Top Floor Oslo (Heis til topps) — side-view elevator & high-rise management game set in Oslo.
 function SimTowerOslo(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,say}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -602,7 +602,7 @@ function renderModal(){
   const m=$('stModal');if(!m)return;m.textContent='';
   if(G.news){
     m.style.display='block';
-    m.append(el('small','','AFTENPOSTEN · POSTGIROBYGGET'),el('h3','',tr(G.news.title)),el('p','',tr(G.news.body)));
+    m.append(el('small','',tr('THE CITY PAPER')+' · POSTGIROBYGGET'),el('h3','',tr(G.news.title)),el('p','',tr(G.news.body)));
     const ok=el('button','pri',tr('OK'));ok.style.cssText='margin-top:10px;width:100%';ok.onclick=closeModal;m.append(ok);return}
   if(!G.modal){m.style.display='none';return}
   m.style.display='block';
@@ -628,7 +628,7 @@ function finishGame(bankrupt=false){
   const wonDaily=self.OSLO_RETRO?.checkDaily('simtower','',nw);
   if(!bankrupt&&(G.stars>=3||wonDaily))self.Sound?.fanfare?.();else if(!bankrupt)self.Sound?.cheer?.();else self.Sound?.buzz?.();
   card(c=>{
-    c.append(el('p','over',(bankrupt?tr('Bankruptcy')+' · ':'')+'SimTower: Postgirobygget · ★'+G.stars),el('h2','',fmtKr(nw)));
+    c.append(el('p','over',(bankrupt?tr('Bankruptcy')+' · ':'')+'Top Floor Oslo · ★'+G.stars),el('h2','',fmtKr(nw)));
     c.append(el('p','',tr(STAR_GOALS[clamp(G.stars-1,0,4)].label)));
     const L=el('div','res one');
     const row=(k,v)=>{const r=el('div','who');r.append(el('b','','·'),el('span','',k),el('em','',String(v)));L.append(r)};
@@ -638,7 +638,7 @@ function finishGame(bankrupt=false){
     const B=el('div','btns'),ct=el('button','pri',tr('Continue building')),ng=el('button','sec',tr('New game')),me=el('button','sec',tr('Menu'));
     ct.onclick=()=>{card(null);S.mode='stplay';if(G.uiEl)G.uiEl.style.display='flex';G.resize?.()};
     ng.onclick=start;me.onclick=toMenu;
-    B.append(ct,ng,shareBtn('simtower','SimTower: Postgirobygget',nw),me);c.append(B);
+    B.append(ct,ng,shareBtn('simtower',tr('Top Floor Oslo'),nw),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){ct.click();return true}}})}
 
 function menu(){
@@ -648,8 +648,8 @@ function menu(){
   if(G.uiEl)G.uiEl.style.display='none';
   const rec=store();
   card(c=>{
-    c.append(el('p','over','Oslo S · Bjørvika'),el('h2','','SimTower: Postgirobygget'));
-    c.append(el('p','',tr('Classic 1994 tower and elevator simulator in Oslo! Build offices, condos, cafés, hotels and sky-lobbies, master rush-hour elevators, and reach 5 stars.')));
+    c.append(el('p','over','Oslo S · Bjørvika'),el('h2','','Top Floor Oslo'));
+    c.append(el('p','',tr('Run Postgirobygget, floor by floor! Build offices, condos, cafés, hotels and sky-lobbies, master rush-hour elevators, and reach 5 stars.')));
     if(rec.best>0)c.append(el('p','dim',tr('Best net worth')+': '+fmtKr(rec.best)+' · ★'+rec.stars));
     self.OSLO_RETRO?.appendBeat(c,el,'simtower','',0,false,'kr');
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
@@ -659,7 +659,7 @@ function menu(){
       res.onclick=()=>{if(loadGame()){card(null);ensureUI();S.mode='stplay';st.hold=true;G.uiEl.style.display='flex';G.resize?.();renderHud()}};
       B.append(res)}
     me.onclick=toMenu;
-    B.append(go,shareBtn('simtower','SimTower: Postgirobygget',rec.best||0),me);c.append(B);
+    B.append(go,shareBtn('simtower',tr('Top Floor Oslo'),rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){start();return true}}})}
 
 function start(){
@@ -679,10 +679,10 @@ function tick(dt){
 function frame({add,see}){
   if(!active()&&see(ENTRY.x,ENTRY.y)){
     add(11,ENTRY.x,ENTRY.y,.3,0,[.9,.2,.18],0);
-    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('sthi','E  SimTower: Postgirobygget',ENTRY.x,ENTRY.y,2.8,'stop','#c8102e')}}
+    if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<50)tag('sthi','E  Top Floor Oslo',ENTRY.x,ENTRY.y,2.8,'stop','#c8102e')}}
 
-const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  SimTower: Postgirobygget':'';
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'SimTower':'';
+const hint=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'E  Top Floor Oslo':'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?'Top Floor Oslo':'';
 const use=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<14?(menu(),true):false;
 const key=k=>{
   if(S.mode!=='stplay')return false;

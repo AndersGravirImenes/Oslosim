@@ -1,5 +1,5 @@
-// Ski or Die: Holmenkollen — 5 classic 90s winter arcade events + Tournament mode in 3D Holmenkollen.
-// Events: Acro Aerials, Snowboard Half-Pipe, Downhill Blitz, Snowball Blast, Inner-Tube Thrash.
+// Kollen Chaos (Kollenkaos): 5 winter arcade events + Tournament mode in 3D Holmenkollen.
+// Events: Trick Jump, Snowboard Half-Pipe, Downhill Dash, Snowball Fight, Tube Duel.
 function SkiOrDie(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch,Gfx}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -16,19 +16,19 @@ function hkAbsZ(u){
 const hkRelZ=(u,v)=>{const p=hkW(u,v);return hkAbsZ(u)-world.hg(p.x,p.y)};
 const ENTRY=hkW(106,12);
 
-// Downhill Blitz & Inner-Tube Thrash corridor: (-4950,6750) -> (-4650,6150), 671 m, 69 m drop, >=22 m clear of buildings
+// Downhill Dash & Tube Duel corridor: (-4950,6750) -> (-4650,6150), 671 m, 69 m drop, >=22 m clear of buildings
 const DH_S={x:-4950,y:6750},DH_E={x:-4650,y:6150},DH_L=hyp(DH_E.x-DH_S.x,DH_E.y-DH_S.y);
 const DH_DX=(DH_E.x-DH_S.x)/DH_L,DH_DY=(DH_E.y-DH_S.y)/DH_L,DH_A=Math.atan2(DH_DY,DH_DX);
 const dhW=(s,v)=>({x:DH_S.x+DH_DX*s-DH_DY*v,y:DH_S.y+DH_DY*s+DH_DX*v});
 
 const EVENTS=['acro','pipe','downhill','snowball','tube'];
 const INFO={
-  acro:{n:'Acro Aerials',d:'Holmenkollbakken ski jump: flips, spins and Telemark landings (3 jumps)'},
+  acro:{n:'Trick Jump',d:'Holmenkollbakken ski jump: flips, spins and Telemark landings (3 jumps)'},
   pipe:{n:'Snowboard Half-Pipe',d:'Carve the 3D snow pipe, launch off the walls, grab air stars'},
-  downhill:{n:'Downhill Blitz',d:'671 m high-speed alpine run with slalom gates, ramps and snowmen'},
-  snowball:{n:'Snowball Blast',d:'45 s 3D snow-fort shootout — aim, throw and duck incoming snowballs!'},
-  tube:{n:'Inner-Tube Thrash',d:'Wild head-to-head tube battle down Holmenkollen against Lester!'}};
-const RANKS=[[4500,'Gold — King of Holmenkollen!'],[2800,'Silver — Radical Shredder!'],[1400,'Bronze — Snow Survivor!'],[0,"Rodney's Rookie"]];
+  downhill:{n:'Downhill Dash',d:'671 m high-speed alpine run with slalom gates, ramps and snowmen'},
+  snowball:{n:'Snowball Fight',d:'45 s 3D snow-fort shootout — aim, throw and duck incoming snowballs!'},
+  tube:{n:'Tube Duel',d:'Wild head-to-head tube battle down Holmenkollen against Ragnar!'}};
+const RANKS=[[4500,'Gold — King of Holmenkollen!'],[2800,'Silver — Radical Shredder!'],[1400,'Bronze — Snow Survivor!'],[0,'Rookie']];
 const rankOf=pts=>RANKS.find(r=>pts>=r[0])[1];
 
 // ---- Deterministic PRNG for courses
@@ -48,7 +48,7 @@ const G={
   // snowball blast
   aimU:259,aimV:0,duck:false,throwCd:0,spawnT:0,streak:0,stunT:0,hits:0,splats:0,
   // inner-tube thrash
-  lester:{s:0,v:-2.4,vu:0,vv:0,z:0,vz:0,spin:0,spinT:0,air:false},bashT:0,bashCd:0,smashes:0,bashes:0,
+  rival:{s:0,v:-2.4,vu:0,vv:0,z:0,vz:0,spin:0,spinT:0,air:false},bashT:0,bashCd:0,smashes:0,bashes:0,
   // camera smoothing
   cx:HK_O.x,cy:HK_O.y,cz:365,ch:42,cyaw:HK_A,ctilt:.76,camSnap:true
 };
@@ -124,7 +124,7 @@ function menu(){
   snapCam(p.x,p.y,world.hg(p.x,p.y)+14,135,HK_A+.35,.78);
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr("Rodney's Ski Shop · Holmenkollen")),el('h2','','Ski or Die'));
+    c.append(el('p','over',tr("Kåre's Ski Shop · Holmenkollen")),el('h2','','Kollen Chaos'));
     c.append(el('p','',tr('Five classic 90s winter arcade events in 3D Holmenkollen! Play the full 5-event tournament or pick any event.')));
     self.OSLO_RETRO?.appendBeat(c,el,'skidie','');
     const tb=el('div','btns'),tBtn=el('button','pri',tr('All 5 events (Tournament)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
@@ -141,7 +141,7 @@ function menu(){
       const sc=el('em','',b?b+' p':'–');sc.style.cssText='min-width:56px;text-align:right;font-style:normal;font-weight:700';
       r.append(tx,sc);r.onclick=()=>{G.tour=false;brief(ev)};L.append(r)}
     c.append(L);
-    const B=el('div','btns'),m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(shareBtn('skidie','Ski or Die · Oslo Simulator'),m);c.append(B);
+    const B=el('div','btns'),m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(shareBtn('skidie',tr('Kollen Chaos')+' · Oslo Simulator'),m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0]);return true}}})}
 
 function brief(ev){
@@ -155,7 +155,7 @@ function brief(ev){
     pipe:'A/D carve walls · W/S flips · Space ollie & grab',
     downhill:'A/D carve · W tuck · S brake · Space hop/tricks',
     snowball:'A/D move · W aim depth · S duck · Space or tap to throw',
-    tube:'A/D steer · Space bash Lester · smash snowmen for points!'}[ev];
+    tube:'A/D steer · Space bash Ragnar · smash snowmen for points!'}[ev];
   card(c=>{
     c.append(el('p','over',(G.tour?tr('Tournament')+' '+(G.tourIdx+1)+'/5 · ':'')+tr('Holmenkollen')),el('h2','',tr(INFO[ev].n)));
     c.append(el('p','',tr(INFO[ev].d)));
@@ -163,7 +163,7 @@ function brief(ev){
     if(rec)c.append(el('p','dim',tr('Your best score')+': '+rec+' p'));
     self.OSLO_RETRO?.appendBeat(c,el,'skidie',ev);
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
-    go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('skidie/'+ev,'Ski or Die: '+tr(INFO[ev].n)));c.append(B);
+    go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('skidie/'+ev,tr('Kollen Chaos')+': '+tr(INFO[ev].n)));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function startEvent(ev){
@@ -171,9 +171,9 @@ function startEvent(ev){
   G.ev=ev;ensureSnow();card(null);S.mode='sdplay';st.hold=true;G.actHeld=false;
   setupEvent(ev,false);
   self.Sound?.tap?.();
-  if(ev==='acro')flashMsg(tr('Acro Aerials — jump near the lip!'),2600);
-  else if(ev==='snowball')flashMsg(tr('Snowball Blast! Aim, throw & duck!'),2600);
-  else if(ev==='tube')flashMsg(tr('Beat Lester down Holmenkollen!'),2600)}
+  if(ev==='acro')flashMsg(tr('Trick Jump — jump near the lip!'),2600);
+  else if(ev==='snowball')flashMsg(tr('Snowball Fight! Aim, throw & duck!'),2600);
+  else if(ev==='tube')flashMsg(tr('Beat Ragnar down Holmenkollen!'),2600)}
 
 function setupEvent(ev,preview){
   G.t=0;G.pts=0;G.endT=0;G.crash=false;G.wipeT=0;G.fx=[];G.lastMsg='';G.msgT=0;G.cd=preview?0:1.2;
@@ -209,7 +209,7 @@ function setupEvent(ev,preview){
     snapCam(p.x,p.y,world.hg(p.x,p.y)+1.5,28,HK_A+Math.PI,.84)}
   else if(ev==='tube'){
     G.s=0;G.v=2.2;G.z=0;G.vu=12;G.vv=0;G.vz=0;G.air=false;G.bashT=0;G.bashCd=0;G.smashes=0;G.bashes=0;
-    G.lester={s:2,v:-2.4,vu:14,vv:0,z:0,vz:0,spin:0,spinT:0,air:false};
+    G.rival={s:2,v:-2.4,vu:14,vv:0,z:0,vz:0,spin:0,spinT:0,air:false};
     const rng=mkRng(199005);
     for(let i=0;i<18;i++)G.snowmen.push({s:35+i*34,v:(rng()-.5)*19,alive:true});
     for(let i=0;i<12;i++)G.pickups.push({s:55+i*50,v:(rng()-.5)*18,got:false});
@@ -244,7 +244,7 @@ function finishEvent(summary=''){
       self.OSLO_RETRO?.appendBeat(c,el,'skidie','',tot);
       const B=el('div','btns'),ag=el('button','pri',tr('Play tournament again')),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};evb.onclick=menu;m.onclick=toMenu;
-      B.append(ag,evb,shareBtn('skidie','Ski or Die · '+tot+' p!',tot),m);c.append(B);
+      B.append(ag,evb,shareBtn('skidie',tr('Kollen Chaos')+' · '+tot+' p!',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700){G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])}return true}}});
     return}
   card(c=>{
@@ -255,10 +255,10 @@ function finishEvent(summary=''){
     const B=el('div','btns');
     if(G.tour){
       const nx=EVENTS[G.tourIdx+1],nb=el('button','pri',tr('Next event')+': '+tr(INFO[nx].n)),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
-      nb.onclick=()=>{G.tourIdx++;brief(nx)};evb.onclick=menu;m.onclick=toMenu;B.append(nb,evb,shareBtn('skidie','Ski or Die · Oslo Simulator',G.tourScores.reduce((a,b)=>a+b,0)),m);c.append(B);
+      nb.onclick=()=>{G.tourIdx++;brief(nx)};evb.onclick=menu;m.onclick=toMenu;B.append(nb,evb,shareBtn('skidie',tr('Kollen Chaos')+' · Oslo Simulator',G.tourScores.reduce((a,b)=>a+b,0)),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700){G.tourIdx++;brief(nx)}return true}}}
     const ag=el('button','pri',tr('Play again')),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
-    ag.onclick=()=>startEvent(G.ev);evb.onclick=menu;m.onclick=toMenu;B.append(ag,evb,shareBtn('skidie/'+G.ev,'Ski or Die: '+tr(INFO[G.ev].n)+' · '+score+' p',score),m);c.append(B);
+    ag.onclick=()=>startEvent(G.ev);evb.onclick=menu;m.onclick=toMenu;B.append(ag,evb,shareBtn('skidie/'+G.ev,tr('Kollen Chaos')+': '+tr(INFO[G.ev].n)+' · '+score+' p',score),m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)startEvent(G.ev);return true}}})}
 
 // ---- Actions & Input
@@ -503,17 +503,17 @@ function tickTube(dt){
         const wp=dhW(G.s,G.v);burst(wp.x,wp.y,.3,6,[.95,.98,1],5,26)}}}
   G.s+=G.vu*dt;
   if(G.air){G.vz-=14*dt;G.z+=G.vz*dt;G.spin+=4*dt;if(G.z<=0){G.z=0;G.air=false;const wp=dhW(G.s,G.v);burst(wp.x,wp.y,.3,8,[.95,.98,1],6,26)}}
-  // AI rival: Lester (rubber-banded!)
-  const ls=G.lester,diff=G.s-ls.s,tgtL=clamp(20.5+diff*.18,16.5,26.5);
+  // AI rival: Ragnar (rubber-banded!)
+  const ls=G.rival,diff=G.s-ls.s,tgtL=clamp(20.5+diff*.18,16.5,26.5);
   if(ls.spinT>0){ls.spinT-=dt;ls.spin+=11*dt;ls.vu=Math.max(8,ls.vu-10*dt)}
   else{ls.vu+=(tgtL-ls.vu)*Math.min(1,dt*2);const desiredV=Math.abs(ls.s-G.s)<16?G.v:Math.sin(G.t*1.1)*6;ls.vv+=clamp(desiredV-ls.v,-4,4)*dt*5;ls.vv*=Math.exp(-2.2*dt);ls.spin+=ls.vv*.08*dt}
   ls.s+=ls.vu*dt;ls.v=clamp(ls.v+ls.vv*dt,-11,11);
-  // Bash / collision with Lester
+  // Bash / collision with Ragnar
   if(Math.abs(G.s-ls.s)<2.6&&Math.abs(G.v-ls.v)<2.3&&ls.spinT<=.2){
     const dir=G.v>=ls.v?-1:1;
     if(G.bashT>0||G.vu>ls.vu+1.5){
       ls.vv=dir*14;ls.spinT=1.2;G.bashes++;G.pts+=150;self.Sound?.crack?.();
-      const wp=dhW(ls.s,ls.v);burst(wp.x,wp.y,.9,12,[1,.86,.18],7,25);flashMsg(tr('BASHED LESTER!')+' (+150)',1200)}
+      const wp=dhW(ls.s,ls.v);burst(wp.x,wp.y,.9,12,[1,.86,.18],7,25);flashMsg(tr('BASHED RAGNAR!')+' (+150)',1200)}
     else{G.vv=-dir*9;ls.vv=dir*6;self.Sound?.boing?.()}}
   // Props
   for(const m of G.snowmen)if(m.alive&&Math.abs(G.s-m.s)<2.2&&Math.abs(G.v-m.v)<1.9){
@@ -576,7 +576,7 @@ function frame({add,who,li,see}){
     if(see(ENTRY.x,ENTRY.y)){
       add(11,ENTRY.x,ENTRY.y,.3,0,[.1,.85,1],0);
       add(35,ENTRY.x+3,ENTRY.y+2,0,HK_A+Math.PI,[1,1,1],0);
-      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('sdhi','E  Ski or Die (Holmenkollen)',ENTRY.x,ENTRY.y,2.4,'stop','#00a8cc')}
+      if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('sdhi','E  Kollen Chaos',ENTRY.x,ENTRY.y,2.4,'stop','#00a8cc')}
     return}
   // Draw particles
   for(const p of G.fx)if(see(p.x,p.y))add(p.mesh,p.x,p.y,Math.max(0,p.z),S.t*4,p.c,0,0,0,Math.min(1,p.t/p.life*.8),0);
@@ -633,10 +633,10 @@ function frame({add,who,li,see}){
     for(const k of G.kickers){const kp=dhW(k.s,k.v);if(see(kp.x,kp.y))add(37,kp.x,kp.y,0,DH_A,[1,.78,.15],0)}
     for(const r of G.rocks){const rp=dhW(r.s,r.v);if(see(rp.x,rp.y))add(36,rp.x,rp.y,-1.8,DH_A+.4,[.55,.6,.68],0)}
     const fp=dhW(DH_L,0);if(see(fp.x,fp.y)){add(10,fp.x,fp.y,0,DH_A,[.95,.22,.12],0);tag('sdfin',tr('Finish'),fp.x,fp.y,6,'fin','')}
-    // Rival Lester
-    const lp=dhW(G.lester.s,G.lester.v);
-    add(34,lp.x,lp.y,Math.max(0,G.lester.z),DH_A+G.lester.spin,[.58,.18,.95],0,0,0,0,.55);
-    tag('sdles','Lester',lp.x,lp.y,2.2,'who','#9b59b6',false);
+    // Rival Ragnar
+    const lp=dhW(G.rival.s,G.rival.v);
+    add(34,lp.x,lp.y,Math.max(0,G.rival.z),DH_A+G.rival.spin,[.58,.18,.95],0,0,0,0,.55);
+    tag('sdriv','Ragnar',lp.x,lp.y,2.2,'who','#9b59b6',false);
     // Player tube
     const p=dhW(G.s,G.v);
     add(34,p.x,p.y,Math.max(0,G.z),DH_A+G.spin,[.95,.42,.08],0,G.bashT>0?.3*Math.sin(S.t*35):0,0,0,.55)}}
@@ -650,7 +650,7 @@ function hud(){
     sp.firstChild.textContent=kmh;
     sp.children[1].textContent='km/h · '+tr(G.ev==='acro'||G.ev==='downhill'?'ski':G.ev==='pipe'?'snowboard':G.ev==='tube'?'tube':'fort')}
   if(G.ev==='acro'){
-    $('rhLeg').textContent=tr('Acro Aerials')+' · '+tr('Jump')+' '+G.jumpIdx+'/3';
+    $('rhLeg').textContent=tr('Trick Jump')+' · '+tr('Jump')+' '+G.jumpIdx+'/3';
     $('rhT').textContent=G.pts+' p';
     $('rhS').textContent=G.phase==='inrun'?(G.u>=84?tr('Space to jump!'):Math.round(G.vu*3.6)+' km/h'):Math.max(0,Math.round(G.u-100))+' m · '+G.trickPts+' '+tr('trick')}
   else if(G.ev==='pipe'){
@@ -658,16 +658,16 @@ function hud(){
     $('rhT').textContent=G.pts+' p';
     $('rhS').textContent=G.stars.filter(s=>s.got).length+'/'+G.stars.length+' ★'+(G.msgT>0?' · '+G.lastMsg:'')}
   else if(G.ev==='downhill'){
-    $('rhLeg').textContent=tr('Downhill Blitz')+' · '+Math.max(0,Math.round(DH_L-G.s))+' m';
+    $('rhLeg').textContent=tr('Downhill Dash')+' · '+Math.max(0,Math.round(DH_L-G.s))+' m';
     $('rhT').textContent=G.pts+' p';
     $('rhS').textContent=G.t.toFixed(1)+' s'+(G.msgT>0?' · '+G.lastMsg:'')}
   else if(G.ev==='snowball'){
-    $('rhLeg').textContent=tr('Snowball Blast')+' · '+Math.ceil(G.t)+' s';
+    $('rhLeg').textContent=tr('Snowball Fight')+' · '+Math.ceil(G.t)+' s';
     $('rhT').textContent=G.pts+' p';
     $('rhS').textContent=(G.duck?tr('Ducking!'):tr('Streak')+': '+G.streak)+' · '+G.hits+' '+tr('hits')}
   else{
-    const lead=G.s>=G.lester.s?tr('1st vs Lester'):tr('2nd vs Lester');
-    $('rhLeg').textContent=tr('Inner-Tube Thrash')+' · '+lead;
+    const lead=G.s>=G.rival.s?tr('1st vs Ragnar'):tr('2nd vs Ragnar');
+    $('rhLeg').textContent=tr('Tube Duel')+' · '+lead;
     $('rhT').textContent=G.pts+' p';
     $('rhS').textContent=Math.max(0,Math.round(DH_L-G.s))+' m'+(G.bashCd<=0?' · '+tr('Bash ready!'):'')}
   return true}
@@ -678,7 +678,7 @@ function mini(c,X,Y){
   if(G.ev==='downhill'||G.ev==='tube'){
     c.strokeStyle='#00d2ff';c.lineWidth=3;c.beginPath();c.moveTo(X(DH_S.x),Y(DH_S.y));c.lineTo(X(DH_E.x),Y(DH_E.y));c.stroke();
     c.fillStyle='#ffd23c';c.beginPath();c.arc(X(DH_E.x),Y(DH_E.y),6,0,7);c.fill();
-    if(G.ev==='tube'){const lp=dhW(G.lester.s,G.lester.v);c.fillStyle='#9b59b6';c.beginPath();c.arc(X(lp.x),Y(lp.y),5,0,7);c.fill()}}
+    if(G.ev==='tube'){const lp=dhW(G.rival.s,G.rival.v);c.fillStyle='#9b59b6';c.beginPath();c.arc(X(lp.x),Y(lp.y),5,0,7);c.fill()}}
   else{
     const a=hkW(0,0),b=hkW(260,0);c.strokeStyle='#00d2ff';c.lineWidth=3;c.beginPath();c.moveTo(X(a.x),Y(a.y));c.lineTo(X(b.x),Y(b.y));c.stroke()}
   c.restore()}
@@ -686,7 +686,7 @@ function mini(c,X,Y){
 function map(c,X,Y){
   const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;
   c.fillStyle='#00a8cc';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke();
-  if(active()){const t='Ski or Die',w=c.measureText(t).width+14;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+12,y-11,w,22,5);c.fill();c.fillStyle='#fff';c.fillText(t,x+19,y+1.5)}}
+  if(active()){const t=tr('Kollen Chaos'),w=c.measureText(t).width+14;c.fillStyle='#16181c';c.beginPath();c.roundRect(x+12,y-11,w,22,5);c.fill();c.fillStyle='#fff';c.fillText(t,x+19,y+1.5)}}
 
 const actLabel=()=>{
   if(S.mode!=='sdplay')return'';
@@ -703,10 +703,10 @@ const hint=()=>{
     if(G.ev==='downhill')return'A/D  '+tr('Carve')+' · Space  '+tr('Jump!');
     if(G.ev==='snowball')return'A/D  '+tr('Move')+' · S  '+tr('Duck!')+' · Space  '+tr('Throw!');
     return'A/D  '+tr('Steer')+' · Space  '+tr('Bash!')}
-  if(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12)return'E  Ski or Die (Holmenkollen)';
+  if(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12)return'E  Kollen Chaos';
   return''};
 
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Ski or Die':'';
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Kollen Chaos':'';
 function use(){
   if(S.mode==='sdplay')return doPrimary();
   if(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12){menu();return true}
