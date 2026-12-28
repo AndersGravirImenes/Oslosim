@@ -77,8 +77,32 @@ def free():
     # another job may need the graphics card: a Bonsai model there means hands off
     with urllib.request.urlopen(OLLAMA+'/api/ps',timeout=10) as r:return not any('bonsai' in m['name'].lower() for m in json.load(r).get('models',[]))
 
+def normalize(ans):
+    # server/src/photos.js only accepts {'style','wall'} (valid hex) or {'no': reason}
+    if not isinstance(ans,dict):return{'no':'This photo could not be read'}
+    if ans.get('no'):return{'no':str(ans['no'])[:120]}
+    st=ans.get('style');w=ans.get('wall','')
+    if st in STYLES and isinstance(w,str) and len(w)==7 and w[0]=='#':return{'style':st,'wall':w.lower()}
+    return{'no':'This photo could not be read'}
+def read_player(jpeg,force_closer=False):
+    # quick read first; escalate to multi-crop closer.py when asked or when the wall/shop check disagrees
+    if force_closer:
+        import closer as C;return normalize(C.read(jpeg))
+    r=read(jpeg,every=False)
+    if 'no' in r:return normalize(r)
+    try:
+        pic,_,_=ready(jpeg)
+        m=ask(COLOURS[0],pic,COLOURS[1])
+        chk=again(pic,r['style'],m['material'])
+        if chk.get('doubt'):
+            import closer as C
+            return normalize(C.read(jpeg))
+        r={'style':chk['style'],'wall':r['wall']}
+    except (ImportError,OSError,ValueError,KeyError):
+        pass
+    return normalize(r)
 def main():
-    once='--once' in sys.argv;head={'Authorization':'Bearer '+KEY}
+    once='--once' in sys.argv;use_closer='--closer' in sys.argv or os.environ.get('CLOSER')=='1';head={'Authorization':'Bearer '+KEY}
     if not KEY:sys.exit('WORK_KEY is missing')
     while True:
         wait=5
@@ -88,7 +112,7 @@ def main():
                 w=post(SERVER+'/work',{},head)
                 if w.get('id'):
                     t=time.time()
-                    try:a=read(base64.b64decode(w['jpeg']))
+                    try:a=read_player(base64.b64decode(w['jpeg']),use_closer)
                     except (OSError,Image.DecompressionBombError) as e:
                         if isinstance(e,urllib.error.URLError):raise # Gemma did not answer: the photo stays in the queue
                         a={'no':'This photo could not be read'}

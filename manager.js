@@ -624,7 +624,19 @@ function ensureUI(){
         #mgTabs button{flex:0 0 auto;padding:2px 8px;font-size:11px}
         #mgTop{font-size:11px;padding:4px 6px}
         #mgBody{padding:6px;font-size:11px}
-      }`;
+      }
+      #mgWrap{padding-top:env(safe-area-inset-top);padding-bottom:max(28px,calc(26px + env(safe-area-inset-bottom)))!important}
+      #mgStats{display:flex;flex-wrap:wrap;gap:4px 10px;flex:1 1 200px;align-items:center}
+      #mgBody{overflow-x:auto;-webkit-overflow-scrolling:touch}
+      @media(max-width:720px){
+        #mgTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap}
+        #mgStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #mgStats::-webkit-scrollbar,#mgTabs::-webkit-scrollbar{display:none}
+        #mgTop>*:not(#mgStats){flex:0 0 auto}
+        #mgTabs{flex-wrap:nowrap!important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+      }
+      @media(pointer:coarse){#mgWrap button{min-height:36px!important}}
+      `;
     document.head.append(css)}
   const wrap=el('div','gui');wrap.id='mgWrap';
   const top=el('div','');top.id='mgTop';
@@ -639,7 +651,8 @@ function renderUI(){
   const top=$('mgTop'),tabs=$('mgTabs'),body=$('mgBody');if(!top||!tabs||!body)return;
   const C=clubById(G.clubId);
   top.textContent='';
-  const chip=(l,v,c)=>{const s=el('span','');s.style.whiteSpace='nowrap';s.innerHTML=`<small style="opacity:.75">${l}</small> <b style="color:${c||'#ffd23c'}">${v}</b>`;top.append(s)};
+  const stats=el('div','');stats.id='mgStats';top.append(stats);
+  const chip=(l,v,c)=>{const s=el('span','');s.style.whiteSpace='nowrap';s.innerHTML=`<small data-notr style="opacity:.75">${l}</small> <b style="color:${c||'#ffd23c'}">${v}</b>`;stats.append(s)};
   chip('⚽',`${C.n} · ${G.year}`,'#ffd23c');
   chip(tr('Budget'),fmtM(G.budget),'#37d67a');
   chip(tr('The board'),G.board+'%','#38bdf8');

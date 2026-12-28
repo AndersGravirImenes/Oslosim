@@ -10,7 +10,7 @@ const show=P=>O.setFronts(wire(),new Set(P.flatMap(p=>[...(home&&at&&p[0]===at[0
 async function tileOf(q){for(const k of tilesOf((q.bb[0]+q.bb[2])/2,(q.bb[1]+q.bb[3])/2)){const[i,j]=k.split(',').map(Number);if((await K.outlines(i,j)).includes(q))return k}return''}
 const known=L=>(L||[]).filter(f=>Array.isArray(f)&&isFinite(f[0])&&isFinite(f[1])&&Object.hasOwn(KIND,f[2])&&/^#[0-9a-f]{6}$/.test(f[3]));
 // from the server, together with the shared houses
-function set(L,can){ready=!!can&&!self.OSLO_APP;const was=list;list=known(L);const k=f=>f.join(),A=new Set(was.map(k)),B=new Set(list.map(k)),ch=[...was.filter(f=>!B.has(k(f))),...list.filter(f=>!A.has(k(f)))];if(ch.length)show(ch)}
+function set(L,can){ready=!!can&&(!self.OSLO_APP||!!self.OSLO_APP_BRIDGE);const was=list;list=known(L);const k=f=>f.join(),A=new Set(was.map(k)),B=new Set(list.map(k)),ch=[...was.filter(f=>!B.has(k(f))),...list.filter(f=>!A.has(k(f)))];if(ch.length)show(ch)}
 // the same point for everybody who takes a photo of the same building: its middle, or the point inside that is closest to it
 function middle(r){let A=0,X=0,Y=0;const n=r.length,x0=r[0],y0=r[1];for(let i=0,j=n-2;i<n;j=i,i+=2){const ax=r[j]-x0,ay=r[j+1]-y0,bx=r[i]-x0,by=r[i+1]-y0,c=ax*by-bx*ay;A+=c;X+=(ax+bx)*c;Y+=(ay+by)*c}
   let p=[x0+X/(3*A||1),y0+Y/(3*A||1)];if(!K.inside(r,...p)){let u0=1e9,v0=1e9,u1=-1e9,v1=-1e9,d=1e9,q=p;for(let i=0;i<n;i+=2){u0=Math.min(u0,r[i]);u1=Math.max(u1,r[i]);v0=Math.min(v0,r[i+1]);v1=Math.max(v1,r[i+1])}

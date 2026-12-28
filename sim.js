@@ -54,7 +54,7 @@ class City{
     const each=(e,i,f)=>{const p=e.p,k=(v,o,m)=>clamp((v-o)/50|0,0,m-1),x0=k(Math.min(p[i*3],p[i*3+3]),X,this.W),x1=k(Math.max(p[i*3],p[i*3+3]),X,this.W),y0=k(Math.min(p[i*3+1],p[i*3+4]),Y,this.H),y1=k(Math.max(p[i*3+1],p[i*3+4]),Y,this.H);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)f(y*this.W+x)};
     n=0;for(const e of R.E)for(let i=0;i<e.c.length-1;i++){sE[n]=e.i;sI[n++]=i;each(e,i,c=>cnt[c+1]++)}
     for(let i=0;i<this.W*this.H;i++)cnt[i+1]+=cnt[i];const li=this.li=new Uint32Array(cnt[this.W*this.H]),q=cnt.slice();for(let s=0;s<n;s++)each(R.E[sE[s]],sI[s],c=>li[q[c]++]=s);this.cnt=cnt;
-    this.traffic=[];this.trams=[];this.svc=[];this.peds=[];this.idle=[];this.t=0;this.pt=0;this.threats=[];this.gone=[];this.sunk=[];this.taken=[];this.agents=[];
+    this.traffic=[];this.trams=[];this.svc=[];this.peds=[];this.wildlife=[];this.idle=[];this.t=0;this.pt=0;this.threats=[];this.gone=[];this.sunk=[];this.taken=[];this.agents=[];
   }
   // called once the tram and bus lines are known: no car lane runs against a tram or bus on a one-way street
   prepare(against){for(const e of this.R.E)if(e.f&1&&e.k<=6){const n=this.nl(e);let L=null;for(let i=0;i<n;i++){const o=this.lat(e,n,i);let bad=0;for(const t of[.2,.5,.8]){const q=this.lane(e,1,e.L*t,o);if(against(q.x,q.y,Math.atan2(q.dy,q.dx)))bad++}if(bad)L=L||[...Array(n).keys()];if(bad)L=L.filter(v=>v!==i)}if(L)e.ln=L}this.flow();this.signals()}
@@ -64,7 +64,7 @@ class City{
   flow(){const E=this.R.E,A=this.go=new Uint8Array(E.length*2),D=new Float32Array(E.length*4);for(const e of E){if(!this.open(e))continue;A[e.i*2]=1;if(!(e.f&1))A[e.i*2+1]=1;const a=this.at(e,0),b=this.at(e,e.L);D.set([a.dx,a.dy,b.dx,b.dy],e.i*4)}
     for(let pass=0;pass<60;pass++){let ch=0;for(const e of E)for(const d of[1,-1]){const k=e.i*2+(d<0?1:0);if(!A[k])continue;const n=d>0?e.b:e.a,o=e.i*4+(d>0?2:0),ux=D[o]*d,uy=D[o+1]*d;let ok=false;for(const f of this.adj[n]){if(f===e)continue;for(const g of[1,-1]){if((g>0?f.a:f.b)!==n||!A[f.i*2+(g<0?1:0)])continue;const q=f.i*4+(g>0?0:2);if((ux*D[q]+uy*D[q+1])*g>=-.5){ok=true;break}}if(ok)break}if(!ok){A[k]=0;ch++}}if(!ch)break}}
   take(t,i){this.taken.push([t,i,t.cars[i*6]]);t.cars[i*6]=-1e6}
-  clear(){this.gone=[];this.sunk=[];this.traffic=[];this.trams=[];this.peds=[];this.warm=false}
+  clear(){this.gone=[];this.sunk=[];this.traffic=[];this.trams=[];this.peds=[];this.wildlife=[];this.warm=false}
   // visit road segments within r of a point
   scan(x,y,r,f){
     const E=this.R.E,W=this.W,x0=clamp((x-r-this.X)/50|0,0,W-1),x1=clamp((x+r-this.X)/50|0,0,W-1),y0=clamp((y-r-this.Y)/50|0,0,this.H-1),y1=clamp((y+r-this.Y)/50|0,0,this.H-1);
@@ -290,8 +290,27 @@ class City{
     for(let i=this.gone.length;i--;){const c=this.gone[i];c.out=(c.out===undefined?1:c.out)-dt/1.4;if(c.out<=0)this.gone.splice(i,1)}
     for(let i=this.idle.length;i--;){const c=this.idle[i];if(c.dyn>0){this.slide(c,dt,world);if(this.lost(c))this.idle.splice(i,1);else if(hyp(c.vx,c.vy)<.05&&Math.abs(c.om)<.05)c.dyn-=dt}}
     for(let i=this.sunk.length;i--;){const c=this.sunk[i],big=c.ty<8,k=Math.exp(-(big?1.9:3.2)*dt);c.t+=dt;c.vx*=k;c.vy*=k;c.om*=k;const x=c.x+c.vx*dt,y=c.y+c.vy*dt;if(world.wet(x,y)>.55){c.x=x;c.y=y}c.a+=c.om*dt;c.d=sunk(c.t,big);if(big)c.pitch+=(-.34-c.pitch)*Math.min(1,dt*1.6);if((c.nb-=dt)<=0&&c.t<3){c.nb=.6;world.wave(c.x,c.y,big?.4:.28)}if(c.t>5)this.sunk.splice(i,1)}
-    this.rail(dt,cam,view);this.contacts();this.people(dt,pl,cam,view);
+    this.rail(dt,cam,view);this.contacts();this.people(dt,pl,cam,view);this.updateWildlife(dt,pl,cam,tun);
     for(let i=this.idle.length;i--;)if(hyp(this.idle[i].x-cam.x,this.idle[i].y-cam.y)>view+900)this.idle.splice(i,1);
+  }
+  // lightweight client-side Oslo wildlife: circling fjord seagulls, park dogs, and rare Nordmarka moose
+  updateWildlife(dt,pl,cam,tun){
+    const L=this.wildlife,W=this.world;if(tun||cam.h>280){L.length=0;return}
+    for(let i=L.length;i--;){const a=L[i];if(hyp(a.x-cam.x,a.y-cam.y)>260){L.splice(i,1);continue}
+      a.t+=dt;
+      if(a.ty===49){a.a+=a.w*dt;a.x=a.cx+Math.cos(a.a)*a.r;a.y=a.cy+Math.sin(a.a)*a.r;a.z=a.h+Math.sin(a.t*1.2+a.ph)*1.6;a.roll=-Math.sign(a.w)*0.22+Math.sin(a.t*3.2+a.ph)*0.08;a.pitch=Math.cos(a.t*1.2+a.ph)*0.06}
+      else{const dx=a.x-pl.x,dy=a.y-pl.y,pd=hyp(dx,dy);if(a.ty===50&&pd<12&&pd>.1){a.ta=Math.atan2(dy,dx);a.sp=2.8;a.nt=2.2}
+        else if((a.nt-=dt)<=0){a.nt=a.ty===31?2+Math.random()*3:3+Math.random()*5;a.ta=a.a+(Math.random()-.5)*2.4;a.sp=Math.random()<(a.ty===31?.25:.45)?0:a.ty===31?2.1:1.1}
+        const da=wrap(a.ta-a.a);a.a+=clamp(da,-dt*2.4,dt*2.4);const nx=a.x+Math.cos(a.a)*a.sp*dt,ny=a.y+Math.sin(a.a)*a.sp*dt,m=W.mat(nx,ny);
+        const ok=a.ty===31?(m===0||m===16||m===1):(m===2||m===14||m===0||m===1);
+        if(ok&&!W.deep(nx,ny)&&!this.roadAt(nx,ny,0)){a.x=nx;a.y=ny;a.z=a.sp>0?Math.abs(Math.sin(a.t*(a.ty===31?9:5)))*(a.ty===31?.08:.05):0}else{a.ta=a.a+Math.PI*.75;a.nt=1.2;a.z=0}}
+    }
+    if(L.length<14&&(this.wt=(this.wt||0)-dt)<=0){this.wt=.85;const rx=cam.x+(Math.random()-.5)*320,ry=cam.y+(Math.random()-.5)*320,m=W.mat(rx,ry);
+      if(hyp(rx-cam.x,ry-cam.y)>25){
+        if((ry<180||m===9)&&L.filter(a=>a.ty===49).length<7){const r=18+Math.random()*28,a=Math.random()*6.283;L.push({ty:49,cx:rx,cy:ry,r,h:12+Math.random()*14,w:(Math.random()<.5?1:-1)*(.28+Math.random()*.22),a,x:rx+Math.cos(a)*r,y:ry+Math.sin(a)*r,z:16,c:[.95,.95,.98],t:0,ph:Math.random()*6.28,roll:0,pitch:0})}
+        else if((m===0||m===16)&&L.filter(a=>a.ty===31).length<5&&!this.roadAt(rx,ry,0)){const coats=[[.68,.46,.24],[.28,.20,.14],[.82,.72,.52],[.45,.32,.20]];L.push({ty:31,x:rx,y:ry,z:0,a:Math.random()*6.28,ta:0,sp:1.4,nt:2,c:coats[Math.random()*coats.length|0],t:0})}
+        else if((m===2||m===14||ry>4200)&&L.filter(a=>a.ty===50).length<2&&!this.roadAt(rx,ry,0)){L.push({ty:50,x:rx,y:ry,z:0,a:Math.random()*6.28,ta:0,sp:0.8,nt:3,c:[.24,.15,.09],t:0})}
+      }}
   }
   // back onto the line if it still points the right way, otherwise it stays where it stopped
   rejoin(c,i){let b=1e9,s=c.s;for(let k=-8;k<16;k++){const q=c.T.at(clamp(c.s+k,1,c.T.end-1),P1),d=hyp(q.x-c.x,q.y-c.y);if(d<b){b=d;s=clamp(c.s+k,1,c.T.end-1)}}const X=c.x,Y=c.y,A=c.a;c.T.at(s,P1);if(b<2.4&&Math.abs(wrap(A-P1.h))<.4){c.s=s;c.ex=c.ey=c.ea=0;this.pose(c);c.ex=X-c.x;c.ey=Y-c.y;c.ea=wrap(A-c.a);c.x=X;c.y=Y;c.a=A;c.dyn=0;c.v=0;c.acc=0;c.wait=0}else{this.traffic.splice(i,1);c.dyn=0;c.T=null;c.on=this.t+4+Math.random()*4;this.idle.push(c)}}
@@ -370,14 +389,14 @@ const sunk=(t,big)=>big?.5*(1-Math.exp(-t*5))+.05*Math.sin(t*7)*Math.exp(-t)+Mat
 class Player{
   constructor(city,world){this.city=city;this.world=world;this.x=this.y=this.z=this.vz=0;this.a=0;this.vx=this.vy=this.om=0;this.car=null;this.tun=false;this.ph=0;this.steer=0;this.road=null;this.skids=[];this.wait=this.ride=null;this.busy=0;this.puff=1;this.boost=0;this.roll=this.pitch=0;this.hurt=null;this.down=0;this.shake=0}
   body(){const b=this._b||(this._b={me:true});b.x=this.x;b.y=this.y;b.z=this.z;b.a=this.a;b.vx=this.vx;b.vy=this.vy;b.om=this.om;b.ty=this.car.ty;b.tun=this.tun;b.road=this.road;b.own=b;return b}
-  place(x,y){const ok=e=>e.k<=7&&!(e.f&4),ped=e=>(e.k===8||e.k===10)&&!(e.f&4),n=this.city.near(x,y,60,e=>e.k<=6&&ok(e)&&e.L>15)||this.city.near(x,y,85,ok)||this.city.near(x,y,110,ped);this.reset();this.fresh={x,y,t:0};
-    if(n){const q=this.city.lane(n.e,1,clamp(n.s,2,Math.max(2,n.e.L-2)),n.e.k>7?0:n.e.w/2+Math.max(.6,n.e.s*.5));this.x=q.x;this.y=q.y;this.z=q.z;this.a=Math.atan2(q.dy,q.dx);this.road=n.e}else{this.x=x;this.y=y;this.z=0}}
-  // a good place to start: open sky, dry ground, no wall close by, and at least 30 m to walk without going under a roof
+  place(x,y){const ok=e=>e.k<=7&&!(e.f&4),ped=e=>(e.k===8||e.k===10)&&!(e.f&4),n=this.city.near(x,y,18,e=>ok(e)||ped(e));this.reset();this.fresh={x,y,t:0};
+    if(n){const q=this.city.lane(n.e,1,clamp(n.s,2,Math.max(2,n.e.L-2)),n.e.k>7?0:n.e.w/2+Math.max(.6,n.e.s*.5));this.x=q.x;this.y=q.y;this.z=q.z;this.a=Math.atan2(q.dy,q.dx);this.road=n.e}else{this.x=x;this.y=y;this.z=0;this.road=null}}
+  // a good place to start: open sky, dry ground, no wall close by, and at least 30 m to walk without going under a roof (narrow piers/quays need >= 18 cells)
   airy(x,y,walk=true){
     const W=this.world,m=W.mat(x,y);if(W.roof(x,y)||m===200||m===9||m===203)return false;let h=false;W.walls(x,y,.7,()=>h=true);if(h)return false;if(!walk)return true;
-    const q=.7,N=48,S=2*N+1,seen=new Uint8Array(S*S),Q=[N*S+N];seen[Q[0]]=1;
-    for(let k=0;k<Q.length;k++){const c=Q[k],i=c%S-N,j=(c/S|0)-N;if(i*i+j*j>43*43)return true;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=c+a+b*S;if(seen[n])continue;seen[n]=1;const X=x+(i+a)*q,Y=y+(j+b)*q;if(W.roof(X,Y)||W.deep(X,Y))continue;let hit=false;W.walls(X,Y,.36,()=>hit=true);if(!hit)Q.push(n)}}
-    return false}
+    const pier=m===20||m===3||m===205,q=.7,N=48,S=2*N+1,seen=new Uint8Array(S*S),Q=[N*S+N];seen[Q[0]]=1;
+    for(let k=0;k<Q.length;k++){const c=Q[k],i=c%S-N,j=(c/S|0)-N;if(i*i+j*j>43*43||pier&&k>=18&&i*i+j*j>14*14)return true;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=c+a+b*S;if(seen[n])continue;seen[n]=1;const X=x+(i+a)*q,Y=y+(j+b)*q;if(W.roof(X,Y)||W.deep(X,Y))continue;let hit=false;W.walls(X,Y,.36,()=>hit=true);if(!hit)Q.push(n)}}
+    return pier&&Q.length>=18}
   // once the streets around are loaded: if the chosen spot is under a roof, in water or walled in, take the nearest open quay, path or street instead
   settle(dt){
     const W=this.world,f=this.fresh,C=this.city,near=(x,y,r)=>W.ready(x-r,y-r)&&W.ready(x+r,y-r)&&W.ready(x-r,y+r)&&W.ready(x+r,y+r);if(!near(this.x,this.y,40)&&(f.t+=dt)<8)return;

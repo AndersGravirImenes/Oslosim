@@ -1623,7 +1623,19 @@ function ensureUI(){
         #rcSubTools,#rcMainTools{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;scrollbar-width:none}
         #rcSubTools button,#rcMainTools button{flex:0 0 auto;padding:2px 7px;font-size:11px}
         #rcTop{padding:4px 6px;gap:3px 6px;font-size:11px}
-      }`;
+      }
+      #rcWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+      #rcModal{max-width:calc(100vw - 16px)!important;max-height:85dvh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+      @media(max-width:720px){
+        #rcTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:4px 6px!important}
+        #rcTop>*:not(#rcStats){flex:0 0 auto}
+        #rcStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #rcStats::-webkit-scrollbar{display:none}
+        #rcBot{padding:4px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important}
+        #rcSubTools,#rcMainTools{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+      }
+      @media(pointer:coarse){#rcWrap button{min-height:36px!important}}
+      `;
     document.head.append(css)}
   const wrap=el('div','gui');wrap.id='rcWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#1b2e26;color:#f4f7fa;font-family:Overpass,sans-serif';
@@ -1692,7 +1704,7 @@ function ensureUI(){
     const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
     if(G.pointers.has(e.pointerId))G.pointers.set(e.pointerId,[sx,sy]);
     if(G.pointers.size===2){const[a,b]=[...G.pointers.values()],d=hyp(a[0]-b[0],a[1]-b[1]);if(G.pinchD>10)G.zoom=clamp(G.zoom*(d/G.pinchD),0.45,1.8);G.pinchD=d;return}
-    if(G.drag){const dx=sx-G.drag.sx,dy=sy-G.drag.sy;if(hyp(dx,dy)>5)G.drag.moved=true;if(G.drag.moved&&(G.drag.forcePan||G.tool==='inspect')){G.camX=G.drag.px-dx/G.zoom;G.camY=G.drag.py-dy/G.zoom;return}}
+    if(G.drag){const dx=sx-G.drag.sx,dy=sy-G.drag.sy;if(hyp(dx,dy)>8)G.drag.moved=true;if(G.drag.moved&&(G.drag.forcePan||G.tool==='inspect')){G.camX=G.drag.px-dx/G.zoom;G.camY=G.drag.py-dy/G.zoom;return}}
     G.hover=screenToGrid(sx,sy)});
   const endP=e=>{
     G.pointers.delete(e.pointerId);if(G.pointers.size<2)G.pinchD=0;

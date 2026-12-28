@@ -205,17 +205,30 @@ function build(ti,tj,text){
   const ring=()=>{const n=r.u(),a=[];for(let i=0;i<n;i++){r.p();a.push(r.x/10,r.y/10)}return a};
   // ---- ground
   quad(I[0],...[[0,0],[1000,0],[1000,1000],[0,1000]].map(q=>M.v(q[0],q[1],0,0,0,0,0,UP,rgbm(0,0,0,1))));
-  const water=[],parks=[],WI=[],WS=[];let gn=0;const HG=(x,y)=>hgt(x+ox,y+oy);
+  const water=[],sea=[],piers=[],parks=[],WI=[],WS=[];let gn=0;const HG=(x,y)=>hgt(x+ox,y+oy);
+  const gpolys=[];
   for(let n=r.u();n--;){
     const m=r.c(),lv=m===9?r.u():0,rings=[];for(let q=r.u();q--;)rings.push(ring());rings.lv=lv?(lv-1000)/100:null;
     if(rings[0].length<6)continue;
     const fl=[],ho=[];for(const q of rings){if(q!==rings[0])ho.push(fl.length/2);for(const v of q)fl.push(v)}
-    const t=cut(fl,ho),b=M.n,col=rgbm(rand()*255|0,0,0,m),z=++gn*.0002+.001;
+    const t=cut(fl,ho),col=rgbm(rand()*255|0,0,0,m),z=++gn*.0002+.001;
+    gpolys.push({m,rings,fl,ho,t,col,z});
+    fill(ras,rings,m);
+    if(m===9){water.push(rings);if(rings.lv===0)sea.push(rings)}if(m===16)parks.push(rings[0]);
+  }
+  const inSea=(x,y)=>sea.some(R=>inRing(R[0],x,y)&&!R.slice(1).some(h=>inRing(h,x,y)));
+  for(const g of gpolys){
+    const{m,rings,fl,t,col,z}=g;let deck=0;
+    if(m===20||m===3){const o=rings[0];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,lo=1e9;
+      for(let i=0;i<o.length;i+=2){const x=o[i],y=o[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;const h=HG(x,y);if(h<lo)lo=h}
+      if(m===20&&lo<1.8&&sea.length)deck=0.55;
+      else if(m===3&&sea.length&&x1-x0<160&&y1-y0<160&&lo<1.2){let wet=false;for(let i=0;i<o.length&&!wet;i+=2)if(inSea(o[i],o[i+1])||inSea(o[i]+2,o[i+1])||inSea(o[i]-2,o[i+1])||inSea(o[i],o[i+1]+2)||inSea(o[i],o[i+1]-2))wet=true;if(wet)deck=0.65}}
+    if(deck){piers.push({m,rings,deck});continue}
+    const b=M.n;
     if(m===9){const fx=rings.lv!==null;for(let i=0;i<fl.length;i+=2)M.v(fl[i],fl[i+1],fx?rings.lv:.26,0,0,0,0,UP,col);for(const i of t)(fx?WI:I[0]).push(b+i)}
     else{for(let i=0;i<fl.length;i+=2)M.v(fl[i],fl[i+1],z,0,0,0,0,UP,col);for(const i of t)I[0].push(b+i)}
-    fill(ras,rings,m);
-    if(m===9)water.push(rings);if(m===16)parks.push(rings[0]);
   }
+  for(const p of piers)fill(ras,p.rings,p.m);
   for(const h of HOMES)if(h.land&&h.t===ti+'_'+tj)for(const q of h.land)fill(ras,[q.map((v,i)=>v-(i&1?oy:ox))],205);
   const quay=[],noq=HOMES.flatMap(h=>h.t===ti+'_'+tj&&h.quay||[]),shore=(x,y)=>noq.some(([a,b,r])=>Math.hypot(a-ox-x,b-oy-y)<r);for(const rings of water)rings.forEach((q,h)=>{
     const wl=rings.lv,SI=wl===null?I[3]:WS,sz=wl===null?.3:wl+.012;
@@ -241,6 +254,17 @@ function build(ti,tj,text){
   for(const[ax,ay,bx,by,ex,ey,ta,tb,wl,l]of Q2){if(noq.length&&shore((ax+bx)/2,(ay+by)/2))continue;const cov=onRoad((ax+bx)/2+ex*1.2,(ay+by)/2+ey*1.2);const c=rgbm(150,146,138,28),N=nrm(-ex,-ey,0),e=2.6,cp=rgbm(0,0,0,22);
     quad(K,B.v(bx,by,wl-.5,0,-.5,0,1,N,c),B.v(ax,ay,wl-.5,l,-.5,0,1,N,c),B.v(ax,ay,ta,l,ta-wl,0,1,N,c),B.v(bx,by,tb,0,tb-wl,0,1,N,c));
     if(!cov)quad(J[0],M.v(ax,ay,ta+.03,0,0,0,0,UP,cp),M.v(bx,by,tb+.03,0,l,0,0,UP,cp),M.v(bx+ex*e,by+ey*e,tb+.03,e,l,0,0,UP,cp),M.v(ax+ex*e,ay+ey*e,ta+.03,e,0,0,0,UP,cp))}
+  // coastal piers and small quays lifted cleanly above sea-level water
+  for(const{m,rings,deck}of piers){
+    const fl=[],ho=[];for(const q of rings){if(q!==rings[0])ho.push(fl.length/2);for(const v of q)fl.push(v)}
+    const t=cut(fl,ho),b=M.n,tc=rgbm(rand()*255|0,0,0,m===20?20:22);
+    for(let i=0;i<fl.length;i+=2)M.v(fl[i],fl[i+1],Math.max(HG(fl[i],fl[i+1])+(m===20?.08:.06),deck),0,0,0,0,UP,tc);
+    for(const i of t)J[0].push(b+i);
+    const sc=m===20?rgbm(104,76,52,23):rgbm(144,140,132,28),q=rings[0],n=q.length,sg=area(q)>0?1:-1;
+    for(let i=0,j=n-2;i<n;j=i,i+=2){const ax=q[j],ay=q[j+1],bx=q[i],by=q[i+1],l=Math.hypot(bx-ax,by-ay);if(l<.4)continue;
+      const N=nrm((by-ay)/l*sg,-(bx-ax)/l*sg,0),za=Math.max(HG(ax,ay)+(m===20?.08:.06),deck),zb=Math.max(HG(bx,by)+(m===20?.08:.06),deck);
+      quad(K,B.v(ax,ay,-.35,0,0,0,1,N,sc),B.v(bx,by,-.35,l,0,0,1,N,sc),B.v(bx,by,zb,l,zb+.35,0,1,N,sc),B.v(ax,ay,za,0,za+.35,0,1,N,sc))}
+  }
   r.reset();
   const trees=[],lamps=[],cars=[];
   // a building whose roof was measured from the air: exact planes, steps, dormers and towers

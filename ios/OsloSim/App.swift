@@ -1,6 +1,7 @@
 // The game as an iPhone and iPad app: one web view, and the whole city inside the app (see files.sh). The game itself is the same files as on oslosim.no.
 import SwiftUI
 import WebKit
+import AuthenticationServices
 
 @main struct OsloSimApp: App {
     var body: some Scene {
@@ -34,8 +35,8 @@ struct Game: UIViewRepresentable {
     func makeCoordinator() -> Guide { Guide() }
     func makeUIView(context: Context) -> WKWebView {
         let c = WKWebViewConfiguration(); c.setURLSchemeHandler(Files(), forURLScheme: "oslo"); c.allowsInlineMediaPlayback = true
-        // app.js reads this: no button for the home screen, and nothing is missing without a network
-        c.userContentController.addUserScript(WKUserScript(source: "self.OSLO_APP='ios'", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // app.js reads this: no button for the home screen, and nothing is missing without a network; OSLO_APP_BRIDGE enables login & camera
+        c.userContentController.addUserScript(WKUserScript(source: "self.OSLO_APP='ios';self.OSLO_APP_BRIDGE=1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let v = WKWebView(frame: .zero, configuration: c); v.navigationDelegate = context.coordinator; v.uiDelegate = context.coordinator
         v.isOpaque = false; v.backgroundColor = .clear; v.scrollView.contentInsetAdjustmentBehavior = .never; v.scrollView.bounces = false; v.allowsLinkPreview = false
         #if DEBUG
@@ -46,13 +47,25 @@ struct Game: UIViewRepresentable {
     func updateUIView(_ v: WKWebView, context: Context) {}
 }
 
-final class Guide: NSObject, WKNavigationDelegate, WKUIDelegate {
-    // other sites open in the browser, so that nobody gets stuck on one inside the game
+final class Guide: NSObject, WKNavigationDelegate, WKUIDelegate, ASWebAuthenticationPresentationContextProviding {
+    private var auth: ASWebAuthenticationSession?
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+    }
+    // other sites open in the browser; /login/ uses ASWebAuthenticationSession returning to oslosim://login
     func webView(_ v: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler done: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         guard let u = a.request.url, a.targetFrame?.isMainFrame ?? true, ["http", "https", "mailto"].contains(u.scheme ?? "") else { return done(.allow) }
-        done(.cancel); UIApplication.shared.open(login(u) ? URL(string: "https://oslosim.no/")! : u)
+        done(.cancel)
+        if login(u) {
+            let s = ASWebAuthenticationSession(url: u, callbackURLScheme: "oslosim") { [weak v] callback, _ in
+                guard let v, let callback, var comps = URLComponents(url: Files.start, resolvingAgainstBaseURL: false) else { return }
+                let back = URLComponents(url: callback, resolvingAgainstBaseURL: false)
+                comps.query = back?.query; comps.fragment = back?.fragment
+                if let next = comps.url { Task { @MainActor in v.load(URLRequest(url: next)) } }
+            }
+            s.presentationContextProvider = self; s.prefersEphemeralWebBrowserSession = false; auth = s; s.start()
+        } else { UIApplication.shared.open(u) }
     }
-    // the log-in can only come back to the web page
     private func login(_ u: URL) -> Bool { u.host == "hus.oslosim.no" && u.path.hasPrefix("/login/") }
     // links that ask for a new window
     func webView(_ v: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures w: WKWindowFeatures) -> WKWebView? {
