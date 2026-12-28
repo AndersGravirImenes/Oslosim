@@ -3,7 +3,20 @@
 let EXTRA=[];
 const extraAxes=h=>{const l=Math.hypot(h.u[0],h.u[1]),a=h.u[0]/l,b=h.u[1]/l,s=h.flip?-1:1;return{a,b,s,at:(u,v)=>[h.origin[0]+a*u-b*s*v,h.origin[1]+b*u+a*s*v]}};
 // is this ordinary building replaced by one of ours? Coordinates inside the tile
-const replaced=(ring,ox,oy)=>EXTRA.some(h=>(h.hide||[]).some(([x,y])=>inRing(ring,x-ox,y-oy)));
+const replaced=(ring,ox,oy)=>EXTRA.some(h=>(h.hide||[]).some(([x,y])=>inRing(ring,x-ox,y-oy))||h.name&&covers(h,ring,ox,oy));
+// A landmark takes the place of every old building it covers most of, also the pieces nobody has put a point in with `hide`,
+// and every small piece it cuts into, such as an old tower or an annex (SMALL is in square metres).
+// Only walls that begin near the ground count, so a bridge, a roof or a stand high up hides nothing. The houses of players have no name, and hide only the one they stand for
+const COVER=.5,SMALL=400,SHAPE=new Map();
+function shapeOf(h){let q=SHAPE.get(h);if(q)return q;q=[];let R=0;const add=(d,r)=>{q.push(d);R=Math.max(R,r)};
+  for(const p of h.parts||[]){const z=Array.isArray(p.z)?p.z:p.t==='roof'&&p.wall?[p.z,p.z+p.h]:null;
+    if(p.r&&z&&/^(box|storey|roof)$/.test(p.t)&&z[1]-z[0]>2.5&&z[0]<4){const[a,b,c,d]=p.r;add([Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)],Math.hypot(Math.max(Math.abs(a),Math.abs(c)),Math.max(Math.abs(b),Math.abs(d))))}
+    else if(p.t==='round'){const Z=p.rings.map(k=>k[1]),lo=Math.min(...Z),r=Math.max(...p.rings.map(k=>k[0]))*Math.max(...p.stretch||[1]);if(Math.max(...Z)-lo>2.5&&lo<4)add([p.at[0],p.at[1],r],Math.hypot(...p.at)+r)}}
+  q.R=R;SHAPE.set(h,q);return q}
+function covers(h,ring,ox,oy){const S=shapeOf(h);if(!S.length)return false;const X=extraAxes(h),cx=h.origin[0]-ox,cy=h.origin[1]-oy;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<ring.length;i+=2){x0=Math.min(x0,ring[i]);x1=Math.max(x1,ring[i]);y0=Math.min(y0,ring[i+1]);y1=Math.max(y1,ring[i+1])}
+  if(x0>cx+S.R||x1<cx-S.R||y0>cy+S.R||y1<cy-S.R)return false;
+  let n=0,k=0;for(let i=0;i<16;i++)for(let j=0;j<16;j++){const x=x0+(x1-x0)*(i+.5)/16,y=y0+(y1-y0)*(j+.5)/16;if(!inRing(ring,x,y))continue;n++;const dx=x-cx,dy=y-cy,u=X.a*dx+X.b*dy,v=X.s*(X.a*dy-X.b*dx);if(S.some(q=>q.length===3?Math.hypot(u-q[0],v-q[1])<=q[2]+.5:u>=q[0]-.5&&u<=q[2]+.5&&v>=q[1]-.5&&v<=q[3]+.5))k++}
+  return k>0&&(k/n>=COVER||n/256*(x1-x0)*(y1-y0)<SMALL)}
 const lotOf=(h,ox,oy)=>{const X=extraAxes(h);return h.lot.flatMap(([u,v])=>{const p=X.at(u,v);return[p[0]-ox,p[1]-oy]})};
 const MATS={plain:23,stone:30,leaf:29,metal:31,tile:20,slate:21,glass:24,neon:40,gold:41,pool:42,disco:43};
 
