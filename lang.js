@@ -468,6 +468,7 @@ const D={
   'JUMP NOW!':'HOPP NÅ!',
   'Release!':'Slipp!',
   'Run':'Løp',
+  'Share':'Del',
   'in the tunnel':'i tunnelen',...PL,...CASE,...FCASE
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};

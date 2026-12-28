@@ -107,11 +107,17 @@ function curWorld(){
   if(G.ev==='acro'||G.ev==='pipe'||G.ev==='snowball')return hkW(G.u,G.v);
   return dhW(G.s,G.v)}
 
+const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.search+'#'+h;
+  if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
+  else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
+  else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
+const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
+const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 // ---- Hub menu & Tournament
 function menu(){
   if(!st.ready)return;
   G.tour=false;G.tourIdx=0;G.tourScores=[];G.fx=[];G.actHeld=false;
-  ensureSnow();S.mode='sdmenu';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
+  setHash('skidie');ensureSnow();S.mode='sdmenu';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
   enter();document.body.classList.remove('race');panel(null);st.hold=true;pl.reset();
   const p=hkW(95,0);pl.x=p.x;pl.y=p.y;pl.z=0;pl.jump=true;
   snapCam(p.x,p.y,world.hg(p.x,p.y)+14,135,HK_A+.35,.78);
@@ -133,12 +139,12 @@ function menu(){
       const sc=el('em','',b?b+' p':'–');sc.style.cssText='min-width:56px;text-align:right;font-style:normal;font-weight:700';
       r.append(tx,sc);r.onclick=()=>{G.tour=false;brief(ev)};L.append(r)}
     c.append(L);
-    const B=el('div','btns'),m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(m);c.append(B);
+    const B=el('div','btns'),m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(shareBtn('skidie','Ski or Die · Oslo Simulator'),m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0]);return true}}})}
 
 function brief(ev){
   if(!st.ready)return;
-  G.ev=ev;ensureSnow();S.mode='sdbrief';st.hold=true;G.actHeld=false;G.fx=[];
+  G.ev=ev;setHash('skidie/'+ev);ensureSnow();S.mode='sdbrief';st.hold=true;G.actHeld=false;G.fx=[];
   enter();document.body.classList.remove('race');panel(null);
   setupEvent(ev,true);
   const rec=store()[ev]||0;
@@ -154,7 +160,7 @@ function brief(ev){
     c.append(el('p','rules',tr(ctrl)));
     if(rec)c.append(el('p','dim',tr('Your best score')+': '+rec+' p'));
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
-    go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk);c.append(B);
+    go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('skidie/'+ev,'Ski or Die: '+tr(INFO[ev].n)));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function startEvent(ev){
@@ -232,7 +238,7 @@ function finishEvent(summary=''){
       c.append(L);
       const B=el('div','btns'),ag=el('button','pri',tr('Play tournament again')),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};evb.onclick=menu;m.onclick=toMenu;
-      B.append(ag,evb,m);c.append(B);
+      B.append(ag,evb,shareBtn('skidie','Ski or Die · '+tot+' p!'),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700){G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])}return true}}});
     return}
   card(c=>{
@@ -242,10 +248,10 @@ function finishEvent(summary=''){
     const B=el('div','btns');
     if(G.tour){
       const nx=EVENTS[G.tourIdx+1],nb=el('button','pri',tr('Next event')+': '+tr(INFO[nx].n)),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
-      nb.onclick=()=>{G.tourIdx++;brief(nx)};evb.onclick=menu;m.onclick=toMenu;B.append(nb,evb,m);c.append(B);
+      nb.onclick=()=>{G.tourIdx++;brief(nx)};evb.onclick=menu;m.onclick=toMenu;B.append(nb,evb,shareBtn('skidie','Ski or Die · Oslo Simulator'),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700){G.tourIdx++;brief(nx)}return true}}}
     const ag=el('button','pri',tr('Play again')),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
-    ag.onclick=()=>startEvent(G.ev);evb.onclick=menu;m.onclick=toMenu;B.append(ag,evb,m);c.append(B);
+    ag.onclick=()=>startEvent(G.ev);evb.onclick=menu;m.onclick=toMenu;B.append(ag,evb,shareBtn('skidie/'+G.ev,'Ski or Die: '+tr(INFO[G.ev].n)+' · '+score+' p'),m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)startEvent(G.ev);return true}}})}
 
 // ---- Actions & Input

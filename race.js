@@ -101,7 +101,7 @@ $('bGames').onclick=()=>{page('gp');$('bRace').focus({preventScroll:true})};
 if($('bCreate'))$('bCreate').onclick=()=>{page('cp');$('bHome2')?.focus({preventScroll:true})};
 $('bBack').onclick=()=>{const c=$('start').classList.contains('cp');page('');$(c?'bCreate':'bGames')?.focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!st.playing&&S.mode==='menu'&&($('start').classList.contains('gp')||$('start').classList.contains('cp'))&&e.target?.tagName!=='INPUT')$('bBack').click()});
-function toMenu(){page(S.mode==='menu'?($('start').classList.contains('gp')?'gp':$('start').classList.contains('cp')?'cp':''):S.mode!=='free'?'gp':'');Co.stop();Fl.stop();Am.stop();Fi.stop();Hu.stop();Tx.stop();Fn.stop();Sb.stop();St.stop();Bg.stop();Sd.stop();He.stop();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
+function toMenu(){if(/^#(skidie|bislett)(\/|$)/.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}page(S.mode==='menu'?($('start').classList.contains('gp')?'gp':$('start').classList.contains('cp')?'cp':''):S.mode!=='free'?'gp':'');Co.stop();Fl.stop();Am.stop();Fi.stop();Hu.stop();Tx.stop();Fn.stop();Sb.stop();St.stop();Bg.stop();Sd.stop();He.stop();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
 const enter=()=>{O.begin();pl.only=S.mode[0]==='c'&&S.mode!=='count'};
 $('bRace').onclick=()=>{$('bRace').blur();S.full=true;S.live=null;S.times=[];S.via=[];mem.run=null;keep();brief(0)};
 $('bResume').onclick=()=>{const r=mem.run;S.full=true;S.live=null;S.times=r.times.slice();S.via=r.via.slice();brief(r.i)};
@@ -110,7 +110,11 @@ $('bHome').onclick=()=>{$('go').click();if(st.playing)Homes.open()};
 if($('bHome2'))$('bHome2').onclick=$('bHome').onclick;
 if($('bTour2'))$('bTour2').onclick=()=>Homes.tour();
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
-hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bSledRace','bSkiDie','bSlaball','bSprint','bBislett','bPenalty','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;document.querySelectorAll('#quickJump button').forEach(q=>q.disabled=false);menu()};
+const openLink=()=>{const m=/^#(skidie|bislett)(?:\/([a-z]+))?$/.exec(location.hash);if(!m||!st.ready)return false;
+  if(m[1]==='skidie'){if(['acro','pipe','downhill','snowball','tube'].includes(m[2]))Sd.brief(m[2]);else Sd.menu();return true}
+  if(['sprint','hurdles','longjump','javelin','highjump'].includes(m[2]))Bg.brief(m[2]);else Bg.menu();return true};
+addEventListener('hashchange',openLink);
+hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bSledRace','bSkiDie','bSlaball','bSprint','bBislett','bPenalty','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;document.querySelectorAll('#quickJump button').forEach(q=>q.disabled=false);menu();openLink()};
 hooks.free=()=>{S.mode='free';S.live=null;self.OSLO_NET?.raceOver?.();S.wp=[];S.wi=0;S.gps=null;gpsRt=null;gpsArm=false;st.hold=false;card(null);document.body.classList.remove('race')};
 $('bLive').onclick=()=>{const id=Math.random().toString(36).slice(2,10);Net.seen.add(id);Net.room.presence({nm:mem.me,go:{id,t:Date.now()}}).catch(()=>{});Net.online();setTimeout(()=>Net.room?.presence({go:null}).catch(()=>{}),66000);joinLive(id,LOBBY)};
 function joinLive(id,left){self.OSLO_NET?.setLive?.(true,true);Net.online();S.full=true;S.times=[];S.via=[];S.live=id;$('invite').style.display='none';brief(0,left)}

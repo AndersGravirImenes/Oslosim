@@ -83,11 +83,17 @@ function hjCurve(t){
   const du=2*m*(uc-u0)+2*t*(u1-uc),dv=2*m*(vc-v0)+2*t*(v1-vc);
   return{u,v,a:BI_A+Math.atan2(dv,du)}}
 
+const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.search+'#'+h;
+  if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
+  else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
+  else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
+const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
+const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 // ---- Hub menu & Pentathlon
 function menu(){
   if(!st.ready)return;
   G.tour=false;G.tourIdx=0;G.tourScores=[];G.fx=[];G.actHeld=false;G.spaceHeld=false;
-  ensureSummer();S.mode='bgmenu';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
+  setHash('bislett');ensureSummer();S.mode='bgmenu';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
   enter();document.body.classList.remove('race');panel(null);st.hold=true;pl.reset();
   const p=biW(0,-12),fl=biFloor();pl.x=p.x;pl.y=p.y;pl.z=grassZ(p.x,p.y,fl);pl.jump=true;
   snapCam(p.x,p.y,fl+1.5,140,BI_A+.25,.76);
@@ -108,13 +114,13 @@ function menu(){
       b.onclick=()=>{G.tour=false;brief(ev)};
       grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('bislett','Bislett Games · Oslo Simulator'),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){tb.click();return true}}})}
 
 function brief(ev){
   if(!st.ready)return;
   G.ev=ev;G.fx=[];G.actHeld=false;G.spaceHeld=false;
-  ensureSummer();S.mode='bgbrief';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
+  setHash('bislett/'+ev);ensureSummer();S.mode='bgbrief';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
   enter();document.body.classList.remove('race');panel(null);st.hold=true;pl.reset();
   const fl=biFloor();
   const p=ev==='sprint'?biW(-36,-32):ev==='hurdles'?biW(-38,32):ev==='longjump'?biW(-44,-18):ev==='javelin'?biW(-48,0):biW(22,-9);
@@ -134,7 +140,7 @@ function brief(ev){
     c.append(el('p','rules',tr(ctrl)));
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));
-    go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk);c.append(B);
+    go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('bislett/'+ev,'Bislett Games: '+tr(INFO[ev].n)));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function startEvent(ev){
@@ -207,7 +213,7 @@ function finishEvent(pts,mark,summary){
       c.append(L);
       const B=el('div','btns'),ag=el('button','pri',tr('Play Pentathlon again')),hub=el('button','sec',tr('Bislett Games')),me=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};
-      hub.onclick=menu;me.onclick=toMenu;B.append(ag,hub,me);c.append(B);
+      hub.onclick=menu;me.onclick=toMenu;B.append(ag,hub,shareBtn('bislett','Bislett Games · '+tourTot+' p!'),me);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)+(G.tour?' · '+(G.tourIdx+1)+'/5':'')),el('h2','',mark>0?fmtMark(G.ev,mark):G.pts+' p'));
     c.append(el('p','',summary+(bestP?' · '+tr('New personal best!'):'')));
@@ -216,10 +222,10 @@ function finishEvent(pts,mark,summary){
     if(G.tour){
       const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));
       nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};
-      B.append(nx)}
+      B.append(nx,shareBtn('bislett','Bislett Games · Oslo Simulator'))}
     else{
       const ag=el('button','pri',tr('Try again')),hub=el('button','sec',tr('Bislett Games'));
-      ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub)}
+      ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('bislett/'+G.ev,'Bislett Games: '+tr(INFO[G.ev].n)+(mark>0?' · '+fmtMark(G.ev,mark):'')))}
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
