@@ -251,8 +251,9 @@ function onStrideKey(code){
   if(code!==G.lastStride){G.lastStride=code;boostStride(G.ev==='sprint'?1.1:0.95);self.Sound?.tap?.()}}
 
 function triggerFalseStart(){
-  G.falseStarts++;self.Sound?.buzz?.();pl.shake=.5;
-  if(G.falseStarts>=2){G.cd=3.0;G.falseStarts=0;flashMsg(tr('FALSE START! Restarting countdown!'),1600)}
+  if(++G.falseStarts>2)return;self.Sound?.buzz?.();pl.shake=.5;
+  // only the first one stops the countdown: whoever keeps tapping would never get away. After that the runner is late off the line instead
+  if(G.falseStarts===2){flashMsg(tr('FALSE START! You get off late!'),1400);return}
   else{G.cd=Math.max(G.cd,2.2);G.stumbleT=.4;flashMsg(tr('FALSE START! Wait for Go!'),1400)}}
 
 function onPress(){
@@ -332,11 +333,11 @@ function tickCountdown(dt,marksAt,setAt){
   if(G.cd<=0){G.phase='run';(self.Sound?.gun||self.Sound?.crack)?.();setTimeout(()=>{const c=$('count');if(c)c.style.opacity=0},450)}}
 
 function tickSprint(dt,fl){
-  if(G.phase==='cd'){tickCountdown(dt,tr('On your marks…'),1.8);return}
+  if(G.phase==='cd'){tickCountdown(dt,tr('On your marks…'),1.8);if(G.phase==='run')G.stumbleT=G.falseStarts>1?.7:0;return}
   G.t+=dt;
   if(G.stumbleT>0)G.stumbleT-=dt;
   // Smooth cruise with W, faster with rapid Space or A-D tapping
-  const cruise=inp.up?8.4:0;
+  const cruise=inp.up&&!(G.stumbleT>0)?8.4:0;
   if(G.vu<cruise)G.vu=Math.min(cruise,G.vu+7.2*dt);
   else G.vu=Math.max(0,G.vu-(inp.up?1.6:3.2)*dt);
   G.posM=Math.min(100,G.posM+G.vu*dt);

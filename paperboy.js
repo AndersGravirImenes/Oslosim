@@ -4,11 +4,13 @@ const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,to
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
 const hyp=Math.hypot,clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-// Wide straight corridor along Frogner / Bygdøy allé
-const S0={x:-2120,y:1780},E0={x:-2580,y:1480},L=hyp(E0.x-S0.x,E0.y-S0.y);
+// Bygdøy allé itself, from Solli towards Frogner: dead straight all the way
+const S0={x:-1900,y:567.7},E0={x:-2372,y:847.9},L=hyp(E0.x-S0.x,E0.y-S0.y);
 const DX=(E0.x-S0.x)/L,DY=(E0.y-S0.y)/L,A=Math.atan2(DY,DX);
 const toW=(s,v)=>({x:S0.x+DX*s-DY*v,y:S0.y+DY*s+DX*v});
 const ENTRY=toW(0,0);
+// the real cars and buses cannot be hit here, so they are not shown on the street while the game is on
+const clear=(x,y)=>{if(!active())return false;const s=(x-S0.x)*DX+(y-S0.y)*DY,v=(y-S0.y)*DX-(x-S0.x)*DY;return Math.abs(v)<9&&s>-60&&s<L+120};
 const mkRng=seed=>{let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 
 const G={
@@ -85,7 +87,7 @@ function tick(dt){
   if(G.cd>0){G.cd-=dt;return}
   const sx=Math.abs(touch.x)>.08?touch.x:(inp.right?1:0)-(inp.left?1:0);
   const sy=Math.abs(touch.y)>.08?touch.y:(inp.up?1:0)-(inp.down?1:0);
-  G.vu=clamp(G.vu+sy*10*dt,6,20);G.s+=G.vu*dt;G.v=clamp(G.v+sx*11*dt,-7.2,7.2);
+  G.vu=clamp(G.vu+sy*10*dt,6,20);G.s+=G.vu*dt;G.v=clamp(G.v-sx*11*dt,-7.2,7.2);
   for(const t of G.traffic){t.s+=t.spd*dt;if(t.s<10)t.s=L-20;else if(t.s>L-10)t.s=20;
     if(Math.abs(G.s-t.s)<(t.ty===5?7.5:3.2)&&Math.abs(G.v-t.v)<2.1){G.lives--;t.s+=40;pl.shake=.5;self.Sound?.buzz?.();flashMsg(tr('CRASH!')+' ('+G.lives+' '+tr('left')+')',1000);if(G.lives<=0){endGame(false);return}}}
   for(let i=G.papers.length-1;i>=0;i--){
@@ -128,4 +130,4 @@ const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'
 const use=()=>S.mode==='pbplay'?toss():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='pbplay'&&k==='Space'?toss():false;
 if($('bPaperboy'))$('bPaperboy').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,active,flying,menu,start,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:()=>{},use,key,stop(){G.fx=[];restoreWeather()}}}
+return{G,ENTRY,active,clear,flying,menu,start,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:()=>{},use,key,stop(){G.fx=[];restoreWeather()}}}

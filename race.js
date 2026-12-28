@@ -355,9 +355,14 @@ function chase(){const v=S.riv.find(r=>r.rec)||S.riv.find(r=>r.n==='Your best'),
 // ---------- text on screen
 // the score box grows with long lines and the power bar: the hint and the messages stand on top of it
 if(PHONE&&self.ResizeObserver)for(const i of['rh','hint'])new ResizeObserver(()=>{const h=$(i).offsetHeight;if(h)document.body.style.setProperty('--'+i,h+'px')}).observe($(i));
+// the games with a picture of their own do not move the walker: show how fast the rider goes there, or no speed at all
+const speedo=()=>{const m=S.mode,own=[Bg,Sd,Sk,Cg,Cn,Pb,Ul,Oa,Nt].some(G_=>G_.active())||/^(penalty|pkbrief|pkdone)$/.test(m),tr=s=>self.OSLO_LANG?.t(s)||s,g=Sk.G,
+    v=m==='pbplay'?[Pb.G.cd>0?0:Pb.G.vu,'bicycle']:m==='skplay'&&g.ev!=='jam'?[g.cd>0||g.phase==='land'?0:g.vu,'skateboard']:m==='cgplay'&&Cg.G.ev==='surf'?[Cg.G.vu,'surfboard']:m==='sprint'?[St.G.spd,'on foot']:null,B=$('speed');
+  if(v){B.firstChild.textContent=Math.round(v[0]*3.6);B.children[1].textContent='km/h · '+tr(v[1])}else if(m==='sled')B.children[1].textContent='km/h · '+tr('sled');
+  B.style.visibility=!own||v||/^(bg|nt)play$/.test(m)||m==='sdplay'&&Sd.G.ev!=='snowball'?'':'hidden'};
 hooks.hud=()=>{
   const run=S.mode==='run'||S.mode==='count';$('rh').style.display=run?'':'none';$('rank').style.display=run?'':'none';
-  Co.hud();Fl.hud();Am.hud();Fi.hud();Hu.hud();Tx.hud();Sb.hud();St.hud();Bg.hud();Sd.hud();for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt,Ty,Stw,Sm,Rc,Ho,Ha,Rt,Mg])G_.hud();Fn.raceHud();He.hud();document.body.classList.toggle('ride',st.playing&&!!(pl.ride||pl.wait));
+  Co.hud();Fl.hud();Am.hud();Fi.hud();Hu.hud();Tx.hud();Sb.hud();St.hud();Bg.hud();Sd.hud();for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt,Ty,Stw,Sm,Rc,Ho,Ha,Rt,Mg])G_.hud();Fn.raceHud();He.hud();speedo();document.body.classList.toggle('ride',st.playing&&!!(pl.ride||pl.wait));
   if(run){const g=LEG[S.leg],b=mem.best[S.leg]?.t;$('rhLeg').textContent=(S.full?'Leg '+(S.leg+1)+' of 10':'Leg '+(S.leg+1))+' to '+g.b;$('rhT').textContent=fmt(S.clock+S.pen)==='–'?'0:00.0':fmt(S.clock+S.pen);$('rhS').textContent=[S.full?'total '+fmt(sum(S.times)+S.lost+S.clock+S.pen):'',b?'best '+fmt(b):'',S.pen?'fines +'+S.pen+' s':'',S.tries?'try '+(S.tries+1):'',chase()].filter(Boolean).join(' · ');
     const L=[{n:mem.me||'You',c:'#fff',d:away(),me:1},...S.riv.map(r=>S.clock>=r.t?{n:r.n,c:r.c,d:-1e6+r.t,t:r.t}:{n:r.n,c:r.c,d:r.x===undefined?1e9:Math.hypot(g.e[0]-r.x,g.e[1]-r.y)})];
     if(S.live)for(const p of Net.peers)if(p.presence?.r===S.live)L.push({n:Net.peer(p),c:'#fff',live:1,d:(+p.presence.n||0)>S.times.length?-2e6:p.presence.l===S.leg+1&&Number.isFinite(p.presence.x)?Math.hypot(g.e[0]-p.presence.x,g.e[1]-p.presence.y):1e8,tx:'total '+fmt(+p.presence.tot||0,0)});
@@ -413,6 +418,7 @@ const airOf=dt=>St.air()||Bg.air(dt)||Sd.air(dt)||Sk.air(dt)||Cg.air(dt)||Cn.air
 hooks.air=dt=>{const a=airOf(dt);if(!a||!PHONE||innerHeight<innerWidth||!/^(bg|sk|sd|nt|cg|pb)play$/.test(S.mode))return a;const k=a.h*(S.mode==='skplay'&&Sk.G?.ev==='pipe'||S.mode==='sdplay'&&Sd.G?.ev==='snowball'?.4:.3);return{...a,x:a.x-Math.cos(a.yaw)*k,y:a.y-Math.sin(a.yaw)*k}};
 // the games that fill the whole screen with a page of their own: nothing of the city is seen behind them
 const PAGES=[Ty,Stw,Sm,Rc,Ho,Ha,Rt,Mg];hooks.covered=()=>PAGES.some(G_=>G_.active()&&G_.G.uiEl?.style.display==='flex');
+hooks.clear=(x,y)=>Pb.clear(x,y);
 hooks.flying=()=>Bg.flying()||Sd.flying()||Sk.flying()||Cg.flying()||Cn.flying()||Pb.flying()||Ul.flying()||Oa.flying()||Nt.flying()||Ty.flying()||Stw.flying()||Sm.flying()||Rc.flying()||Ho.flying()||Ha.flying()||Rt.flying()||Mg.flying()||He.on||Fl.flying();
 if($('pAct')){$('pAct').onpointerdown=e=>{e.preventDefault();if(S.mode==='bgplay')Bg.setAct(true);else if(S.mode==='sdplay'){Sd.setAct(true);Sd.use()}else if(S.mode==='skplay'){Sk.setAct(true);Sk.use()}else if(S.mode==='cgplay')Cg.setAct(true);else if(S.mode==='cnplay')Cn.use();else if(S.mode==='pbplay')Pb.use();else if(S.mode==='ulplay')Ul.use();else if(S.mode==='oaplay')Oa.setAct(true);else if(S.mode==='ntplay'){Nt.setAct(true);Nt.use()}else if(S.mode==='slaball')Sb.use();else if(S.mode==='sprint')St.use();else if(S.mode==='penalty')St.key('Space')};$('pAct').onpointerup=$('pAct').onpointercancel=()=>{Bg.setAct(false);Sd.setAct(false);Sk.setAct(false);Cg.setAct(false);Oa.setAct(false);Nt.setAct(false)}}
 if($('view'))$('view').addEventListener('pointerdown',e=>{if(S.mode==='sdplay')Sd.onClick?.(e)});
