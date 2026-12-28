@@ -462,7 +462,7 @@ const D={
   'Board':'Planke',
   'Tap Space / A-D or hold W!':'Trykk Mellomrom / A-D eller hold W!',
   'Release to jump!':'Slipp for å hoppe!',
-  'Hold & release Space to jump':'Hold og slipp Mellomrom for å hoppe',
+  'Hold & release Space':'Hold og slipp Mellomrom','Hold & release Space to jump':'Hold og slipp Mellomrom for å hoppe',
   'Release to throw!':'Slipp for å kaste!',
   'Hold & release Space to throw':'Hold og slipp Mellomrom for å kaste',
   'JUMP NOW!':'HOPP NÅ!',
@@ -1059,7 +1059,23 @@ function trNb(s){
   if(D[s])return D[s];const tr=s.trim();if(tr&&D[tr])return s.replace(tr,D[tr]);
   for(const[re,fn]of P)if(re.test(tr)){const r=tr.replace(re,fn);if(r!==tr)return s.replace(tr,r)}
   return s}
-const t=s=>lang==='nb'?trNb(s):s;
+// a phone has a stick and one big button, not keys: say that in the games' instructions
+const PHONE=matchMedia('(pointer:coarse)').matches,KEYS=/\bspace\b|W\/A\/S\/D|mellomrom|A\/D|W\/S|A-D|\bhold W\b/i,NOKEY=/skip ahead|spole frem|occupied|take off|ta av/;
+function phone(s){
+  if(!PHONE||typeof s!=='string'||!KEYS.test(s)||NOKEY.test(s))return s;
+  const nb=/mellomrom|[æøå]|\b(eller|styr|og|sikt|trykk)\b/i.test(s)||lang==='nb',the=nb?'knappen':'the button',tap=nb?'Trykk på knappen':'Tap the button',B=nb?'Knapp: ':'Button: ';
+  return s.replace(/ \((?:or|eller) [^)]*\)/g,'').replace(/, (?:E (?:step ashore|går i land)|Space (?:brakes|bremser))/g,'')
+    .replace(/(?:W\/A\/S\/D|A\/D\/W\/S)/g,nb?'Spak':'Stick')
+    .replace(/(?:Space|Mellomrom) \/ A-D/gi,the).replace(/W \/ A-D|W (?:or|eller) A-D/g,'↑')
+    .replace(/A\/D/g,'←→').replace(/W\/S/g,'↑↓').replace(/\b(hold) W\b/gi,'$1 ↑').replace(/Auto\/W/g,'Auto/↑')
+    .replace(/(^|· |\/ )([WS])(?= )/g,(_,a,k)=>a+(k==='W'?'↑':'↓'))
+    .replace(/Space or tap to/g,tap+' to').replace(/Mellomrom\/trykk /g,B)
+
+    .replace(/(^|· )(?:Space|Mellomrom)$/g,nb?'$1Knapp':'$1Button').replace(/(^|· )(?:Space (?=to )|Mellomrom (?=for å ))/g,'$1'+tap+' ').replace(/(^|· )(?:Space|Mellomrom) +/g,'$1'+B)
+    .replace(/(trykk) (?:på )?(?:mellomrom|knappen)/gi,'$1 på knappen').replace(/\b(?:Space|mellomrom)\b/gi,the)}
+// the hint need not name the button, which carries its own word
+const phoneHint=h=>PHONE&&KEYS.test(h)?phone(h.split(' · ').filter(x=>!/^(W \/ A-D \/ )?Space  /.test(x)).join(' · ')):h;
+const t=s=>phone(lang==='nb'?trNb(s):s);
 
 let busy=false;
 const skip=el=>!el||el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='KBD'||el.id==='nameNow'||el.id==='street'||el.classList?.contains('bai');
@@ -1083,5 +1099,5 @@ function set(l){lang=l==='nb'?'nb':'en';try{localStorage.setItem('oslo-lang',lan
 const toggle=()=>set(lang==='nb'?'en':'nb');
 if($('bLang'))$('bLang').onclick=toggle;
 new MutationObserver(M=>{if(busy||lang!=='nb')return;busy=true;for(const m of M){if(m.type==='characterData')walk(m.target);else for(const n of m.addedNodes)walk(n)}busy=false}).observe(document.body,{subtree:true,childList:true,characterData:true});
-self.OSLO_LANG={get lang(){return lang},set,toggle,t};
+self.OSLO_LANG={get lang(){return lang},set,toggle,t,phoneHint};
 apply()})();
