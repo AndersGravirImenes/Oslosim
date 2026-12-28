@@ -36,10 +36,10 @@ const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.searc
   if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
   else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
   else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
-const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
-const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
+const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'p',el):el('button','sec',tr('Share'));
+const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 function ensureSummer(){if(G.prevWx===null)G.prevWx=st.wx;st.wx=0;st.snow=false;st.sn=0;world.snow=0;O.showLayer?.()}
-function restoreWeather(){if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
+function restoreWeather(){self.OSLO_RETRO?.gauge?.(false);if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
 
 function menu(){
   if(!st.ready)return;
@@ -63,10 +63,11 @@ function brief(ev){
   const ctrl={frogger:'W/A/S/D or Space to hop across traffic!',hoops:'Hold & release Space for shot arc (sweet spot ~46°)',airhockey:'A/D slide paddle · first to 5 goals!'}[ev];
   card(c=>{
     c.append(el('p','over',tr('Oslo Arcade')),el('h2','',tr(INFO[ev].n)));
+    self.OSLO_RETRO?.appendBeat?.(c,el,'arcade',ev,0,false,'p');
     c.append(el('p','',tr(INFO[ev].d)),el('p','rules',tr(ctrl)));
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start game')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
-    B.append(go,bk,shareBtn('arcade/'+ev,'Oslo Arcade: '+tr(INFO[ev].n)));c.append(B);
+    B.append(go,bk,shareBtn('arcade/'+ev,'Oslo Arcade: '+tr(INFO[ev].n),store()[ev]||0));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function setupEvent(ev){
@@ -87,15 +88,17 @@ function setupEvent(ev){
 function startEvent(ev){if(!st.ready)return;card(null);G.ev=ev;ensureSummer();S.mode='oaplay';st.hold=true;setupEvent(ev);self.Sound?.tap?.()}
 
 function finishEvent(summary=''){
-  S.mode='oadone';st.hold=true;G.spaceHeld=false;G.actHeld=false;
+  S.mode='oadone';st.hold=true;G.spaceHeld=false;G.actHeld=false;self.OSLO_RETRO?.gauge?.(false);
   const rec=store(),old=rec[G.ev]||0,best=G.pts>old;if(best)rec[G.ev]=G.pts;keep();
-  self.Sound?.cheer?.();const t0=performance.now();
+  self.OSLO_RETRO?.checkDaily?.('arcade',G.ev,G.pts);
+  best&&G.pts>0?self.Sound?.fanfare?.():self.Sound?.cheer?.();const t0=performance.now();
   card(c=>{
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',G.pts+' p'));
+    self.OSLO_RETRO?.appendBeat?.(c,el,'arcade',G.ev,G.pts,false,'p');
     c.append(el('p','',(summary?summary+' · ':'')+(best&&G.pts>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,G.pts)+' p')));
     const B=el('div','btns'),ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events')),me=el('button','sec',tr('Menu'));
     ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;me.onclick=toMenu;
-    B.append(ag,hub,shareBtn('arcade/'+G.ev,'Oslo Arcade: '+tr(INFO[G.ev].n)+' · '+G.pts+' p'),me);c.append(B);
+    B.append(ag,hub,shareBtn('arcade/'+G.ev,'Oslo Arcade: '+tr(INFO[G.ev].n),G.pts),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)startEvent(G.ev);return true}}})}
 
 function onPress(){
@@ -107,7 +110,7 @@ function onPress(){
 function onRelease(){
   if(S.mode==='oaplay'&&G.ev==='hoops'&&G.phase==='charge'){
     const ang=G.chargeT<.14?46:G.ang;G.ang=ang;G.ball++;G.phase='fly';
-    const ok=Math.abs(ang-46)<=6;G.hb={x:-10,z:2.1,vx:11.5,vz:8.4+(ang-46)*.14,ok};self.Sound?.tap?.()}}
+    const ok=Math.abs(ang-46)<=6;G.hb={x:-10,z:2.1,vx:11.5,vz:8.4+(ang-46)*.14,ok};self.Sound?.whoosh?self.Sound.whoosh():self.Sound?.tap?.()}}
 
 function checkFroggerGoal(){
   if(G.fy>=12){G.goals++;G.pts+=250;self.Sound?.cheer?.();flashMsg(tr('MADE IT!')+' ('+G.goals+'/3)',900);G.fy=-12;G.fx=0;if(G.goals>=3)finishEvent('3/3 '+tr('crossings'))}}
@@ -132,7 +135,7 @@ function tick(dt){
     else if(G.phase==='fly'){
       const b=G.hb;b.x+=b.vx*dt;b.vz-=9.8*dt;b.z+=b.vz*dt;
       if(b.x>=4.0){G.phase='wait';G.endT=.9;
-        if(b.ok){G.made++;const g=G.ball%5===0?200:100;G.pts+=g;self.Sound?.cheer?.();flashMsg(tr('SWISH!')+' (+'+g+')',800)}
+        if(b.ok){G.made++;const g=G.ball%5===0?200:100;G.pts+=g;self.Sound?.swish?self.Sound.swish():self.Sound?.cheer?.();flashMsg(tr('SWISH!')+' (+'+g+')',800)}
         else{self.Sound?.buzz?.();flashMsg(tr('MISS!'),700)}}}
     else if(G.phase==='wait'){G.endT-=dt;if(G.endT<=0){if(G.ball>=10)finishEvent(G.made+'/10 '+tr('made'));else{G.phase='aim';G.hb=null}}}}
   else{
@@ -140,8 +143,8 @@ function tick(dt){
     G.aiV+=clamp((G.pv-G.aiV)*5.5,-7.5,7.5)*dt;G.aiV=clamp(G.aiV,-7.2,7.2);
     G.pu+=G.pvu*dt;G.pv+=G.pvv*dt;
     if(Math.abs(G.pv)>8.5){G.pv=Math.sign(G.pv)*8.5;G.pvv*=-1;self.Sound?.tap?.()}
-    if(G.pu<=-10&&G.pvu<0){if(Math.abs(G.pv-G.meV)<2.8){G.pu=-10;G.pvu=Math.abs(G.pvu)*1.05;G.pvv+=(G.pv-G.meV)*2.4;self.Sound?.safe?.()}else{G.scAi++;self.Sound?.buzz?.();flashMsg(G.scMe+' – '+G.scAi,700);G.pu=G.pv=0;G.pvu=10;G.pvv=(Math.random()-.5)*8}}
-    else if(G.pu>=10&&G.pvu>0){if(Math.abs(G.pv-G.aiV)<2.8){G.pu=10;G.pvu=-Math.abs(G.pvu)*1.05;G.pvv+=(G.pv-G.aiV)*2.4;self.Sound?.tap?.()}else{G.scMe++;G.pts+=200;self.Sound?.cheer?.();flashMsg(tr('GOAL!')+' '+G.scMe+' – '+G.scAi,800);G.pu=G.pv=0;G.pvu=-10;G.pvv=(Math.random()-.5)*8}}
+    if(G.pu<=-10&&G.pvu<0){if(Math.abs(G.pv-G.meV)<2.8){G.pu=-10;G.pvu=Math.abs(G.pvu)*1.05;G.pvv+=(G.pv-G.meV)*2.4;self.Sound?.slap?self.Sound.slap():self.Sound?.safe?.()}else{G.scAi++;self.Sound?.buzz?.();flashMsg(G.scMe+' – '+G.scAi,700);G.pu=G.pv=0;G.pvu=10;G.pvv=(Math.random()-.5)*8}}
+    else if(G.pu>=10&&G.pvu>0){if(Math.abs(G.pv-G.aiV)<2.8){G.pu=10;G.pvu=-Math.abs(G.pvu)*1.05;G.pvv+=(G.pv-G.aiV)*2.4;self.Sound?.slap?self.Sound.slap():self.Sound?.tap?.()}else{G.scMe++;G.pts+=200;self.Sound?.cheer?.();flashMsg(tr('GOAL!')+' '+G.scMe+' – '+G.scAi,800);G.pu=G.pv=0;G.pvu=-10;G.pvv=(Math.random()-.5)*8}}
     if(G.scMe>=5||G.scAi>=5)finishEvent(G.scMe+' – '+G.scAi)}}
 
 function air(dt){
@@ -164,6 +167,9 @@ function frame({add,who,li,see}){
     who(0,SPK.x-10,SPK.y,0,0,[.95,.32,.12],0,[1,1,1],0,0);
     if(G.hb)add(30,SPK.x+G.hb.x,SPK.y,Math.max(.3,G.hb.z),S.t*6,[.95,.45,.1],0)}
   else{
+    // Neon retro Air Hockey table border rails + centre line
+    for(const x of[-10,-6,-2,2,6,10]){add(41,SPK.x+x,SPK.y-9.2,.6,Math.PI/2,[.1,.85,1],0);add(41,SPK.x+x,SPK.y+9.2,.6,Math.PI/2,[.1,.85,1],0)}
+    for(const y of[-6,-2,2,6])add(41,SPK.x,SPK.y+y,.42,0,[1,1,1],0);
     add(41,SPK.x-10.5,SPK.y+G.meV,.8,0,[.1,.85,1],0);
     add(41,SPK.x+10.5,SPK.y+G.aiV,.8,0,[1,.28,.22],0);
     add(25,SPK.x+G.pu,SPK.y+G.pv,.6,0,[1,.86,.18],0)}}
@@ -174,7 +180,10 @@ function hud(){
   const sub=G.ev==='frogger'?G.goals+'/3 · '+'♥'.repeat(Math.max(0,G.lives)):G.ev==='hoops'?G.ball+'/10 · '+G.made+' '+tr('made'):G.scMe+' – '+G.scAi;
   $('rhLeg').textContent=tr(INFO[G.ev].n)+' · '+sub;
   $('rhT').textContent=G.ev==='hoops'&&G.phase==='charge'?Math.round(G.ang)+'°':G.pts+' p';
-  $('rhS').textContent=G.msgT>0?G.lastMsg:tr('A/D · Space');return true}
+  $('rhS').textContent=G.msgT>0?G.lastMsg:tr('A/D · Space');
+  if(G.ev==='hoops'&&G.phase==='charge')self.OSLO_RETRO?.gauge?.(true,(G.ang-24)/42*100,Math.round(G.ang)+'° (46°)',38,67,'#ffd23c');
+  else self.OSLO_RETRO?.gauge?.(false);
+  return true}
 function mini(c,X,Y){if(!active())return;c.save();c.fillStyle='#e67e22';c.beginPath();c.arc(X(ENTRY.x),Y(ENTRY.y),6,0,7);c.fill();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#e67e22';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='oaplay'?tr(G.ev==='frogger'?'Hop!':G.ev==='hoops'?(G.phase==='charge'?'Release!':'Shoot!'):''):'';

@@ -45,11 +45,11 @@ const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.searc
   if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
   else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
   else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
-const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
-const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
+const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'p',el):el('button','sec',tr('Share'));
+const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 
 function ensureSummer(){if(G.prevWx===null)G.prevWx=st.wx;st.wx=0;st.snow=false;st.sn=0;world.snow=0;O.showLayer?.()}
-function restoreWeather(){if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
+function restoreWeather(){self.OSLO_RETRO?.gauge(false);if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
 function burst(x,y,z,n,col,spd=5.5,mesh=25){
   for(let i=0;i<n;i++){if(G.fx.length>=48)G.fx.shift();const a=Math.random()*Math.PI*2,r=(.3+Math.random()*.7)*spd;
     G.fx.push({x,y,z,vx:Math.cos(a)*r,vy:Math.sin(a)*r,vz:2+Math.random()*spd*.65,t:0,life:.45+.35*Math.random(),mesh,c:col})}}
@@ -98,6 +98,7 @@ function brief(ev){
     c.append(el('p','',tr(INFO[ev].d)));
     if(rec)c.append(el('p','dim',tr('Your best score')+': '+rec+' p'));
     c.append(el('p','rules',tr(ctrl)));
+    self.OSLO_RETRO?.appendBeat(c,el,'skate',ev);
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
     B.append(go,bk,shareBtn('skate/'+ev,'Skate or Die: '+tr(INFO[ev].n)));c.append(B);
@@ -144,20 +145,25 @@ function finishEvent(summary=''){
   const doneTour=G.tour&&G.tourIdx>=EVENTS.length-1;
   const tot=G.tour?G.tourScores.reduce((a,b)=>a+(b||0),0):0;
   if(doneTour&&tot>(rec.total||0))rec.total=tot;
-  keep();self.Sound?.cheer?.();const t0=performance.now();
+  keep();self.OSLO_RETRO?.gauge(false);
+  const wonDaily=self.OSLO_RETRO?.checkDaily('skate',G.ev,score);
+  if((best&&score>0)||(doneTour&&tot>0)||wonDaily)self.Sound?.fanfare?.();else self.Sound?.cheer?.();
+  const t0=performance.now();
   card(c=>{
     if(doneTour){
       c.append(el('p','over',tr('Tournament complete!')),el('h2','',tot+' p'),el('p','',tr(rankOf(tot))));
       const L=el('div','res');EVENTS.forEach((ev,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',tr(INFO[ev].n)),el('em','',(G.tourScores[i]||0)+' p'));L.append(r)});c.append(L);
+      self.OSLO_RETRO?.appendBeat(c,el,'skate','',tot);
       const B=el('div','btns'),ag=el('button','pri',tr('Play tournament again')),hub=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};hub.onclick=menu;m.onclick=toMenu;
-      B.append(ag,hub,shareBtn('skate','Skate or Die: Oslo · '+tot+' p!'),m);c.append(B);
+      B.append(ag,hub,shareBtn('skate','Skate or Die: Oslo · '+tot+' p!',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',score+' p'));
     c.append(el('p','',(summary?summary+' · ':'')+(best&&score>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,score)+' p')));
+    self.OSLO_RETRO?.appendBeat(c,el,'skate',G.ev,score);
     const B=el('div','btns');
-    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('skate','Skate or Die: Oslo'))}
-    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('skate/'+G.ev,'Skate or Die: '+tr(INFO[G.ev].n)+' · '+score+' p'))}
+    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('skate','Skate or Die: Oslo',tot))}
+    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('skate/'+G.ev,'Skate or Die: '+tr(INFO[G.ev].n)+' · '+score+' p',score))}
     const m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -213,7 +219,7 @@ function tick(dt){
     G.vu=clamp(G.vu+(inp.up?6:2)*dt,10,18);G.s+=G.vu*dt;G.v=clamp(G.v+sx*10*dt,-6.5,6.5);
     const onRail=G.rails.find(r=>G.s>=r.s&&G.s<=r.s+r.l&&Math.abs(G.v-r.v)<1.5);
     if(G.air){G.vz-=14.5*dt;G.z+=G.vz*dt;midAir(dt);if(onRail&&G.vz<=0&&G.z<=1.3){G.z=1.1;G.vz=0;G.air=false;G.grinding=true;G.pitch=G.roll=0;addPts(100,'GRIND!');self.Sound?.safe?.()}else if(G.z<=0){G.z=0;G.vz=0;G.air=false;G.grinding=false;G.pitch=G.roll=0}}
-    else if(onRail&&G.grinding){G.z=1.1;G.pts+=Math.round(90*G.combo*dt);if(Math.random()<.2){const wp=RAIL.toW(G.s,G.v);burst(wp.x,wp.y,1.1,1,[1,.86,.18],2)}}
+    else if(onRail&&G.grinding){G.z=1.1;G.pts+=Math.round(90*G.combo*dt);if(Math.random()<.2){const wp=RAIL.toW(G.s,G.v);burst(wp.x,wp.y,1.1,1,[1,.86,.18],2);if(Math.random()<.4)self.Sound?.grind?.()}}
     else{G.grinding=false;G.z=0}
     for(const sr of G.stars)if(!sr.got&&Math.abs(G.s-sr.s)<3&&Math.abs(G.v-sr.v)<2.5){sr.got=true;addPts(120,'STAR!');self.Sound?.safe?.()}
     const p=RAIL.toW(G.s,G.v);pl.x=p.x;pl.y=p.y;pl.z=G.z;

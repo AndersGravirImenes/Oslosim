@@ -46,6 +46,12 @@ const crack=()=>{wake();burst(.075,1800,1.2,.2,'bandpass');tone(520,.08,.12,'tri
 const safe=()=>{wake();tone(587.33,.11,.085,'triangle',0);tone(880,.18,.1,'triangle',.065)};
 const buzz=()=>{wake();tone(260,.14,.095,'sawtooth',0,-70);tone(165,.22,.1,'sawtooth',.09,-55)};
 const slap=()=>{wake();burst(.055,2200,1.5,.18,'bandpass');tone(320,.06,.1,'triangle',0,-180)};
+const gun=()=>{wake();burst(.16,1200,.8,.32,'bandpass');tone(180,.14,.22,'sawtooth',0,-130);tone(740,.05,.1,'square',0,-520)};
+const boom=()=>{wake();burst(.42,240,.65,.34,'lowpass');tone(110,.38,.26,'sawtooth',0,-75);tone(62,.46,.22,'sine',.03,-32)};
+const swish=()=>{wake();burst(.24,3200,1.4,.14,'highpass');tone(920,.14,.06,'sine',.04,-420)};
+const grind=()=>{wake();burst(.12,2600,2.1,.08,'bandpass');tone(420,.09,.04,'sawtooth',0,80)};
+const whistle=()=>{wake();tone(2150,.18,.08,'sine',0,90);tone(2420,.22,.07,'triangle',.16,-60)};
+const fanfare=()=>{wake();for(const[f,w,d]of[[523.25,0,.14],[659.25,.12,.14],[783.99,.24,.14],[1046.5,.38,.36],[783.99,.42,.22],[1318.5,.56,.42]])tone(f,d,.095,'square',w)};
 
 let stepN=0,swimN=0,clickT=0,varT=0,chopT=0,bellT=0,gullT=5,sirT=0,sirHi=false,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastFires=0,lastPen=0,wasWet=false,wasSwim=false,lastSh=0;
 function tick(dt,O){
@@ -98,4 +104,4 @@ function tick(dt,O){
   if(pl.shake>lastSh+.22){burst(.14,140,.8,Math.min(.18,pl.shake*.16),'lowpass');tone(85,.12,.1,'triangle',0,-35)}lastSh=pl.shake;
   if((!!pl.wet&&!wasWet)||(pl.swim&&!wasSwim)){burst(.32,720,1.1,.14);burst(.45,280,.8,.12,'lowpass',.05)}wasWet=!!pl.wet;wasSwim=!!pl.swim;
 }
-const api={tick,toggle,ui,bell,horn,gull,tap,plop,boing,magic,nope,cheer,paddle,whoosh,crack,safe,buzz,slap,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();
+const api={tick,toggle,ui,bell,horn,gull,tap,plop,boing,magic,nope,cheer,paddle,whoosh,crack,safe,buzz,slap,gun,boom,swish,grind,whistle,fanfare,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();

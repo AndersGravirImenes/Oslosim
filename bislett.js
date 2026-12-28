@@ -59,6 +59,7 @@ function ensureSummer(){
   if(G.prevWx===null)G.prevWx=st.wx;
   st.wx=0;st.snow=false;st.sn=0;world.snow=0;O.showLayer?.()}
 function restoreWeather(){
+  self.OSLO_RETRO?.gauge(false);
   if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
 
 function burst(x,y,z,n,col,spd=5.5,mesh=25){
@@ -87,8 +88,8 @@ const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.searc
   if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
   else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
   else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
-const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
-const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
+const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'p',el):el('button','sec',tr('Share'));
+const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 // ---- Hub menu & Pentathlon
 function menu(){
   if(!st.ready)return;
@@ -138,6 +139,7 @@ function brief(ev){
     c.append(el('p','',tr(INFO[ev].d)));
     if(mk||best)c.append(el('p','dim',tr('Best')+': '+[mk?fmtMark(ev,mk):'',best?best+' p':''].filter(Boolean).join(' · ')));
     c.append(el('p','rules',tr(ctrl)));
+    self.OSLO_RETRO?.appendBeat(c,el,'bislett',ev);
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));
     go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('bislett/'+ev,'Bislett Games: '+tr(INFO[ev].n)));c.append(B);
@@ -202,7 +204,9 @@ function finishEvent(pts,mark,summary){
   const tourTot=G.tour?G.tourScores.reduce((a,b)=>a+(b||0),0):0;
   if(doneTour&&tourTot>(rec.total||0))rec.total=tourTot;
   keep();
-  self.Sound?.cheer?.();
+  self.OSLO_RETRO?.gauge(false);
+  const wonDaily=self.OSLO_RETRO?.checkDaily('bislett',G.ev,G.pts);
+  if(bestP||(doneTour&&tourTot>0)||wonDaily)self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   const t0=performance.now();
   card(c=>{
     if(doneTour){
@@ -211,21 +215,23 @@ function finishEvent(pts,mark,summary){
       const L=el('div','res');
       EVENTS.forEach((ev,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',tr(INFO[ev].n)),el('em','',(G.tourScores[i]||0)+' p'));L.append(r)});
       c.append(L);
+      self.OSLO_RETRO?.appendBeat(c,el,'bislett','',tourTot);
       const B=el('div','btns'),ag=el('button','pri',tr('Play Pentathlon again')),hub=el('button','sec',tr('Bislett Games')),me=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};
-      hub.onclick=menu;me.onclick=toMenu;B.append(ag,hub,shareBtn('bislett','Bislett Games · '+tourTot+' p!'),me);c.append(B);
+      hub.onclick=menu;me.onclick=toMenu;B.append(ag,hub,shareBtn('bislett','Bislett Games · '+tourTot+' p!',tourTot),me);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)+(G.tour?' · '+(G.tourIdx+1)+'/5':'')),el('h2','',mark>0?fmtMark(G.ev,mark):G.pts+' p'));
     c.append(el('p','',summary+(bestP?' · '+tr('New personal best!'):'')));
     c.append(el('p','dim',tr('Score')+': '+G.pts+' p'+(G.tour?' · '+tr('Pentathlon total')+': '+tourTot+' p':'')));
+    self.OSLO_RETRO?.appendBeat(c,el,'bislett',G.ev,G.pts);
     const B=el('div','btns');
     if(G.tour){
       const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));
       nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};
-      B.append(nx,shareBtn('bislett','Bislett Games · Oslo Simulator'))}
+      B.append(nx,shareBtn('bislett','Bislett Games · Oslo Simulator',tourTot))}
     else{
       const ag=el('button','pri',tr('Try again')),hub=el('button','sec',tr('Bislett Games'));
-      ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('bislett/'+G.ev,'Bislett Games: '+tr(INFO[G.ev].n)+(mark>0?' · '+fmtMark(G.ev,mark):'')))}
+      ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('bislett/'+G.ev,'Bislett Games: '+tr(INFO[G.ev].n)+(mark>0?' · '+fmtMark(G.ev,mark):''),G.pts))}
     const me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -322,7 +328,7 @@ function tickCountdown(dt,marksAt,setAt){
   else lbl=tr('Go!');
   const ct=$('count');if(ct){ct.textContent=lbl;ct.style.opacity=1}
   if(lbl!==G.cdPrev){G.cdPrev=lbl;self.Sound?.tap?.()}
-  if(G.cd<=0){G.phase='run';self.Sound?.crack?.();setTimeout(()=>{const c=$('count');if(c)c.style.opacity=0},450)}}
+  if(G.cd<=0){G.phase='run';(self.Sound?.gun||self.Sound?.crack)?.();setTimeout(()=>{const c=$('count');if(c)c.style.opacity=0},450)}}
 
 function tickSprint(dt,fl){
   if(G.phase==='cd'){tickCountdown(dt,tr('On your marks…'),1.8);return}
@@ -571,23 +577,31 @@ function hud(){
   if(G.ev==='sprint'){
     $('rhLeg').textContent=tr('100 m Dash')+' · '+Math.round(G.posM)+' m';
     $('rhT').textContent=G.t.toFixed(2)+' s';
-    $('rhS').textContent=G.msgT>0?G.lastMsg:tr('Tap Space / A-D or hold W!')}
+    $('rhS').textContent=G.msgT>0?G.lastMsg:tr('Tap Space / A-D or hold W!');
+    self.OSLO_RETRO?.gauge(false)}
   else if(G.ev==='hurdles'){
     $('rhLeg').textContent=tr('110 m Hurdles')+' · '+Math.round(G.posM)+' m';
     $('rhT').textContent=G.t.toFixed(2)+' s';
-    $('rhS').textContent=G.clean+'/8 '+tr('clean hurdles')+(G.msgT>0?' · '+G.lastMsg:'')}
+    $('rhS').textContent=G.clean+'/8 '+tr('clean hurdles')+(G.msgT>0?' · '+G.lastMsg:'');
+    self.OSLO_RETRO?.gauge(false)}
   else if(G.ev==='longjump'){
     $('rhLeg').textContent=tr('Long Jump')+' · '+tr('Try')+' '+G.tryIdx+'/3';
     $('rhT').textContent=G.phase==='charge'?Math.round(G.angle)+'°':(G.bestM>0?G.bestM.toFixed(2)+' m':'–');
-    $('rhS').textContent=G.phase==='charge'?tr('Release to jump!'):(G.msgT>0?G.lastMsg:tr('Hold & release Space to jump'))}
+    $('rhS').textContent=G.phase==='charge'?tr('Release to jump!'):(G.msgT>0?G.lastMsg:tr('Hold & release Space to jump'));
+    if(G.phase==='charge')self.OSLO_RETRO?.gauge(true,(G.angle-15)/(60-15)*100,Math.round(G.angle)+'°',(36-15)/(60-15)*100,(42-15)/(60-15)*100,'#ffd23c');
+    else self.OSLO_RETRO?.gauge(false)}
   else if(G.ev==='javelin'){
     $('rhLeg').textContent=tr('Javelin Throw')+' · '+tr('Try')+' '+G.tryIdx+'/3';
     $('rhT').textContent=G.phase==='charge'?Math.round(G.angle)+'°':(G.bestM>0?G.bestM.toFixed(2)+' m':'–');
-    $('rhS').textContent=G.phase==='charge'?tr('Release to throw!'):(G.msgT>0?G.lastMsg:tr('Hold & release Space to throw'))}
+    $('rhS').textContent=G.phase==='charge'?tr('Release to throw!'):(G.msgT>0?G.lastMsg:tr('Hold & release Space to throw'));
+    if(G.phase==='charge')self.OSLO_RETRO?.gauge(true,(G.angle-18)/(68-18)*100,Math.round(G.angle)+'°',(36-18)/(68-18)*100,(44-18)/(68-18)*100,'#ff7a59');
+    else self.OSLO_RETRO?.gauge(false)}
   else{
     $('rhLeg').textContent=tr('High Jump')+' · '+G.barH.toFixed(2)+' m';
     $('rhT').textContent=G.hjLog.length?G.hjLog.join(' '):'–';
-    $('rhS').textContent=G.prog>=.72&&G.prog<=.98&&G.hjPhase==='run'?tr('JUMP NOW!'):(G.msgT>0?G.lastMsg:tr('Press Space in the takeoff zone!'))}
+    $('rhS').textContent=G.prog>=.72&&G.prog<=.98&&G.hjPhase==='run'?tr('JUMP NOW!'):(G.msgT>0?G.lastMsg:tr('Press Space in the takeoff zone!'));
+    if(G.hjPhase==='run')self.OSLO_RETRO?.gauge(true,G.prog*100,G.prog>=.76&&G.prog<=.98?tr('JUMP NOW!'):tr('Takeoff zone'),76,98,G.prog>=.76&&G.prog<=.98?'#37d67a':'#ffd23c');
+    else self.OSLO_RETRO?.gauge(false)}
   return true}
 
 function mini(c,X,Y){

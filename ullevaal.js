@@ -40,8 +40,8 @@ const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.searc
   if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
   else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
   else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
-const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
-const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
+const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'p',el):el('button','sec',tr('Share'));
+const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 function ensureSummer(){if(G.prevWx===null)G.prevWx=st.wx;st.wx=0;st.snow=false;st.sn=0;world.snow=0;O.showLayer?.()}
 function restoreWeather(){if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
 
@@ -61,7 +61,7 @@ function menu(){
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';
     EVENTS.forEach(ev=>{const b=el('button','game'),sc=rec[ev]||0;b.append(el('b','',tr(INFO[ev].n)+(sc?' · '+sc+' p':'')),el('span','',tr(INFO[ev].d)));b.onclick=()=>{G.tour=false;brief(ev)};grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('ullevaal','Ullevaal Arcade · Oslo Simulator'),me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('ullevaal','Ullevaal Arcade · Oslo Simulator',rec.total||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){tb.click();return true}}})}
 
 function brief(ev){
@@ -72,12 +72,13 @@ function brief(ev){
   const ctrl={freekick:'A/D aim over the wall · Space shoot!',keeper:'A/D dive left/right · Space lunge!',corners:'A/D aim at the glowing target · Space shoot!',keepie:'A/D move under ball · Space kick!'}[ev];
   card(c=>{
     c.append(el('p','over',(G.tour?tr('Ullevaal Cup')+' '+(G.tourIdx+1)+'/4 · ':'')+'Ullevaal Stadion'),el('h2','',tr(INFO[ev].n)));
+    self.OSLO_RETRO?.appendBeat?.(c,el,'ullevaal',ev,0,false,'p');
     c.append(el('p','',tr(INFO[ev].d)));
     if(rec)c.append(el('p','dim',tr('Your best score')+': '+rec+' p'));
     c.append(el('p','rules',tr(ctrl)));
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
-    B.append(go,bk,shareBtn('ullevaal/'+ev,'Ullevaal Arcade: '+tr(INFO[ev].n)));c.append(B);
+    B.append(go,bk,shareBtn('ullevaal/'+ev,'Ullevaal Arcade: '+tr(INFO[ev].n),rec));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function setupEvent(ev){
@@ -88,7 +89,7 @@ function setupEvent(ev){
   else if(ev==='keeper'){G.ball={u:36,v:0,z:.22,vu:0,vv:0,vz:0};G.endT=1.2;G.phase='ready';const p=ulW(48,0);snapCam(p.x,p.y,fl+1.5,24,UL_A+Math.PI,.80)}
   else{G.ball={u:0,v:0,z:2.8,vu:0,vv:.5,vz:2.2};snapCam(UL_O.x,UL_O.y,fl+1.5,19,UL_A,.82)}}
 
-function startEvent(ev){if(!st.ready)return;card(null);G.ev=ev;ensureSummer();S.mode='ulplay';st.hold=true;setupEvent(ev);self.Sound?.tap?.()}
+function startEvent(ev){if(!st.ready)return;card(null);G.ev=ev;ensureSummer();S.mode='ulplay';st.hold=true;setupEvent(ev);self.Sound?.whistle?self.Sound.whistle():self.Sound?.tap?.()}
 
 function finishEvent(summary=''){
   S.mode='uldone';st.hold=true;
@@ -98,20 +99,23 @@ function finishEvent(summary=''){
   const doneTour=G.tour&&G.tourIdx>=EVENTS.length-1;
   const tot=G.tour?G.tourScores.reduce((a,b)=>a+(b||0),0):0;
   if(doneTour&&tot>(rec.total||0))rec.total=tot;
-  keep();self.Sound?.cheer?.();const t0=performance.now();
+  keep();
+  self.OSLO_RETRO?.checkDaily?.('ullevaal',G.ev,score);
+  (doneTour||best)&&score>0?self.Sound?.fanfare?.():self.Sound?.cheer?.();const t0=performance.now();
   card(c=>{
     if(doneTour){
       c.append(el('p','over',tr('Ullevaal Cup complete!')),el('h2','',tot+' p'),el('p','',tr(rankOf(tot))));
       const L=el('div','res');EVENTS.forEach((ev,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',tr(INFO[ev].n)),el('em','',(G.tourScores[i]||0)+' p'));L.append(r)});c.append(L);
       const B=el('div','btns'),ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};hub.onclick=menu;m.onclick=toMenu;
-      B.append(ag,hub,shareBtn('ullevaal','Ullevaal Arcade · '+tot+' p!'),m);c.append(B);
+      B.append(ag,hub,shareBtn('ullevaal','Ullevaal Arcade',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',score+' p'));
+    self.OSLO_RETRO?.appendBeat?.(c,el,'ullevaal',G.ev,score,false,'p');
     c.append(el('p','',(summary?summary+' · ':'')+(best&&score>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,score)+' p')));
     const B=el('div','btns');
     if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('ullevaal','Ullevaal Arcade'))}
-    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('ullevaal/'+G.ev,'Ullevaal Arcade: '+tr(INFO[G.ev].n)+' · '+score+' p'))}
+    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('ullevaal/'+G.ev,'Ullevaal Arcade: '+tr(INFO[G.ev].n),score))}
     const m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -170,6 +174,11 @@ function frame({add,who,li,see}){
     if(see(ENTRY.x,ENTRY.y)){const ez=grassZ(ENTRY.x,ENTRY.y,fl);add(30,ENTRY.x,ENTRY.y,ez+.2,S.t,[1,.86,.18],0,0,0,0,0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('ulhi','E  Ullevaal Arcade',ENTRY.x,ENTRY.y,ez+2.4,'stop','#1d4f8a')}
     return}
   if(S.mode==='ulmenu')return;
+  if(G.ev!=='keepie'){
+    // Highlighted white goal crossbar framing
+    const gcb=ulW(52.0,0);add(41,gcb.x,gcb.y,grassZ(gcb.x,gcb.y,fl)+2.45,UL_A,[1,1,1],0);
+    const gp1=ulW(52.0,-3.66),gp2=ulW(52.0,3.66),gz=grassZ(gp1.x,gp1.y,fl);
+    add(12,gp1.x,gp1.y,gz+.2,0,[1,1,1],0);add(12,gp2.x,gp2.y,gz+.2,0,[1,1,1],0)}
   if(G.ev==='freekick'){for(const v of[-1.6,0,1.6]){const wp=ulW(41,v);who(0,wp.x,wp.y,grassZ(wp.x,wp.y,fl),UL_A+Math.PI,[.1,.3,.8],0,[1,1,1],0,0)}}
   if(G.ev==='corners'){const tp=ulW(51.6,G.tgtV);add(12,tp.x,tp.y,grassZ(tp.x,tp.y,fl)+G.tgtZ,S.t*4,[1,.86,.18],0)}
   if(G.ev!=='keepie'){

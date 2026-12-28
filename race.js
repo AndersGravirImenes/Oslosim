@@ -83,6 +83,32 @@ function menu(){
   {const SP=Net.all().filter(v=>v.sp).map(v=>({...v,t:v.sp})).sort((a,b)=>a.t-b.t).slice(0,5);if(SP.length){L.append(el('h3','','Best 100 m sprint'));SP.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t.toFixed(2)+' s'));L.append(d)})}}
   {const PK=Net.all().filter(v=>v.pk).map(v=>({...v,t:v.pk})).sort((a,b)=>b.t-a.t).slice(0,5);if(PK.length){L.append(el('h3','','Best penalties'));PK.forEach((v,i)=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','',i+1),el('span','',v.n),el('em','',v.t+' / 5'));L.append(d)})}}
   {const F=Fl?.recs()||[];if(F.length){L.append(el('h3','','Paraglider'));F.forEach(v=>{const d=el('div','who');if(v.me)d.className='who me';d.append(el('b','','·'),el('span','',v.t+': '+v.n),el('em','',v.v));L.append(d)})}}
+  {const tr_=s=>self.OSLO_LANG?.t(s)||s;
+    const retro=[
+      ['Ski or Die',mem.skiordie?.total||Math.max(0,...Object.values(mem.skiordie||{}).filter(Number.isFinite)),'p'],
+      ['Northugs langløp',mem.northug?.best||0,'p'],
+      ['Bislett Games',mem.bislett?.total||Math.max(0,...Object.values(mem.bislett||{}).filter(x=>typeof x==='number')),'p'],
+      ['Skate or Die: Oslo',mem.skate?.total||Math.max(0,...Object.values(mem.skate||{}).filter(Number.isFinite)),'p'],
+      ['California Games: Fjord',mem.calgames?.total||Math.max(0,...Object.values(mem.calgames||{}).filter(Number.isFinite)),'p'],
+      ['Akershus Kanonduell',mem.cannon?.best||0,'p'],
+      ['Paperboy: Oslo',mem.paperboy?.best||0,'p'],
+      ['Ullevaal Arcade',mem.ullevaal?.total||Math.max(0,...Object.values(mem.ullevaal||{}).filter(Number.isFinite)),'p'],
+      ['Oslo Arcade',Math.max(mem.arcade?.frogger||0,mem.arcade?.hoops||0,mem.arcade?.airhockey||0),'p']
+    ].filter(x=>x[1]>0);
+    const strk=mem.daily?.streak||0;
+    if(retro.length||strk>0){
+      L.append(el('h3','',tr_('Retro trophy cabinet')));
+      if(strk>0){const d=el('div','who me');d.append(el('b','','🔥'),el('span','',tr_('Daily challenge streak')),el('em','',strk+' d'));L.append(d)}
+      retro.forEach(([nm,val,u])=>{const d=el('div','who');d.append(el('b','','🏆'),el('span','',tr_(nm)),el('em','',val+' '+u));L.append(d)})}}
+  {const dc=$('dailyCard'),dl=self.OSLO_RETRO?.daily?.();
+    if(dc&&dl){const tr_=s=>self.OSLO_LANG?.t(s)||s;dc.textContent='';dc.style.display='flex';
+      const info=el('div','');
+      info.append(el('b','','🎯 '+tr_("Today's Oslo Challenge")+(dl.done?' · '+tr_('Completed!'):'')),
+        el('small','',tr_(dl.name)+' · '+tr_('Goal')+': '+dl.target+' '+dl.unit+(dl.streak?' · 🔥 '+tr_('Streak')+': '+dl.streak:'')));
+      const btn=el('button',dl.done?'sec':'pri',tr_(dl.done?'Completed!':'Play challenge'));
+      btn.type='button';btn.style.minHeight='40px';btn.style.padding='4px 14px 2px';btn.style.fontSize='14px';btn.disabled=!st.ready;
+      btn.onclick=()=>{if(!named())return;const h=dl.game+(dl.ev?'/'+dl.ev:'');location.hash='#'+h;openLink()};
+      dc.append(info,btn)}}
   $('share').textContent=!Net.db?'Names and results are saved in this browser.':Net.write===false?'You can see the shared times. To post your own, ask the owner for edit access.':'Names and results are shared with everyone who can open this page.';
   const run=mem.run;$('bResume').style.display=run?'':'none';if(run)$('bResume').textContent='Continue race from leg '+(run.i+1);
 }
@@ -93,7 +119,7 @@ function useName(){if(!setName(who.value)){$('nameMsg').textContent=who.value.tr
 const named=()=>!asking&&!!mem.me||useName();
 $('nameForm').onsubmit=e=>{e.preventDefault();useName()};who.oninput=()=>{$('nameMsg').textContent='';$('nameForm').classList.remove('bad')};
 $('nameEdit').onclick=()=>{asking=true;who.value='';paintName();who.focus()};$('nameNo').onclick=()=>{asking=false;$('nameMsg').textContent='';$('nameForm').classList.remove('bad');paintName()};
-for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bAmb,#bFire,#bTaxi,#bHunt,#bBoatRace,#bSledRace,#bSkiDie,#bSlaball,#bSprint,#bBislett,#bSkate,#bCalGames,#bCannon,#bPaperboy,#bUllevaal,#bArcade,#bPenalty,#quickJump button[data-jump],#bResume,#bLive,#bPresence,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
+for(const n of['start','invite'])$(n).addEventListener('click',e=>{const b=e.target.closest('#go,#bGames,#bRace,#bCour,#bFly,#bAmb,#bFire,#bTaxi,#bHunt,#bBoatRace,#bSledRace,#bSkiDie,#bSlaball,#bSprint,#bBislett,#bSkate,#bCalGames,#bCannon,#bPaperboy,#bUllevaal,#bArcade,#bNorthug,#bPenalty,#quickJump button[data-jump],#bResume,#bLive,#bPresence,#bJoin,.row');if(b&&!b.disabled&&!named()){e.stopImmediatePropagation();e.preventDefault()}},true);
 paintName();
 // the start menu has three pages: the main choices, the games, and co-create
 function page(p){const s=$('start');s.classList.toggle('gp',p==='gp');s.classList.toggle('cp',p==='cp');s.scrollTop=0}
@@ -101,7 +127,7 @@ $('bGames').onclick=()=>{page('gp');$('bRace').focus({preventScroll:true})};
 if($('bCreate'))$('bCreate').onclick=()=>{page('cp');$('bHome2')?.focus({preventScroll:true})};
 $('bBack').onclick=()=>{const c=$('start').classList.contains('cp');page('');$(c?'bCreate':'bGames')?.focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!st.playing&&S.mode==='menu'&&($('start').classList.contains('gp')||$('start').classList.contains('cp'))&&e.target?.tagName!=='INPUT')$('bBack').click()});
-function toMenu(){if(/^#(skidie|bislett|skate|calgames|cannon|paperboy|ullevaal|arcade)(\/|$)/.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}page(S.mode==='menu'?($('start').classList.contains('gp')?'gp':$('start').classList.contains('cp')?'cp':''):S.mode!=='free'?'gp':'');Co.stop();Fl.stop();Am.stop();Fi.stop();Hu.stop();Tx.stop();Fn.stop();Sb.stop();St.stop();Bg.stop();Sd.stop();Sk.stop();Cg.stop();Cn.stop();Pb.stop();Ul.stop();Oa.stop();He.stop();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
+function toMenu(){if(/^#(skidie|bislett|skate|calgames|cannon|paperboy|ullevaal|arcade|northug)(\/|\?|$)/.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}self.OSLO_RETRO?.clearBeat?.();self.OSLO_RETRO?.gauge?.(false);page(S.mode==='menu'?($('start').classList.contains('gp')?'gp':$('start').classList.contains('cp')?'cp':''):S.mode!=='free'?'gp':'');Co.stop();Fl.stop();Am.stop();Fi.stop();Hu.stop();Tx.stop();Fn.stop();Sb.stop();St.stop();Bg.stop();Sd.stop();Sk.stop();Cg.stop();Cn.stop();Pb.stop();Ul.stop();Oa.stop();Nt.stop();He.stop();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
 const enter=()=>{O.begin();pl.only=S.mode[0]==='c'&&S.mode!=='count'};
 $('bRace').onclick=()=>{$('bRace').blur();S.full=true;S.live=null;S.times=[];S.via=[];mem.run=null;keep();brief(0)};
 $('bResume').onclick=()=>{const r=mem.run;S.full=true;S.live=null;S.times=r.times.slice();S.via=r.via.slice();brief(r.i)};
@@ -110,8 +136,9 @@ $('bHome').onclick=()=>{$('go').click();if(st.playing)Homes.open()};
 if($('bHome2'))$('bHome2').onclick=$('bHome').onclick;
 if($('bTour2'))$('bTour2').onclick=()=>Homes.tour();
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
-const openLink=()=>{const m=/^#(skidie|bislett|skate|calgames|cannon|paperboy|ullevaal|arcade)(?:\/([a-z]+))?$/.exec(location.hash);if(!m||!st.ready)return false;
-  const g=m[1],ev=m[2];
+const openLink=()=>{const p=self.OSLO_RETRO?.parseHash?.();if(!p||!st.ready)return false;
+  self.OSLO_RETRO?.syncBeatFromHash?.();
+  const g=p.game,ev=p.ev;
   if(g==='skidie'){if(['acro','pipe','downhill','snowball','tube'].includes(ev))Sd.brief(ev);else Sd.menu();return true}
   if(g==='bislett'){if(['sprint','hurdles','longjump','javelin','highjump'].includes(ev))Bg.brief(ev);else Bg.menu();return true}
   if(g==='skate'){if(['downhill','pipe','opera','rail','jam'].includes(ev))Sk.brief(ev);else Sk.menu();return true}
@@ -119,9 +146,11 @@ const openLink=()=>{const m=/^#(skidie|bislett|skate|calgames|cannon|paperboy|ul
   if(g==='cannon'){Cn.menu();return true}
   if(g==='paperboy'){Pb.menu();return true}
   if(g==='ullevaal'){if(['freekick','keeper','corners','keepie'].includes(ev))Ul.brief(ev);else Ul.menu();return true}
-  if(['frogger','hoops','airhockey'].includes(ev))Oa.brief(ev);else Oa.menu();return true};
+  if(g==='arcade'){if(['frogger','hoops','airhockey'].includes(ev))Oa.brief(ev);else Oa.menu();return true}
+  if(g==='northug'){Nt.menu();return true}
+  return false};
 addEventListener('hashchange',openLink);
-hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bSledRace','bSkiDie','bSlaball','bSprint','bBislett','bSkate','bCalGames','bCannon','bPaperboy','bUllevaal','bArcade','bPenalty','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;document.querySelectorAll('#quickJump button').forEach(q=>q.disabled=false);menu();openLink()};
+hooks.ready=()=>{for(const b of['bGames','bCreate','bFly','bCour','bAmb','bFire','bTaxi','bHunt','bBoatRace','bSledRace','bSkiDie','bSlaball','bSprint','bBislett','bSkate','bCalGames','bCannon','bPaperboy','bUllevaal','bArcade','bNorthug','bPenalty','bHome','bHome2','bTour2','bRace','bResume','bLive','bVisit'])if($(b))$(b).disabled=false;document.querySelectorAll('#quickJump button').forEach(q=>q.disabled=false);menu();openLink()};
 hooks.free=()=>{S.mode='free';S.live=null;self.OSLO_NET?.raceOver?.();S.wp=[];S.wi=0;S.gps=null;gpsRt=null;gpsArm=false;st.hold=false;card(null);document.body.classList.remove('race')};
 $('bLive').onclick=()=>{const id=Math.random().toString(36).slice(2,10);Net.seen.add(id);Net.room.presence({nm:mem.me,go:{id,t:Date.now()}}).catch(()=>{});Net.online();setTimeout(()=>Net.room?.presence({go:null}).catch(()=>{}),66000);joinLive(id,LOBBY)};
 function joinLive(id,left){self.OSLO_NET?.setLive?.(true,true);Net.online();S.full=true;S.times=[];S.via=[];S.live=id;$('invite').style.display='none';brief(0,left)}
@@ -219,11 +248,11 @@ hooks.tap=(x,y)=>He.tap(x,y);hooks.mapTap=(x,y,s)=>He.mapTap(x,y,s);
 // what the button does right now. Pale when there is nothing here to get into
 const WORD={'Take a bike':'Cycle','Take the e-scooter':'Scoot','Take the car':'Drive'};
 function useWord(){
-  if(He.on)return He.G.down?'Get out':'';if(He.pick)return'Fly';if(astray())return'';if(pl.ride)return'Get off';const sw=Sb.word();if(sw)return sw;const stw=St.word();if(stw)return stw;const bgw=Bg.word();if(bgw)return bgw;const sdw=Sd.word();if(sdw)return sdw;for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa]){const w=G_.word();if(w)return w}const fw=Fn.word();if(fw)return fw;if(pl.swim)return pl.ashore(true)?'Climb ashore':'';if(pl.car)return pl.car.ty<8?'Get out':'Get off';
+  if(He.on)return He.G.down?'Get out':'';if(He.pick)return'Fly';if(astray())return'';if(pl.ride)return'Get off';const sw=Sb.word();if(sw)return sw;const stw=St.word();if(stw)return stw;const bgw=Bg.word();if(bgw)return bgw;const sdw=Sd.word();if(sdw)return sdw;for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt]){const w=G_.word();if(w)return w}const fw=Fn.word();if(fw)return fw;if(pl.swim)return pl.ashore(true)?'Climb ashore':'';if(pl.car)return pl.car.ty<8?'Get out':'Get off';
   const[b,n]=vehicle();return b>1.6&&He.near()?'Fly':WORD[n]||''}
-hooks.use=()=>{if(He.pick)return He.fly();if(!He.on&&astray()){back();return true}if(He.on){He.use();return true}if(Sb.use())return true;if(St.use())return true;if(Bg.use())return true;if(Sd.use())return true;if(Sk.use()||Cg.use()||Cn.use()||Pb.use()||Ul.use()||Oa.use())return true;if(Fn.use())return true;if(!pl.car&&!pl.swim&&vehicle()[0]>1.6&&He.board())return true;if(Am.active()){if(S.mode==='amb')say('You stay at the wheel. Stop at the door, and the patient gets in');return true}if(Fi.active()){if(S.mode==='fire')say('You stay at the wheel. Stop near the fire to spray water');return true}if(Tx.active()){if(S.mode==='taxi')say('You stay at the wheel. Stop beside a waving passenger');return true}if(pl.ride){pl.ride.off=bus.next(pl.ride);drawPanel();return true}return!!(pl.wait||pl.busy>0||st.hold||pl.down)};
+hooks.use=()=>{if(He.pick)return He.fly();if(!He.on&&astray()){back();return true}if(He.on){He.use();return true}if(Sb.use())return true;if(St.use())return true;if(Bg.use())return true;if(Sd.use())return true;if(Sk.use()||Cg.use()||Cn.use()||Pb.use()||Ul.use()||Oa.use()||Nt.use())return true;if(Fn.use())return true;if(!pl.car&&!pl.swim&&vehicle()[0]>1.6&&He.board())return true;if(Am.active()){if(S.mode==='amb')say('You stay at the wheel. Stop at the door, and the patient gets in');return true}if(Fi.active()){if(S.mode==='fire')say('You stay at the wheel. Stop near the fire to spray water');return true}if(Tx.active()){if(S.mode==='taxi')say('You stay at the wheel. Stop beside a waving passenger');return true}if(pl.ride){pl.ride.off=bus.next(pl.ride);drawPanel();return true}return!!(pl.wait||pl.busy>0||st.hold||pl.down)};
 hooks.key=e=>{const k=e.code;if(st.map)return false;if(cardKeys&&st.playing)return cardKeys(k)||!/^Key[MTNCV]$/.test(k);
-  if(!st.playing)return true;if(Co.key(k)||Am.key(k)||Fi.key(k)||Hu.key(k)||Sb.key(k)||St.key(k)||Bg.key(k)||Sd.key(k)||Sk.key(k)||Cg.key(k)||Cn.key(k)||Pb.key(k)||Ul.key(k)||Oa.key(k))return true;if(k==='KeyR'){openStops();return true}
+  if(!st.playing)return true;if(Co.key(k)||Am.key(k)||Fi.key(k)||Hu.key(k)||Sb.key(k)||St.key(k)||Bg.key(k)||Sd.key(k)||Sk.key(k)||Cg.key(k)||Cn.key(k)||Pb.key(k)||Ul.key(k)||Oa.key(k)||Nt.key(k))return true;if(k==='KeyR'){openStops();return true}
   const m=/^(Digit|Numpad)([0-9])$/.exec(k);if(m&&pan){const q=(+m[2]+9)%10;if(pl.ride){if(offs[q]!==undefined){pl.ride.off=offs[q];drawPanel()}}else if(!pl.wait&&deps[q]){pl.wait=deps[q];drawPanel()}return true}
   if(k==='Escape'&&pan&&!pl.ride){pl.wait=null;panel(null);return true}return false};
 $('pR').onclick=openStops;
@@ -256,7 +285,7 @@ function updateGps(real){
 S.t=0;
 hooks.tick=(dt,real)=>{
   S.t+=real;pl.noSwim=hooks.racing();if(auto>0){auto-=real;const f=autoFn;f?.(auto)}
-  Co.tick(dt,real);Fl.tick(real);Am.tick(dt,real);Fi.tick(dt,real);Hu.tick(dt,real);Tx.tick(dt,real);Sb.tick(dt,real);St.tick(dt,real);Bg.tick(real);Sd.tick(real);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa])G_.tick(real);Fn.raceTick(dt,S,mem,keep,card,toMenu);He.tick(real);Homes.playTick?.(dt,pl);updateGps(real);
+  Co.tick(dt,real);Fl.tick(real);Am.tick(dt,real);Fi.tick(dt,real);Hu.tick(dt,real);Tx.tick(dt,real);Sb.tick(dt,real);St.tick(dt,real);Bg.tick(real);Sd.tick(real);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt])G_.tick(real);Fn.raceTick(dt,S,mem,keep,card,toMenu);He.tick(real);Homes.playTick?.(dt,pl);updateGps(real);
   if(S.mode==='count'){S.cd-=real;const n=Math.ceil(S.cd-.2);$('count').textContent=n>0?n:'Go';$('count').style.opacity=1;if(S.cd<=.2){S.mode='run';st.hold=false;setTimeout(()=>$('count').style.opacity=0,500)}}
   if(S.mode==='run'){
     S.clock+=dt;const m=mode();S.used.add(m===5?3:m);
@@ -285,7 +314,7 @@ hooks.frame=({add,who,beams,li,see,dt})=>{
   if(run||S.mode==='done'||S.mode==='brief'){
     const g=LEG[S.leg],q=g.riv[0][1],n=q.length,a=Math.atan2(q[n-3]-q[n-11],q[n-4]-q[n-12]);if(see(...g.e)){add(10,g.e[0],g.e[1],0,a,[.95,.62,.04],0);add(11,g.e[0],g.e[1],0,0,[1,1,1],0);if(st.L.night>.05)li.push(g.e[0]-cam.x,g.e[1]-cam.y,20,0,.9*st.L.night,.7*st.L.night,.2*st.L.night,0)}
     if(run)tag('fin','Finish: '+g.b,g.e[0],g.e[1],6,'fin','')}
-  Co.frame(add,see);Fl.frame(add,see);Am.frame({add,who,li,see});Fi.frame({add,li,see});Hu.frame({add,li,see});Tx.frame({add,who,li,see});Sb.frame({add,who,li,see});St.frame({add,who,li,see});Bg.frame({add,who,li,see});Sd.frame({add,who,li,see});for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa])G_.frame({add,who,li,see});Fn.frame(add,see,S.t,who);Homes.playFrame?.(add,see);He.frame(add,li,see,dt);
+  Co.frame(add,see);Fl.frame(add,see);Am.frame({add,who,li,see});Fi.frame({add,li,see});Hu.frame({add,li,see});Tx.frame({add,who,li,see});Sb.frame({add,who,li,see});St.frame({add,who,li,see});Bg.frame({add,who,li,see});Sd.frame({add,who,li,see});for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt])G_.frame({add,who,li,see});Fn.frame(add,see,S.t,who);Homes.playFrame?.(add,see);He.frame(add,li,see,dt);
   if(!hooks.racing()&&S.gps){if(see(S.gps.x,S.gps.y))add(12,S.gps.x,S.gps.y,Math.sin(S.t*3)*.15,S.t,[.10,.55,.98],0,0,0,0,0);tag('gps',(S.gps.n||'Destination')+' · '+km(gpsRt?gpsRt.L:Math.hypot(S.gps.x-pl.x,S.gps.y-pl.y)),S.gps.x,S.gps.y,5,'way','#1b78d8',true)}
   if(run||S.mode==='courier'||S.mode==='fly'||S.mode==='amb'||S.mode==='fire')for(let i=S.wi;i<S.wp.length;i++){const[x,y]=S.wp[i];if(see(x,y))add(12,x,y,Math.sin(S.t*3)*.15,S.t,[.95,.10,.50],0,0,0,0,0);if(i===S.wi)tag('wp',(i+1)+' · '+km(Math.hypot(x-pl.x,y-pl.y)),x,y,5,'way','',true)}
   if(S.mode==='run')for(const r of S.riv){if(S.clock>=r.t)continue;const p=pos(r,S.clock/(r.k||1));if(!p)continue;r.x=p.x;r.y=p.y;const c=col(r.c);
@@ -293,7 +322,7 @@ hooks.frame=({add,who,beams,li,see,dt})=>{
     tag('r'+r.n,r.n,p.x,p.y,3,'who',r.c)}
   for(const p of Net.peers){const v=p.presence||{};if(![v.x,v.y,v.a].every(Number.isFinite))continue;let s=smooth.get(p.peer);if(!s||Math.hypot(s.x-v.x,s.y-v.y)>60){s={x:v.x,y:v.y,a:v.a,z:0};smooth.set(p.peer,s)}s.x+=(v.x-s.x)*.18;s.y+=(v.y-s.y)*.18;s.z+=((+v.z||0)-s.z)*.18;s.a+=wrap(v.a-s.a)*.2;s.ph=(s.ph||0)+.2;
     const hue=['#ff9de0','#8cf2d0','#ffb347','#9db8ff','#e6ff7a'][[...p.peer].reduce((a,c)=>a+c.charCodeAt(0),0)%5],c=col(hue);if(v.m!==4&&v.m!==5&&see(s.x,s.y)){if(v.m===3)add(clamp(v.ty|0,0,7),s.x,s.y,s.z,s.a,c,0,0,0,1);else who(clamp(v.m|0,0,2),s.x,s.y,s.z,s.a,c,s.ph,c,0,1)}tag('p'+p.peer,Net.peer(p),s.x,s.y,3,'who live',hue)}
-  if(st.playing&&H<430&&!He.on&&!Fl.active()&&!Sd.active()&&!Bg.active()&&![Sk,Cg,Cn,Pb,Ul,Oa].some(G_=>G_.active())&&!pl.sub){
+  if(st.playing&&H<430&&!He.on&&!Fl.active()&&!Sd.active()&&!Bg.active()&&![Sk,Cg,Cn,Pb,Ul,Oa,Nt].some(G_=>G_.active())&&!pl.sub){
     for(const c of city.svc){const m=c.mods[0];if(!m.tun)tag('v'+c.l.i+':'+c.k,c.l.r,m.x,m.y,4,'veh',c.l.M.c)}
     if((signT-=.016)<0){signT=.6;signs=bus.signs(cam.x,cam.y,Math.min(cam.r+20,260)).slice(0,14);docks=bus.bikes.filter(b=>Math.hypot(b[0]-cam.x,b[1]-cam.y)<Math.min(cam.r+20,240)).slice(0,6)}
     signs.forEach((s,i)=>{const nr=Math.hypot(s.x-pl.x,s.y-pl.y)<45;tag('s'+s.m+s.n+Math.round(s.x),(s.m==='T'?'T':s.m==='r'?'Train':[...s.r].join(' '))+(nr||UNDER(s.m)?'  '+s.n:''),s.x,s.y,3,'stop'+(UNDER(s.m)?' met':''),MODE[s.m].c)});
@@ -306,15 +335,15 @@ function chase(){const v=S.riv.find(r=>r.rec)||S.riv.find(r=>r.n==='Your best'),
 // ---------- text on screen
 hooks.hud=()=>{
   const run=S.mode==='run'||S.mode==='count';$('rh').style.display=run?'':'none';$('rank').style.display=run?'':'none';
-  Co.hud();Fl.hud();Am.hud();Fi.hud();Hu.hud();Tx.hud();Sb.hud();St.hud();Bg.hud();Sd.hud();for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa])G_.hud();Fn.raceHud();He.hud();document.body.classList.toggle('ride',st.playing&&!!(pl.ride||pl.wait));
+  Co.hud();Fl.hud();Am.hud();Fi.hud();Hu.hud();Tx.hud();Sb.hud();St.hud();Bg.hud();Sd.hud();for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt])G_.hud();Fn.raceHud();He.hud();document.body.classList.toggle('ride',st.playing&&!!(pl.ride||pl.wait));
   if(run){const g=LEG[S.leg],b=mem.best[S.leg]?.t;$('rhLeg').textContent=(S.full?'Leg '+(S.leg+1)+' of 10':'Leg '+(S.leg+1))+' to '+g.b;$('rhT').textContent=fmt(S.clock+S.pen)==='–'?'0:00.0':fmt(S.clock+S.pen);$('rhS').textContent=[S.full?'total '+fmt(sum(S.times)+S.lost+S.clock+S.pen):'',b?'best '+fmt(b):'',S.pen?'fines +'+S.pen+' s':'',S.tries?'try '+(S.tries+1):'',chase()].filter(Boolean).join(' · ');
     const L=[{n:mem.me||'You',c:'#fff',d:away(),me:1},...S.riv.map(r=>S.clock>=r.t?{n:r.n,c:r.c,d:-1e6+r.t,t:r.t}:{n:r.n,c:r.c,d:r.x===undefined?1e9:Math.hypot(g.e[0]-r.x,g.e[1]-r.y)})];
     if(S.live)for(const p of Net.peers)if(p.presence?.r===S.live)L.push({n:Net.peer(p),c:'#fff',live:1,d:(+p.presence.n||0)>S.times.length?-2e6:p.presence.l===S.leg+1&&Number.isFinite(p.presence.x)?Math.hypot(g.e[0]-p.presence.x,g.e[1]-p.presence.y):1e8,tx:'total '+fmt(+p.presence.tot||0,0)});
     L.sort((a,b)=>a.d-b.d);const R=$('rank');while(R.children.length>L.length)R.lastChild.remove();L.forEach((v,i)=>{let e=R.children[i];if(!e){e=el('div','who');e.append(el('b'),el('span','dot'),el('em'));R.append(e)}e.className=v.me?'who me':'who';e.children[0].textContent=i+1;e.children[1].textContent=v.n;e.children[1].style.setProperty('--c',v.c);e.children[2].textContent=v.tx||(v.t?fmt(v.t,0):'')})}
   {const w=useWord(),E=$('pE'),t=w||'In/out',f=!!He.pick,a=astray();if(E._t!==t){E._t=t;E.textContent=t}E.classList.toggle('pale',!w);$('bHeli').style.display=f?'':'none';$('bBackMe').style.display=a?'':'none';document.body.classList.toggle('look',f||a)}
-  {const A=$('pAct');if(A){const tr=s=>self.OSLO_LANG?.t(s)||s,lbl=S.mode==='bgplay'?Bg.actLabel():S.mode==='sdplay'?Sd.actLabel():S.mode==='skplay'?Sk.actLabel():S.mode==='cgplay'?Cg.actLabel():S.mode==='cnplay'?Cn.actLabel():S.mode==='pbplay'?Pb.actLabel():S.mode==='ulplay'?Ul.actLabel():S.mode==='oaplay'?Oa.actLabel():S.mode==='slaball'?tr('Hit!'):S.mode==='sprint'?tr('Sprint!'):S.mode==='penalty'?tr('Shoot!'):'';A.style.display=lbl&&st.playing?'':'none';if(lbl&&A._t!==lbl){A._t=lbl;A.textContent=lbl}A.style.opacity=S.mode==='slaball'&&Sb.G.phase!=='pitch'?'.45':'1'}}
+  {const A=$('pAct');if(A){const tr=s=>self.OSLO_LANG?.t(s)||s,lbl=S.mode==='bgplay'?Bg.actLabel():S.mode==='sdplay'?Sd.actLabel():S.mode==='skplay'?Sk.actLabel():S.mode==='cgplay'?Cg.actLabel():S.mode==='cnplay'?Cn.actLabel():S.mode==='pbplay'?Pb.actLabel():S.mode==='ulplay'?Ul.actLabel():S.mode==='oaplay'?Oa.actLabel():S.mode==='ntplay'?Nt.actLabel():S.mode==='slaball'?tr('Hit!'):S.mode==='sprint'?tr('Sprint!'):S.mode==='penalty'?tr('Shoot!'):'';A.style.display=lbl&&st.playing?'':'none';if(lbl&&A._t!==lbl){A._t=lbl;A.textContent=lbl}A.style.opacity=S.mode==='slaball'&&Sb.G.phase!=='pitch'?'.45':'1'}}
   // what can be done right here
-  let h='';if(He.on){h=He.hint();$('pR').style.display='none'}else if(Am.active()){h=Am.hint();$('pR').style.display='none'}else if(Fi.active()){h=Fi.hint();$('pR').style.display='none'}else if(Tx.active()){h=Tx.hint();$('pR').style.display='none'}else if(Sb.active()){h=Sb.hint();$('pR').style.display='none'}else if(St.active()){h=St.hint();$('pR').style.display='none'}else if(Bg.active()){h=Bg.hint();$('pR').style.display='none'}else if(Sd.active()){h=Sd.hint();$('pR').style.display='none'}else if([Sk,Cg,Cn,Pb,Ul,Oa].some(G_=>G_.active())){h=[Sk,Cg,Cn,Pb,Ul,Oa].find(G_=>G_.active()).hint();$('pR').style.display='none'}else if(st.playing&&!st.hold&&!pl.wait&&!pl.ride&&!pan){const sh=Sb.hint(),sth=St.hint(),bgh=Bg.hint(),sdh=Sd.hint(),xh=[Sk,Cg,Cn,Pb,Ul,Oa].map(G_=>G_.hint()).find(Boolean),fh=Fn.hint(),s=bus.here(pl.x,pl.y),slow=Math.hypot(pl.vx,pl.vy)<9;if(sh)h=sh;else if(sth)h=sth;else if(bgh)h=bgh;else if(sdh)h=sdh;else if(xh)h=xh;else if(fh)h=fh;else if(pl.swim&&pl.ashore(true))h='E  Climb ashore';else if(!pl.swim&&s.length&&slow&&!pl.only)h='R  '+[...new Set(s.map(q=>q[0].M.n))].join(' and ')+' at '+s[0][0].st[s[0][1]].n;else if(!pl.car&&!pl.swim){const[b,n]=vehicle();if(b>1.6&&He.near())h='E  Fly the helicopter';else if(n)h='E  '+n}else if(pl.free)h='Car-free area: slow going by car';$('pR').style.display=!pl.swim&&s.length&&!pl.only?'':'none'}else $('pR').style.display='none';
+  let h='';if(He.on){h=He.hint();$('pR').style.display='none'}else if(Am.active()){h=Am.hint();$('pR').style.display='none'}else if(Fi.active()){h=Fi.hint();$('pR').style.display='none'}else if(Tx.active()){h=Tx.hint();$('pR').style.display='none'}else if(Sb.active()){h=Sb.hint();$('pR').style.display='none'}else if(St.active()){h=St.hint();$('pR').style.display='none'}else if(Bg.active()){h=Bg.hint();$('pR').style.display='none'}else if(Sd.active()){h=Sd.hint();$('pR').style.display='none'}else if([Sk,Cg,Cn,Pb,Ul,Oa,Nt].some(G_=>G_.active())){h=[Sk,Cg,Cn,Pb,Ul,Oa,Nt].find(G_=>G_.active()).hint();$('pR').style.display='none'}else if(st.playing&&!st.hold&&!pl.wait&&!pl.ride&&!pan){const sh=Sb.hint(),sth=St.hint(),bgh=Bg.hint(),sdh=Sd.hint(),xh=[Sk,Cg,Cn,Pb,Ul,Oa,Nt].map(G_=>G_.hint()).find(Boolean),fh=Fn.hint(),s=bus.here(pl.x,pl.y),slow=Math.hypot(pl.vx,pl.vy)<9;if(sh)h=sh;else if(sth)h=sth;else if(bgh)h=bgh;else if(sdh)h=sdh;else if(xh)h=xh;else if(fh)h=fh;else if(pl.swim&&pl.ashore(true))h='E  Climb ashore';else if(!pl.swim&&s.length&&slow&&!pl.only)h='R  '+[...new Set(s.map(q=>q[0].M.n))].join(' and ')+' at '+s[0][0].st[s[0][1]].n;else if(!pl.car&&!pl.swim){const[b,n]=vehicle();if(b>1.6&&He.near())h='E  Fly the helicopter';else if(n)h='E  '+n}else if(pl.free)h='Car-free area: slow going by car';$('pR').style.display=!pl.swim&&s.length&&!pl.only?'':'none'}else $('pR').style.display='none';
   if(h!==hooks._h){hooks._h=h;const H=$('hint'),act=/^[ER]  /.test(h)?h[0]:'';H.textContent='';if(act)H.append(el('kbd','',act),document.createTextNode(h.slice(3)));else H.textContent=h;H.style.opacity=h?1:0;H.style.pointerEvents=act?'auto':'none';H.style.cursor=act?'pointer':'';H.onclick=act==='R'?openStops:act==='E'?()=>O.act.use():null}};
 hooks.mini=(c,X,Y)=>{
   const on=S.mode==='run'||S.mode==='count'||S.mode==='courier'||S.mode==='fly'||S.mode==='amb'||S.mode==='fire';if(Fl.active())Fl.mini(c,X,Y);if(S.mode==='free')He.dots(c,X,Y);
@@ -322,7 +351,7 @@ hooks.mini=(c,X,Y)=>{
   if(on&&S.wp[S.wi]){c.strokeStyle='#ff2f92';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(X(pl.x),Y(pl.y));for(let i=S.wi;i<S.wp.length;i++)c.lineTo(X(S.wp[i][0]),Y(S.wp[i][1]));c.stroke();c.setLineDash([])}
   const dot=(L,f,r)=>{c.fillStyle=f;for(const b of L)if(Math.abs(b[0]-cam.x)<280&&Math.abs(b[1]-cam.y)<280){c.beginPath();c.arc(X(b[0]),Y(b[1]),r,0,7);c.fill()}};if(!Fl.active()&&!Am.active()&&!Fi.active()){dot(bus.kicks,'#12a35a',3.5);dot(bus.bikes,'#1c62b5',6)}
   for(const s of Fl.active()||Am.active()||Fi.active()?[]:bus.signs(cam.x,cam.y,280)){c.fillStyle=MODE[s.m].c;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),Y(s.y),UNDER(s.m)?8:5,0,7);c.fill();c.stroke()}
-  if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y);if(Fi.active())Fi.mini(c,X,Y);if(Hu.active())Hu.mini(c,X,Y);if(Tx.active())Tx.mini(c,X,Y);Sb.mini(c,X,Y);if(Bg.active())Bg.mini(c,X,Y);if(Sd.active())Sd.mini(c,X,Y);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa])if(G_.active())G_.mini(c,X,Y);Fn.raceMini(c,X,Y)};
+  if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y);if(Fi.active())Fi.mini(c,X,Y);if(Hu.active())Hu.mini(c,X,Y);if(Tx.active())Tx.mini(c,X,Y);Sb.mini(c,X,Y);if(Bg.active())Bg.mini(c,X,Y);if(Sd.active())Sd.mini(c,X,Y);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt])if(G_.active())G_.mini(c,X,Y);Fn.raceMini(c,X,Y)};
 function pin(c,x,y,n,r,old){c.save();c.fillStyle=old?'#8b8f98':'#ff2f92';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='900 '+Math.round(r*1.25)+'px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(n,0,1);c.restore()}
 hooks.mapOpen=(h,M)=>{He.mark();
   const R=hooks.racing(),U=$('bUndo'),C=$('bClear'),G=$('bGps');gpsArm=false;
@@ -343,7 +372,7 @@ hooks.map=(c,X,Y,s,used)=>{
   const dots=(L,f,r)=>{c.fillStyle=f;c.strokeStyle='#fff';c.lineWidth=1.2;for(const b of L){const x=X(b[0]),y=Y(b[1]);if(x<0||y<0||x>innerWidth||y>innerHeight)continue;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(r>3)c.stroke()}};
   if(!Fl.active()&&!Am.active()&&!Fi.active()&&s>.3)dots(bus.kicks,'#12a35a',Math.min(5,1.5+s*3));if(!Fl.active()&&!Am.active()&&!Fi.active()&&s>.14)dots(bus.bikes,'#1c62b5',Math.min(7,3+s*5));
   if(s>.11&&!own){const seen=new Set();for(const l of bus.L)if(UNDER(l.m)||l.m==='f'||s>.32&&l.m==='t'||s>.6)for(const q of l.st){const k=l.m+q.n;if(!q.n||seen.has(k))continue;seen.add(k);const p=q.q||[q.x,q.y],x=X(p[0]),y=Y(p[1]);c.fillStyle='#fff';c.strokeStyle=l.M.c;c.lineWidth=2.5;c.beginPath();c.arc(x,y,UNDER(l.m)||l.m==='f'?5:3.5,0,7);c.fill();c.stroke();if(s>.16)lab(q.n,x,y,l.M.c,'#fff')}}
-  if(S.mode==='free')He.dots(c,X,Y,true);if(Hu.active())Hu.map(c,X,Y);Sb.map(c,X,Y);Bg.map(c,X,Y);Sd.map(c,X,Y);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa])G_.map(c,X,Y);Fn.raceMap(c,X,Y);const tr=s=>self.OSLO_LANG?.t(s)||s,hp=!own&&!hooks.racing()?Homes.pins?.()||[]:[];
+  if(S.mode==='free')He.dots(c,X,Y,true);if(Hu.active())Hu.map(c,X,Y);Sb.map(c,X,Y);Bg.map(c,X,Y);Sd.map(c,X,Y);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt])G_.map(c,X,Y);Fn.raceMap(c,X,Y);const tr=s=>self.OSLO_LANG?.t(s)||s,hp=!own&&!hooks.racing()?Homes.pins?.()||[]:[];
   for(const p of hp){const x=X(p.x),y=Y(p.y);if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30)continue;c.fillStyle=p.own?'#ffd23c':'#ff7a59';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x+7.5,y-1.5);c.lineTo(x+5.5,y-1.5);c.lineTo(x+5.5,y+6.5);c.lineTo(x-5.5,y+6.5);c.lineTo(x-5.5,y-1.5);c.lineTo(x-7.5,y-1.5);c.closePath();c.fill();c.stroke();if(s>.2||p.own)lab(tr(p.n),x,y,p.own?'#ffd23c':'#a83b20',p.own?'#16181c':'#fff')}
   if(hooks.racing()){const g=LEG[S.leg];
     if(S.wp.length){c.strokeStyle='#ff2f92';c.lineWidth=3.5;c.setLineDash([12,8]);c.beginPath();S.wp.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();c.setLineDash([])}
@@ -355,21 +384,29 @@ hooks.map=(c,X,Y,s,used)=>{
 const Co=Courier({O,S,el,card,fmt,km,cap,Net,mem,keep,tag,panel,enter,toMenu,pin});
 Fl=Flight({O,S,el,card,fmt,km,Net,mem,keep,keyOf,tag,panel,enter,toMenu,pin,pos});
 const GX={O,S,el,card,mem,keep,tag,panel,enter,toMenu};
-const Am=Ambulance({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Fi=Fire({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Hu=Hunt({O,S,el,card,km,mem,keep,tag,panel,enter,toMenu}),Tx=Taxi({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Sb=Slaball({O,S,el,card,Net,mem,keep,tag,panel,enter,toMenu}),St=Stadium({O,S,el,card,Net,mem,keep,tag,panel,enter,toMenu}),Bg=BislettGames(GX),Sd=SkiOrDie(GX),Sk=SkateOrDie(GX),Cg=CalGames(GX),Cn=CannonDuel(GX),Pb=Paperboy(GX),Ul=UllevaalArcade(GX),Oa=OsloArcade(GX),Fn=Fun(O),He=Heli({O,S,panel,Fl});
-hooks.air=dt=>Bg.air(dt)||Sd.air(dt)||Sk.air(dt)||Cg.air(dt)||Cn.air(dt)||Pb.air(dt)||Ul.air(dt)||Oa.air(dt)||He.air(dt)||Fl.air(dt);
-hooks.flying=()=>Bg.flying()||Sd.flying()||Sk.flying()||Cg.flying()||Cn.flying()||Pb.flying()||Ul.flying()||Oa.flying()||He.on||Fl.flying();
-if($('pAct')){$('pAct').onpointerdown=e=>{e.preventDefault();if(S.mode==='bgplay')Bg.setAct(true);else if(S.mode==='sdplay'){Sd.setAct(true);Sd.use()}else if(S.mode==='skplay'){Sk.setAct(true);Sk.use()}else if(S.mode==='cgplay')Cg.setAct(true);else if(S.mode==='cnplay')Cn.use();else if(S.mode==='pbplay')Pb.use();else if(S.mode==='ulplay')Ul.use();else if(S.mode==='oaplay')Oa.setAct(true);else if(S.mode==='slaball')Sb.use();else if(S.mode==='sprint')St.use();else if(S.mode==='penalty')St.key('Space')};$('pAct').onpointerup=$('pAct').onpointercancel=()=>{Bg.setAct(false);Sd.setAct(false);Sk.setAct(false);Cg.setAct(false);Oa.setAct(false)}}
+const Am=Ambulance({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Fi=Fire({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Hu=Hunt({O,S,el,card,km,mem,keep,tag,panel,enter,toMenu}),Tx=Taxi({O,S,el,card,fmt,km,Net,mem,keep,tag,panel,enter,toMenu}),Sb=Slaball({O,S,el,card,Net,mem,keep,tag,panel,enter,toMenu}),St=Stadium({O,S,el,card,Net,mem,keep,tag,panel,enter,toMenu}),Bg=BislettGames(GX),Sd=SkiOrDie(GX),Sk=SkateOrDie(GX),Cg=CalGames(GX),Cn=CannonDuel(GX),Pb=Paperboy(GX),Ul=UllevaalArcade(GX),Oa=OsloArcade(GX),Nt=Northug(GX),Fn=Fun(O),He=Heli({O,S,panel,Fl});
+hooks.air=dt=>Bg.air(dt)||Sd.air(dt)||Sk.air(dt)||Cg.air(dt)||Cn.air(dt)||Pb.air(dt)||Ul.air(dt)||Oa.air(dt)||Nt.air(dt)||He.air(dt)||Fl.air(dt);
+hooks.flying=()=>Bg.flying()||Sd.flying()||Sk.flying()||Cg.flying()||Cn.flying()||Pb.flying()||Ul.flying()||Oa.flying()||Nt.flying()||He.on||Fl.flying();
+if($('pAct')){$('pAct').onpointerdown=e=>{e.preventDefault();if(S.mode==='bgplay')Bg.setAct(true);else if(S.mode==='sdplay'){Sd.setAct(true);Sd.use()}else if(S.mode==='skplay'){Sk.setAct(true);Sk.use()}else if(S.mode==='cgplay')Cg.setAct(true);else if(S.mode==='cnplay')Cn.use();else if(S.mode==='pbplay')Pb.use();else if(S.mode==='ulplay')Ul.use();else if(S.mode==='oaplay')Oa.setAct(true);else if(S.mode==='ntplay'){Nt.setAct(true);Nt.use()}else if(S.mode==='slaball')Sb.use();else if(S.mode==='sprint')St.use();else if(S.mode==='penalty')St.key('Space')};$('pAct').onpointerup=$('pAct').onpointercancel=()=>{Bg.setAct(false);Sd.setAct(false);Sk.setAct(false);Cg.setAct(false);Oa.setAct(false);Nt.setAct(false)}}
 if($('view'))$('view').addEventListener('pointerdown',e=>{if(S.mode==='sdplay')Sd.onClick?.(e)});
 if($('bBoatRace'))$('bBoatRace').onclick=e=>{e.currentTarget.blur();Fn.pickFjordRoute(S,mem,keep,enter,panel,card,toMenu)};
 if($('bSledRace'))$('bSledRace').onclick=e=>{e.currentTarget.blur();Fn.startSledRace(S,mem,keep,enter,panel)};
 const kidBtn=$('bKid'),setKid=v=>{st.kid=!!v;if(pl)pl.calm=st.kid;try{localStorage.setItem('oslo-kid',st.kid?'1':'0')}catch(e){}if(kidBtn){kidBtn.setAttribute('aria-pressed',st.kid);kidBtn.textContent=(self.OSLO_LANG?.t('Kid drive')||'Kid drive')+(st.kid?': ON':'')}};
 try{const kv=localStorage.getItem('oslo-kid');setKid(kv===null?PHONE:kv==='1')}catch(e){setKid(PHONE)}
 if(kidBtn)kidBtn.onclick=e=>{e.currentTarget.blur();setKid(!st.kid);say(self.OSLO_LANG?.t(st.kid?'Gentle driving on':'Normal driving on')||(st.kid?'Gentle driving on':'Normal driving on'),2200)};
+for(const b of document.querySelectorAll('#gameTabs button[data-cat]'))b.onclick=()=>{const cat=b.dataset.cat;for(const x of document.querySelectorAll('#gameTabs button[data-cat]'))x.classList.toggle('on',x===b);for(const g of document.querySelectorAll('.games.pg .game'))g.classList.toggle('hide',cat!=='all'&&g.dataset.cat!==cat)};
 const JUMP={frogner:[-2762,1886,0],spiker:[-723,431,1],kollen:[-4675,6060,1],aker:[-1204,8,0],bislett:[-931,1674,0],ullevaal:[-853,4374,0]};
 for(const b of document.querySelectorAll('#quickJump button[data-jump]'))b.onclick=e=>{e.currentTarget.blur();if(!st.ready)return;
   if(b.dataset.jump==='skidie'){Sd.menu();return}
+  if(b.dataset.jump==='northug'){Nt.menu();return}
   if(b.dataset.jump==='bislettgames'){Bg.menu();return}
+  if(b.dataset.jump==='skate'){Sk.menu();return}
+  if(b.dataset.jump==='calgames'){Cg.menu();return}
+  if(b.dataset.jump==='cannon'){Cn.menu();return}
+  if(b.dataset.jump==='paperboy'){Pb.menu();return}
+  if(b.dataset.jump==='ullevaalarc'){Ul.menu();return}
+  if(b.dataset.jump==='arcade'){Oa.menu();return}
   if(b.dataset.jump==='car'){S.mode='free';enter();document.body.classList.remove('race');panel(null);st.hold=false;st.free=null;pl.reset();city.clear();O.restock();const n=city.near(120,160,80,e=>e.k<=6&&!(e.f&68)),q=n?city.lane(n.e,1,n.s,-.8):{x:120,y:160,dx:-1,dy:0};Object.assign(pl,{x:q.x,y:q.y,z:0,a:Math.atan2(q.dy,q.dx),vx:0,vy:0,om:0,jump:true,car:{ty:0,c:[.85,.12,.12],br:0},calm:st.kid??PHONE});say(self.OSLO_LANG?.t(st.kid?'Gentle driving on':'Drive a car')||(st.kid?'Gentle driving on':'Drive a car'),2600);return}
   const j=JUMP[b.dataset.jump];if(!j)return;if(j[2]){st.wx=3;st.snow=true;world.snow=1;st.sn=1}S.mode='free';enter();document.body.classList.remove('race');panel(null);st.hold=false;pl.reset();pl.place(j[0],j[1]);say(b.textContent,2400)};
-menu();Net.init();Net.online();self.OSLO_RACE={Fl,Co,Am,Fi,Hu,Tx,Sb,St,Bg,Sd,Sk,Cg,Cn,Pb,Ul,Oa,Fn,He,S,Net,mem,keep,setName,brief,count,finish,restart,toMenu,openStops,pos,LEG};
+menu();Net.init();Net.online();self.OSLO_RACE={Fl,Co,Am,Fi,Hu,Tx,Sb,St,Bg,Sd,Sk,Cg,Cn,Pb,Ul,Oa,Nt,Fn,He,S,Net,mem,keep,setName,brief,count,finish,restart,toMenu,openStops,pos,LEG};
 }

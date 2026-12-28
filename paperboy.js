@@ -24,8 +24,8 @@ const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.searc
   if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
   else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
   else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
-const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
-const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
+const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'p',el):el('button','sec',tr('Share'));
+const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 function ensureSummer(){if(G.prevWx===null)G.prevWx=st.wx;st.wx=0;st.snow=false;st.sn=0;world.snow=0;O.showLayer?.()}
 function restoreWeather(){if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
 function burst(x,y,z,n,col,spd=5,mesh=25){for(let i=0;i<n;i++){if(G.fx.length>=40)G.fx.shift();const a=Math.random()*Math.PI*2,r=(.3+Math.random()*.7)*spd;G.fx.push({x,y,z,vx:Math.cos(a)*r,vy:Math.sin(a)*r,vz:2+Math.random()*spd*.6,t:0,life:.4+.35*Math.random(),mesh,c:col})}}
@@ -44,12 +44,13 @@ function menu(){
   const rec=store();
   card(c=>{
     c.append(el('p','over',tr('Frogner & Majorstuen · Oslo')),el('h2','','Paperboy: Oslo'));
+    self.OSLO_RETRO?.appendBeat?.(c,el,'paperboy','',0,false,'p');
     c.append(el('p','',tr('Pedal down Bygdøy allé throwing rolled newspapers at glowing mailboxes while dodging trams and cars!')));
     if(rec.best)c.append(el('p','dim',tr('Your best score')+': '+rec.best+' p · '+rec.delivered+' '+tr('delivered')));
     c.append(el('p','rules',tr('A/D steer · W faster / S brake · Space toss newspaper!')));
     const B=el('div','btns'),go=el('button','pri'),me=el('button','sec',tr('Menu'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start shift')));go.onclick=start;me.onclick=toMenu;
-    B.append(go,shareBtn('paperboy','Paperboy: Oslo'),me);c.append(B);
+    B.append(go,shareBtn('paperboy','Paperboy: Oslo',rec.best||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){start();return true}}})}
 
 function start(){
@@ -60,22 +61,23 @@ function start(){
 
 function toss(){
   if(S.mode!=='pbplay'||G.cd>0)return false;
-  // Aim toward nearest upcoming mailbox side, otherwise side player is closer to
   const next=G.boxes.find(b=>!b.hit&&b.s>G.s-4&&b.s<G.s+24);
   const side=next?next.side:(G.v>=0?1:-1);
   G.papers.push({s:G.s+.5,v:G.v,z:1.2,vs:G.vu+4,vv:side*14.5,vz:3.2,t:0});
-  self.Sound?.tap?.();return true}
+  self.Sound?.whoosh?self.Sound.whoosh():self.Sound?.tap?.();return true}
 
 function endGame(finished){
   S.mode='pbdone';st.hold=true;
   const rec=store(),best=G.pts>rec.best;
   if(best){rec.best=G.pts;rec.delivered=Math.max(rec.delivered||0,G.delivered);keep()}
-  self.Sound?.cheer?.();const t0=performance.now();
+  self.OSLO_RETRO?.checkDaily?.('paperboy','',G.pts);
+  finished&&G.pts>0?self.Sound?.fanfare?.():self.Sound?.cheer?.();const t0=performance.now();
   card(c=>{
     c.append(el('p','over',tr(finished?'Route complete!':'Crashed out!')),el('h2','',G.pts+' p'));
+    self.OSLO_RETRO?.appendBeat?.(c,el,'paperboy','',G.pts,false,'p');
     c.append(el('p','',G.delivered+'/'+G.boxes.length+' '+tr('delivered')+(best&&G.pts>0?' · '+tr('New personal best!'):'')));
     const B=el('div','btns'),ag=el('button','pri',tr('Play again')),me=el('button','sec',tr('Menu'));
-    ag.onclick=start;me.onclick=toMenu;B.append(ag,shareBtn('paperboy','Paperboy: Oslo · '+G.pts+' p!'),me);c.append(B);
+    ag.onclick=start;me.onclick=toMenu;B.append(ag,shareBtn('paperboy','Paperboy: Oslo',G.pts),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)start();return true}}})}
 
 function tick(dt){

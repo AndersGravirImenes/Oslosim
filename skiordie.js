@@ -67,6 +67,7 @@ function ensureSnow(){
   if(G.prevWx===null)G.prevWx=st.wx;
   st.wx=3;st.snow=true;st.sn=1;world.snow=1;O.showLayer?.()}
 function restoreWeather(){
+  self.OSLO_RETRO?.gauge(false);
   if(G.prevWx!==null){st.wx=G.prevWx;st.snow=st.wx===3;st.sn=st.snow?1:0;world.snow=st.sn;O.showLayer?.();G.prevWx=null}}
 
 function burst(x,y,z,n,col,spd=7,mesh=26){
@@ -111,8 +112,8 @@ const shareLink=(h,t)=>{const u=location.origin+location.pathname+location.searc
   if(navigator.share)navigator.share({title:t,url:u}).catch(()=>{});
   else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(()=>say(tr('Link copied. Send it to anyone'),2200),()=>say(tr('Could not copy. Mark the text and copy it yourself'),3200));
   else say(tr('Could not copy. Mark the text and copy it yourself'),3200)};
-const shareBtn=(h,t)=>{const b=el('button','sec',tr('Share'));b.type='button';b.onclick=()=>shareLink(h,t);return b};
-const setHash=h=>{try{if(location.hash!=='#'+h)history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
+const shareBtn=(h,t,sc=0)=>self.OSLO_RETRO?OSLO_RETRO.shareBtn(h,t,sc,'p',el):el('button','sec',tr('Share'));
+const setHash=h=>{try{self.OSLO_RETRO?OSLO_RETRO.setHash(h):history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}};
 // ---- Hub menu & Tournament
 function menu(){
   if(!st.ready)return;
@@ -159,6 +160,7 @@ function brief(ev){
     c.append(el('p','',tr(INFO[ev].d)));
     c.append(el('p','rules',tr(ctrl)));
     if(rec)c.append(el('p','dim',tr('Your best score')+': '+rec+' p'));
+    self.OSLO_RETRO?.appendBeat(c,el,'skidie',ev);
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;B.append(go,bk,shareBtn('skidie/'+ev,'Ski or Die: '+tr(INFO[ev].n)));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
@@ -225,33 +227,37 @@ function finishEvent(summary=''){
   const score=Math.max(0,Math.round(G.pts)),rec=store(),old=rec[G.ev]||0,isBest=score>old;
   if(isBest){rec[G.ev]=score;keep()}
   if(G.tour)G.tourScores[G.tourIdx]=score;
-  self.Sound?.cheer?.();
+  self.OSLO_RETRO?.gauge(false);
+  const wonDaily=self.OSLO_RETRO?.checkDaily('skidie',G.ev,score);
+  if((isBest&&score>0)||wonDaily)self.Sound?.fanfare?.();else self.Sound?.cheer?.();
   const t0=performance.now();
   if(G.tour&&G.tourIdx===EVENTS.length-1){
     const tot=G.tourScores.reduce((a,b)=>a+b,0),oldTot=rec.total||0,nb=tot>oldTot;
-    if(nb){rec.total=tot;keep()}
+    if(nb){rec.total=tot;keep();self.Sound?.fanfare?.()}
     card(c=>{
       c.append(el('p','over',tr('Tournament complete!')),el('h2','',tot+' p'));
       c.append(el('p','',tr(rankOf(tot))+(nb&&tot>0?' · '+tr('New personal best!'):'')));
       const L=el('div','res one');
       EVENTS.forEach((ev,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',tr(INFO[ev].n)),el('em','',G.tourScores[i]+' p'));L.append(r)});
       c.append(L);
+      self.OSLO_RETRO?.appendBeat(c,el,'skidie','',tot);
       const B=el('div','btns'),ag=el('button','pri',tr('Play tournament again')),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};evb.onclick=menu;m.onclick=toMenu;
-      B.append(ag,evb,shareBtn('skidie','Ski or Die · '+tot+' p!'),m);c.append(B);
+      B.append(ag,evb,shareBtn('skidie','Ski or Die · '+tot+' p!',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700){G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])}return true}}});
     return}
   card(c=>{
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',score+' p'));
     c.append(el('p','',summary+(summary?' · ':'')+(isBest&&score>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,score)+' p')));
     if(G.tour){const runTot=G.tourScores.reduce((a,b)=>a+b,0);c.append(el('p','dim',tr('Tournament total')+': '+runTot+' p'))}
+    self.OSLO_RETRO?.appendBeat(c,el,'skidie',G.ev,score);
     const B=el('div','btns');
     if(G.tour){
       const nx=EVENTS[G.tourIdx+1],nb=el('button','pri',tr('Next event')+': '+tr(INFO[nx].n)),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
-      nb.onclick=()=>{G.tourIdx++;brief(nx)};evb.onclick=menu;m.onclick=toMenu;B.append(nb,evb,shareBtn('skidie','Ski or Die · Oslo Simulator'),m);c.append(B);
+      nb.onclick=()=>{G.tourIdx++;brief(nx)};evb.onclick=menu;m.onclick=toMenu;B.append(nb,evb,shareBtn('skidie','Ski or Die · Oslo Simulator',G.tourScores.reduce((a,b)=>a+b,0)),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700){G.tourIdx++;brief(nx)}return true}}}
     const ag=el('button','pri',tr('Play again')),evb=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
-    ag.onclick=()=>startEvent(G.ev);evb.onclick=menu;m.onclick=toMenu;B.append(ag,evb,shareBtn('skidie/'+G.ev,'Ski or Die: '+tr(INFO[G.ev].n)+' · '+score+' p'),m);c.append(B);
+    ag.onclick=()=>startEvent(G.ev);evb.onclick=menu;m.onclick=toMenu;B.append(ag,evb,shareBtn('skidie/'+G.ev,'Ski or Die: '+tr(INFO[G.ev].n)+' · '+score+' p',score),m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)startEvent(G.ev);return true}}})}
 
 // ---- Actions & Input
