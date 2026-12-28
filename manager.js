@@ -6,7 +6,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 
 const ENTRY={x:-810,y:4330}; // Ullevaal Stadion main entrance
 const SAVE_KEY='oslo-manager-save-v1';
-const fmtM=v=>'kr '+(v/1e6).toFixed(2)+'M';
+const fmtM=v=>'kr '+(v/1e6).toFixed(2).replace('.',self.OSLO_LANG?.lang==='nb'?',':'.')+'M';
 const uid=p=>p+Math.random().toString(36).slice(2,7);
 
 const CLUBS=[
@@ -559,7 +559,7 @@ function loadGame(){
 // ---- Canvas 2D Top-Down Live Football Pitch Renderer
 function drawPitch(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx||!G.match)return;
-  const W=cv.width,H=cv.height,m=G.match;
+  const W=cv.W,H=cv.H,m=G.match;
   // Classic lush striped pitch
   const strips=10,sw=W/strips;
   for(let i=0;i<strips;i++){ctx.fillStyle=i%2?'#166534':'#15803d';ctx.fillRect(i*sw,0,sw+1,H)}
@@ -621,7 +621,7 @@ function ensureUI(){
       #mgBody tr.me{background:#dbeafe;font-weight:700}
       @media(max-width:680px){
         #mgTabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
-        #mgTabs button{flex:0 0 auto;min-height:28px;padding:2px 8px;font-size:11px}
+        #mgTabs button{flex:0 0 auto;padding:2px 8px;font-size:11px}
         #mgTop{font-size:11px;padding:4px 6px}
         #mgBody{padding:6px;font-size:11px}
       }
@@ -632,19 +632,19 @@ function ensureUI(){
         #mgTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap}
         #mgStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
         #mgStats::-webkit-scrollbar,#mgTabs::-webkit-scrollbar{display:none}
-        #mgTop>button{flex:0 0 auto}
+        #mgTop>*:not(#mgStats){flex:0 0 auto}
         #mgTabs{flex-wrap:nowrap!important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
       }
       @media(pointer:coarse){#mgWrap button{min-height:36px!important}}
       `;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='mgWrap';
+  const wrap=el('div','gui');wrap.id='mgWrap';
   const top=el('div','');top.id='mgTop';
   const tabs=el('div','');tabs.id='mgTabs';
   const body=el('div','');body.id='mgBody';
   wrap.append(top,tabs,body);document.body.append(wrap);
   G.uiEl=wrap;
-  const resize=()=>{if(G.cv){const r=G.cv.getBoundingClientRect();G.cv.width=Math.max(1,Math.floor(r.width));G.cv.height=Math.max(1,Math.floor(r.height));drawPitch()}};
+  const resize=()=>{if(G.cv){self.OSLO_RETRO.fit(G.cv);drawPitch()}};
   if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize}
 
 function renderUI(){
@@ -655,32 +655,32 @@ function renderUI(){
   const chip=(l,v,c)=>{const s=el('span','');s.style.whiteSpace='nowrap';s.innerHTML=`<small data-notr style="opacity:.75">${l}</small> <b style="color:${c||'#ffd23c'}">${v}</b>`;stats.append(s)};
   chip('⚽',`${C.n} · ${G.year}`,'#ffd23c');
   chip(tr('Budget'),fmtM(G.budget),'#37d67a');
-  chip(tr('Club board'),G.board+'%','#38bdf8');
+  chip(tr('The board'),G.board+'%','#38bdf8');
   chip(tr('Pts'),G.points,'#fbbf24');
-  const sv=el('button','sec',tr('Save'));sv.type='button';sv.style.cssText='margin-left:auto;min-height:26px;padding:2px 8px;font-size:11px;border-color:#ffd23c';sv.onclick=()=>saveGame(false);
-  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:26px;padding:2px 8px;font-size:11px';mb.onclick=()=>{saveGame(true);toMenu()};
-  top.append(sv,mb);
+  const sv=el('button','sec',tr('Save'));sv.type='button';sv.style.cssText='padding:2px 8px;font-size:11px;border-color:#ffd23c';sv.onclick=()=>saveGame(false);
+  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='padding:2px 8px;font-size:11px';mb.onclick=()=>{saveGame(true);toMenu()};
+  const two=el('div','');two.style.cssText='display:flex;gap:4px;margin-left:auto';two.append(sv,mb);top.append(two);
 
   tabs.textContent='';
   for(const[k,l]of[['squad',tr('Squad & Tactics')],['table',tr('Table')],['transfers',tr('Transfers')],['club',tr('Club')]]){
-    const b=el('button',G.tab===k?'pri':'sec',l);b.type='button';b.style.cssText='min-height:28px;padding:2px 10px;font-size:11.5px';
+    const b=el('button',G.tab===k?'pri':'sec',l);b.type='button';b.style.cssText='padding:2px 10px;font-size:11.5px';
     b.onclick=()=>{G.tab=k;renderUI()};tabs.append(b)}
   const fx=nextFixtureInfo();
-  const playB=el('button','pri',G.match?'⚽ '+tr('Live Match'):fx?`▶ ${tr('Play')} ${fx.comp}`:tr('Season Summary'));
-  playB.type='button';playB.style.cssText='min-height:28px;padding:2px 10px;font-size:11.5px;background:#16a34a;color:#fff;margin-left:auto';
+  const playB=el('button','pri',G.match?'⚽ '+tr('Live Match'):fx?`▶ ${tr('Play')} ${tr(fx.comp)}`:tr('Season Summary'));
+  playB.type='button';playB.style.cssText='padding:2px 10px;font-size:11.5px;background:#16a34a;color:#fff;margin-left:auto';
   playB.onclick=()=>{if(G.match)G.tab='match',renderUI();else startMatch()};tabs.append(playB);
 
   body.textContent='';G.cv=null;G.ctx=null;
   if(G.tab==='match'&&G.match){
     const m=G.match,me=clubById(G.clubId),opp=clubById(m.homeId===G.clubId?m.awayId:m.homeId);
     const hdr=el('div','');hdr.style.cssText='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;background:#0b1f3a;color:#fff;padding:8px 10px;border-radius:6px;margin-bottom:8px';
-    hdr.innerHTML=`<b>${m.comp} · ${m.min}'</b><span style="font-size:16px;font-weight:800;color:#ffd23c">${me.n} ${m.myG} – ${m.opG} ${opp.n}</span><span>${tr('Poss')}: ${m.myPoss}% · ${tr('Shots')}: ${m.myShots}/${m.opShots}</span>`;
+    hdr.innerHTML=`<b>${tr(m.comp)} · ${m.min}'</b><span style="font-size:16px;font-weight:800;color:#ffd23c">${me.n} ${m.myG} – ${m.opG} ${opp.n}</span><span>${tr('Poss')}: ${m.myPoss}% · ${tr('Shots')}: ${m.myShots}/${m.opShots}</span>`;
     body.append(hdr);
     const cv=el('canvas','');cv.id='mgPitch';cv.style.cssText='width:100%;height:min(260px,42vh);border-radius:6px;display:block;margin-bottom:8px';
-    body.append(cv);G.cv=cv;G.ctx=cv.getContext('2d');
+    body.append(cv);G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
     const ctrls=el('div','');ctrls.style.cssText='display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;align-items:center';
     if(!m.done){
-      const mb1=(l,fn)=>{const b=el('button','sec',l);b.type='button';b.style.cssText='min-height:26px;padding:2px 8px;font-size:11px;color:#0f172a;border-color:#0b1f3a;background:#fff';b.onclick=fn;ctrls.append(b)};
+      const mb1=(l,fn)=>{const b=el('button','sec',l);b.type='button';b.style.cssText='padding:2px 8px;font-size:11px;color:#0f172a;border-color:#0b1f3a;background:#fff';b.onclick=fn;ctrls.append(b)};
       mb1(m.paused?tr('Resume'):tr('Pause'),()=>{m.paused=!m.paused;renderUI()});
       for(const sp of[1,2,4])mb1(sp+'×',()=>{G.speed=sp;renderUI()});
       mb1(tr('Instant Finish'),()=>finishMatchNow());
@@ -708,11 +708,11 @@ function renderUI(){
       const badge=(p.injured>0?' 🏥'+p.injured:'')+(p.susp>0?' 🟥':p.yellows>0?' 🟨'+p.yellows:'');
       trEl.innerHTML=`<td>${i<11?'XI':'B'}${i+1}</td><td>${p.name}${badge}</td><td>${p.pos}</td><td class="rl"></td><td><b>${p.skill}</b></td><td>${p.age}</td><td>${p.fit}%</td><td>${p.contract||1}y</td><td class="act"></td>`;
       const rTd=trEl.querySelector('.rl'),rBtn=el('button','sec',tr(p.role||''));
-      rBtn.type='button';rBtn.style.cssText='min-height:22px;padding:1px 5px;font-size:10px;color:#0f172a;border-color:#94a3b8;background:#f8fafc';
+      rBtn.type='button';rBtn.style.cssText='padding:1px 5px;font-size:10px;color:#0f172a;border-color:#94a3b8;background:#f8fafc';
       rBtn.onclick=e=>{e.stopPropagation();const opts=ROLES[p.pos]||ROLES.MID;setPlayerRole(p.id,opts[(opts.indexOf(p.role)+1)%opts.length])};
       rTd.append(rBtn);
       const aTd=trEl.querySelector('.act'),rn=el('button','sec',tr('Renew'));
-      rn.type='button';rn.style.cssText='min-height:22px;padding:1px 6px;font-size:10px;color:#0f172a;border-color:'+(p.contract<=1?'#dc2626':'#64748b')+';background:#fff';
+      rn.type='button';rn.style.cssText='padding:1px 6px;font-size:10px;color:#0f172a;border-color:'+(p.contract<=1?'#dc2626':'#64748b')+';background:#fff';
       rn.onclick=e=>{e.stopPropagation();renewContract(p.id)};
       aTd.append(rn);
       trEl.onclick=()=>{if(G.selIdx<0){G.selIdx=i;renderUI()}else swapPlayers(G.selIdx,i)};
@@ -721,8 +721,8 @@ function renderUI(){
 
   if(G.tab==='table'){
     const dRow=el('div','');dRow.style.cssText='display:flex;gap:6px;margin-bottom:8px';
-    const b1=el('button',G.tableView===1?'pri':'sec','Eliteserien');b1.type='button';b1.style.cssText='min-height:26px;padding:2px 10px;font-size:11.5px;color:'+(G.tableView===1?'#111':'#0f172a')+';border-color:#0b1f3a';b1.onclick=()=>{G.tableView=1;renderUI()};
-    const b2=el('button',G.tableView===2?'pri':'sec','OBOS-ligaen');b2.type='button';b2.style.cssText='min-height:26px;padding:2px 10px;font-size:11.5px;color:'+(G.tableView===2?'#111':'#0f172a')+';border-color:#0b1f3a';b2.onclick=()=>{G.tableView=2;renderUI()};
+    const b1=el('button',G.tableView===1?'pri':'sec','Eliteserien');b1.type='button';b1.style.cssText='padding:2px 10px;font-size:11.5px;color:'+(G.tableView===1?'#111':'#0f172a')+';border-color:#0b1f3a';b1.onclick=()=>{G.tableView=1;renderUI()};
+    const b2=el('button',G.tableView===2?'pri':'sec','OBOS-ligaen');b2.type='button';b2.style.cssText='padding:2px 10px;font-size:11.5px;color:'+(G.tableView===2?'#111':'#0f172a')+';border-color:#0b1f3a';b2.onclick=()=>{G.tableView=2;renderUI()};
     dRow.append(b1,b2);body.append(dRow);
     const list=sortedTable(G.tableView);
     const tbl=el('table','');tbl.innerHTML=`<tr><th>#</th><th>${tr('Club')}</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>`;
@@ -743,12 +743,12 @@ function renderUI(){
     scRow.append(el('b','',tr('Scout')+':'));
     for(const sr of SCOUT_REGIONS){
       const sb=el('button','sec',`🔍 ${tr(sr.n)} (${fmtM(sr.cost)})`);sb.type='button';
-      sb.style.cssText='min-height:24px;padding:1px 7px;font-size:11px;color:#0f172a;border-color:#0b1f3a;background:#fff';
+      sb.style.cssText='padding:1px 7px;font-size:11px;color:#0f172a;border-color:#0b1f3a;background:#fff';
       sb.onclick=()=>scoutRegion(sr.id);scRow.append(sb)}
     body.append(scRow);
     const fRow=el('div','');fRow.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;align-items:center';
-    for(const pf of['ALL',...POS_ORDER]){const b=el('button',G.posFilter===pf?'pri':'sec',pf);b.type='button';b.style.cssText='min-height:24px;padding:1px 8px;font-size:11px;color:'+(G.posFilter===pf?'#111':'#0f172a')+';border-color:#0b1f3a';b.onclick=()=>{G.posFilter=pf;renderUI()};fRow.append(b)}
-    const yb=el('button','pri','⭐ '+tr('Promote Youth')+' (0.25M)');yb.type='button';yb.style.cssText='min-height:26px;padding:2px 9px;font-size:11px;margin-left:auto';yb.onclick=()=>promoteYouth();
+    for(const pf of['ALL',...POS_ORDER]){const b=el('button',G.posFilter===pf?'pri':'sec',pf);b.type='button';b.style.cssText='padding:1px 8px;font-size:11px;color:'+(G.posFilter===pf?'#111':'#0f172a')+';border-color:#0b1f3a';b.onclick=()=>{G.posFilter=pf;renderUI()};fRow.append(b)}
+    const yb=el('button','pri','⭐ '+tr('Promote Youth')+' (0.25M)');yb.type='button';yb.style.cssText='padding:2px 9px;font-size:11px;margin-left:auto';yb.onclick=()=>promoteYouth();
     fRow.append(yb);body.append(fRow);
     const tbl=el('table','');tbl.innerHTML=`<tr><th>${tr('Name')}</th><th>${tr('Pos')}</th><th>${tr('Skill')}</th><th>${tr('Age')}</th><th>${tr('Price')}</th><th>${tr('Bid')}</th></tr>`;
     for(const p of G.market.filter(x=>G.posFilter==='ALL'||x.pos===G.posFilter)){
@@ -756,11 +756,11 @@ function renderUI(){
       const td=el('td','');td.style.cssText='display:flex;flex-wrap:wrap;gap:3px';
       for(const[ml,lbl]of[[0.85,'85%'],[1.0,'100%'],[1.15,'115%']]){
         const b=el('button',ml===1.0?'pri':'sec',lbl);b.type='button';
-        b.style.cssText='min-height:22px;padding:1px 5px;font-size:10px'+(ml===1.0?'':';color:#0f172a;border-color:#0b1f3a;background:#fff');
+        b.style.cssText='padding:1px 5px;font-size:10px'+(ml===1.0?'':';color:#0f172a;border-color:#0b1f3a;background:#fff');
         b.onclick=()=>makeBid(p.id,ml);td.append(b)}
       if(p.counter){
         const cb=el('button','pri',`${tr('Counter')} ${fmtM(p.counter)}`);cb.type='button';
-        cb.style.cssText='min-height:22px;padding:1px 5px;font-size:10px;background:#f59e0b;color:#111';
+        cb.style.cssText='padding:1px 5px;font-size:10px;background:#f59e0b;color:#111';
         cb.onclick=()=>makeBid(p.id,p.counter/p.value);td.append(cb)}
       r.append(td);tbl.append(r)}
     body.append(tbl);return}

@@ -68,6 +68,7 @@ function menu(){
 function brief(ev){
   if(!st.ready)return;
   G.ev=ev;setHash('ullevaal/'+ev);ensureSummer();S.mode='ulbrief';st.hold=true;
+  const p0=ulFloor();pl.reset();pl.x=UL_O.x;pl.y=UL_O.y;pl.z=grassZ(UL_O.x,UL_O.y,p0);pl.jump=true; // a link opens the event without the menu
   enter();document.body.classList.remove('race');panel(null);setupEvent(ev);
   const rec=store()[ev]||0;
   const ctrl={freekick:'A/D aim over the wall · Space shoot!',keeper:'A/D dive left/right · Space lunge!',corners:'A/D aim at the glowing target · Space shoot!',keepie:'A/D move under ball · Space kick!'}[ev];

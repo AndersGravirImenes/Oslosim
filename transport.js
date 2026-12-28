@@ -391,14 +391,14 @@ function loadGame(){
 // ---- Canvas 2D Map Renderer (reusing OSLO_ERAS!)
 function w2s(wx,wy){
   const cv=G.cv;if(!cv)return[0,0];
-  return[cv.width*0.5+(wx-G.panX)*G.zoom,cv.height*0.5-(wy-G.panY)*G.zoom]}
+  return[cv.W*0.5+(wx-G.panX)*G.zoom,cv.H*0.5-(wy-G.panY)*G.zoom]}
 function s2w(sx,sy){
   const cv=G.cv;if(!cv)return{x:0,y:0};
-  return{x:(sx-cv.width*0.5)/G.zoom+G.panX,y:G.panY-(sy-cv.height*0.5)/G.zoom}}
+  return{x:(sx-cv.W*0.5)/G.zoom+G.panX,y:G.panY-(sy-cv.H*0.5)/G.zoom}}
 
 function drawMap(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  const W=cv.width,H=cv.height,OE=self.OSLO_ERAS;
+  const W=cv.W,H=cv.H,OE=self.OSLO_ERAS;
   const eraIdx=OE?OE.eraForYear(G.year):3;
   const E=OE?.ERAS?.[eraIdx];
   ctx.fillStyle=E?.bg||'#dbeafe';ctx.fillRect(0,0,W,H);
@@ -452,8 +452,8 @@ function drawMap(){
     ctx.strokeStyle=sel?'#c8102e':'#0f172a';ctx.lineWidth=sel?3:2;
     ctx.beginPath();ctx.arc(sx,sy,kp?9:7,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(15,23,42,.84)';
-    const lbl=(kp?'⭐ ':'')+h.n.split(' / ')[0]+(h.cargo==='timber'?' 🪵':h.cargo==='fish'?' 🐟':'');
-    ctx.font=`700 ${W<520?9.5:11}px Overpass,sans-serif`;ctx.textAlign='center';
+    const lbl=(kp?'⭐ ':'')+tr(h.n.split(' / ')[0])+(h.cargo==='timber'?' 🪵':h.cargo==='fish'?' 🐟':'');
+    ctx.font=`700 ${W<520?11:12}px Overpass,sans-serif`;ctx.textAlign='center';
     const lw=ctx.measureText(lbl).width+8;
     ctx.fillRect(sx-lw/2,sy+10,lw,15);
     ctx.fillStyle=qLoad>100?'#fca5a5':kp?'#86efac':'#fff';ctx.fillText(lbl,sx,sy+21)}
@@ -495,7 +495,7 @@ function ensureUI(){
       @media(max-width:680px){
         #rtScenBar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:3px 6px;font-size:11px;scrollbar-width:none}
         #rtBot{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;padding:4px 6px 26px;scrollbar-width:none}
-        #rtBot button{flex:0 0 auto;min-height:28px;padding:2px 7px;font-size:11px}
+        #rtBot button{flex:0 0 auto;padding:2px 7px;font-size:11px}
         #rtTop{padding:4px 6px;gap:3px 6px;font-size:11px}
       }
       #rtWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
@@ -510,17 +510,17 @@ function ensureUI(){
       @media(pointer:coarse){#rtWrap button{min-height:36px!important}}
       `;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='rtWrap';
+  const wrap=el('div','gui');wrap.id='rtWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#111827;color:#f8fafc;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='rtTop';
   top.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 10px;background:linear-gradient(180deg,#2a3342,#1a1f28);border-bottom:2px solid #e60000;font-size:12px;z-index:3';
   const hud=el('div','');hud.id='rtStats';hud.style.cssText='display:flex;flex-wrap:wrap;gap:3px 10px;flex:1 1 260px;align-items:center;font-variant-numeric:tabular-nums';
   const spd=el('div','');spd.id='rtSpd';spd.style.cssText='display:flex;gap:3px';
   for(const[v,lbl]of[[0,'❚❚'],[1,'1×'],[2,'2×'],[4,'4×']]){
-    const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';b.style.cssText='min-height:28px;padding:2px 7px;font-size:11.5px;border-color:#ffd23c';
+    const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';b.style.cssText='padding:2px 7px;font-size:11.5px;border-color:#ffd23c';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
-  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px;border-color:#ffd23c';svb.onclick=()=>saveGame(false);
-  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:28px;padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
+  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='padding:2px 8px;font-size:11.5px;border-color:#ffd23c';svb.onclick=()=>saveGame(false);
+  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='padding:2px 8px;font-size:11.5px';mb.onclick=()=>{saveGame(true);toMenu()};
   top.append(hud,spd,svb,mb);
   const scenBar=el('div','');scenBar.id='rtScenBar';
   const mid=el('div','');mid.style.cssText='position:relative;flex:1;overflow:hidden;touch-action:none';
@@ -531,7 +531,7 @@ function ensureUI(){
   mid.append(cv,al,mod);
 
   const bot=el('div','');bot.id='rtBot';
-  const mkB=(id,lbl,fn,col='#ffd23c')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`min-height:30px;padding:2px 8px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
+  const mkB=(id,lbl,fn,col='#ffd23c')=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText=`padding:2px 8px;font-size:11.5px;border-color:${col}`;b.onclick=fn;return b};
   bot.append(mkB('rtTInspect','🔍 '+tr('Inspect'),()=>{G.tool='inspect';G.lineStart=null;renderHud()}));
   for(const mk of MODE_KEYS){
     const M=MODES[mk];
@@ -544,9 +544,9 @@ function ensureUI(){
     mkB('rtMDone',tr('Summary'),()=>finishGame(false),'#cbd5e1')
   );
   wrap.append(top,scenBar,mid,bot);document.body.append(wrap);
-  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
+  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
   renderAlert();
-  const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawMap()};
+  const resize=()=>{self.OSLO_RETRO.fit(cv);if(active())drawMap()};
   if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
 
   cv.addEventListener('pointerdown',e=>{
@@ -587,7 +587,7 @@ function renderAlert(){
   bar.style.display='flex';bar.textContent='';
   const txt=el('div','');txt.style.cssText='flex:1;min-width:0;font-size:11.5px;line-height:1.25';
   txt.innerHTML=`<small style="opacity:.7">${G.alert.date}</small> <b>${tr(G.alert.title)}</b><br>${tr(G.alert.body)}`;
-  const x=el('button','sec','✕');x.type='button';x.style.cssText='min-height:24px;width:24px;padding:0;color:#0f172a;background:transparent;border:1px solid #94a3b8';
+  const x=el('button','sec','✕');x.type='button';x.style.cssText='padding:0;color:#0f172a;background:transparent;border:1px solid #94a3b8';
   x.onclick=()=>{G.alert=null;bar.style.display='none'};bar.append(txt,x)}
 
 function renderHud(){
@@ -613,7 +613,7 @@ function renderModal(){
   const m=$('rtModal');if(!m)return;m.textContent='';
   if(!G.modal){m.style.display='none';return}
   m.style.display='block';
-  const btn=(l,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',l);b.type='button';b.style.cssText='min-height:26px;padding:2px 8px;font-size:11.5px'+(pri?'':';color:#0f172a;border-color:#e60000;background:transparent');b.onclick=fn;return b};
+  const btn=(l,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',l);b.type='button';b.style.cssText='padding:2px 8px;font-size:11.5px'+(pri?'':';color:#0f172a;border-color:#e60000;background:transparent');b.onclick=fn;return b};
   const hdr=el('div','');hdr.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e60000;padding-bottom:6px;margin-bottom:8px';
   hdr.append(el('h3','',tr('Ruter Operations')),btn('✕',closeModal));m.append(hdr);
   const tabs=el('div','');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px';
