@@ -46,6 +46,8 @@ export class Photos {
     if (!good && typeof q.no !== 'string') throw new this.No(400, 'What?');
     this.rows("UPDATE photo SET jpeg=NULL,state=?,style=?,wall=?,why=? WHERE id=? AND state='waiting'", good ? 'read' : 'no', good ? q.style : null, good ? q.wall : null, good ? null : q.no.slice(0, 120), id); return { ok: true };
   }
+  // when an account is deleted: its photos, and the fronts it has approved
+  forget(user) { this.rows('DELETE FROM photo WHERE user=?', user); this.rows('DELETE FROM front WHERE user=?', user); }
   // by hand: every approved front, and taking away all of them for one building
   list() { return this.rows('SELECT x,y,style,wall,at,lat,lon,dir,time FROM front ORDER BY at DESC LIMIT 500'); }
   remove(q) { const [x, y] = this.place(q); this.rows('DELETE FROM front WHERE x=? AND y=?', x, y); }
