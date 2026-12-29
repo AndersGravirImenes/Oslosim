@@ -3,6 +3,7 @@ package no.oslosim.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Uri;
@@ -25,6 +26,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,6 +43,8 @@ public class Game extends Activity {
     private static Update update; // one for the whole app, also when the window is made again
     private WebView web;
     private ValueCallback<Uri[]> filePick;
+    private Uri camOut;
+    private File camFile;
 
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
@@ -83,8 +87,13 @@ public class Game extends Activity {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (req == PICK_FILE && filePick != null) {
             Uri[] out = res == RESULT_OK ? WebChromeClient.FileChooserParams.parseResult(res, data) : null;
+            if (res == RESULT_OK && (out == null || out.length == 0) && camOut != null && camFile != null && camFile.length() > 0) {
+                out = new Uri[] { camOut };
+            }
             filePick.onReceiveValue(out);
             filePick = null;
+            camOut = null;
+            camFile = null;
             return;
         }
         super.onActivityResult(req, res, data);
@@ -100,11 +109,17 @@ public class Game extends Activity {
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
             pick.setType("image/*");
+            camFile = new File(getCacheDir(), "capture.jpg");
+            if (camFile.exists()) camFile.delete();
+            camOut = Uri.parse("content://no.oslosim.app.photo/capture.jpg");
             Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            cam.putExtra(MediaStore.EXTRA_OUTPUT, camOut);
+            cam.setClipData(ClipData.newRawUri("", camOut));
+            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Intent chooser = Intent.createChooser(pick, "Choose photo");
             chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { cam });
             try { startActivityForResult(chooser, PICK_FILE); return true; }
-            catch (ActivityNotFoundException e) { filePick = null; cb.onReceiveValue(null); return false; }
+            catch (ActivityNotFoundException e) { filePick = null; camOut = null; camFile = null; cb.onReceiveValue(null); return false; }
         }
     }
 

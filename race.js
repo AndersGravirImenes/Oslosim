@@ -144,7 +144,8 @@ $('bGames').onclick=()=>{page('gp');$('bRace').focus({preventScroll:true})};
 if($('bCreate'))$('bCreate').onclick=()=>{page('cp');$('bHome2')?.focus({preventScroll:true})};
 $('bBack').onclick=()=>{const c=$('start').classList.contains('cp');page('');$(c?'bCreate':'bGames')?.focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!st.playing&&S.mode==='menu'&&($('start').classList.contains('gp')||$('start').classList.contains('cp'))&&e.target?.tagName!=='INPUT')$('bBack').click()});
-function toMenu(){if(/^(skidie|bislett|skate|calgames|cannon|paperboy|ullevaal|arcade|northug|tycoon|simtower|simcity|coaster|hospital|harbor|transport|manager|festival|nordmarka|biathlon)$/.test(self.OSLO_RETRO?.parseHash?.()?.game))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}self.OSLO_RETRO?.clearBeat?.();self.OSLO_RETRO?.gauge?.(false);if($('toast'))$('toast').style.opacity=0;$('count').style.opacity=0;page(S.mode==='menu'?($('start').classList.contains('gp')?'gp':$('start').classList.contains('cp')?'cp':''):S.mode!=='free'?'gp':'');Co.stop();Fl.stop();Am.stop();Fi.stop();Po.stop();Hu.stop();Tx.stop();Fn.stop();Sb.stop();St.stop();Bg.stop();Sd.stop();Sk.stop();Cg.stop();Cn.stop();Pb.stop();Ul.stop();Oa.stop();Nt.stop();Ty.stop();Stw.stop();Sm.stop();Rc.stop();Ho.stop();Ha.stop();Rt.stop();Mg.stop();Fe.stop();Nm.stop();Bi.stop();He.stop();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
+function stopAll(){self.OSLO_RETRO?.gauge?.(false);if($('toast'))$('toast').style.opacity=0;$('count').style.opacity=0;Co.stop();Fl.stop();Am.stop();Fi.stop();Po.stop();Hu.stop();Tx.stop();Fn.stop();Sb.stop();St.stop();Bg.stop();Sd.stop();Sk.stop();Cg.stop();Cn.stop();Pb.stop();Ul.stop();Oa.stop();Nt.stop();Ty.stop();Stw.stop();Sm.stop();Rc.stop();Ho.stop();Ha.stop();Rt.stop();Mg.stop();Fe.stop();Nm.stop();Bi.stop();He.stop()}
+function toMenu(){if(/^(skidie|bislett|skate|calgames|cannon|paperboy|ullevaal|arcade|northug|tycoon|simtower|simcity|coaster|hospital|harbor|transport|manager|festival|nordmarka|biathlon)$/.test(self.OSLO_RETRO?.parseHash?.()?.game))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}self.OSLO_RETRO?.clearBeat?.();page(S.mode==='menu'?($('start').classList.contains('gp')?'gp':$('start').classList.contains('cp')?'cp':''):S.mode!=='free'?'gp':'');stopAll();S.mode='menu';pl.only=false;S.live=null;self.OSLO_NET?.raceOver?.();Net.online();st.playing=false;st.hold=false;pl.hurt=pl.wet=null;pl.down=0;pl.wait=pl.ride=null;pl.busy=0;panel(null);card(null);$('start').classList.remove('off');document.body.classList.remove('play','race');$('touch').classList.remove('on');menu()}
 const enter=()=>{O.begin();pl.only=S.mode[0]==='c'&&S.mode!=='count'};
 $('bRace').onclick=()=>{$('bRace').blur();S.full=true;S.live=null;S.times=[];S.via=[];mem.run=null;keep();brief(0)};
 $('bResume').onclick=()=>{const r=mem.run;S.full=true;S.live=null;S.times=r.times.slice();S.via=r.via.slice();brief(r.i)};
@@ -153,9 +154,10 @@ $('bHome').onclick=()=>{$('go').click();if(st.playing)Homes.open()};
 if($('bHome2'))$('bHome2').onclick=$('bHome').onclick;
 if($('bTour2'))$('bTour2').onclick=()=>Homes.tour();
 $('bMenu').onclick=e=>{e.currentTarget.blur();toMenu()};
+const GAMES=/^(skidie|bislett|skate|calgames|cannon|paperboy|ullevaal|arcade|northug|tycoon|simtower|simcity|coaster|hospital|harbor|transport|manager|festival|nordmarka|biathlon)$/;
 const openLink=()=>{const p=self.OSLO_RETRO?.parseHash?.();if(!p||!st.ready)return false;
   self.OSLO_RETRO?.syncBeatFromHash?.();
-  const g=p.game,ev=p.ev;
+  const g=p.game,ev=p.ev;if(GAMES.test(g)&&S.mode!=='menu'){stopAll();card(null)}
   if(g==='skidie'){if(['acro','pipe','downhill','snowball','tube'].includes(ev))Sd.brief(ev);else Sd.menu();return true}
   if(g==='bislett'){if(['sprint','hurdles','longjump','javelin','highjump'].includes(ev))Bg.brief(ev);else Bg.menu();return true}
   if(g==='skate'){if(['downhill','pipe','opera','rail','jam'].includes(ev))Sk.brief(ev);else Sk.menu();return true}
@@ -287,7 +289,7 @@ hooks.key=e=>{const k=e.code;if(st.map)return false;if(cardKeys&&st.playing)retu
 $('pR').onclick=openStops;
 
 // ---------- the player's own waypoints: the only guidance there is
-const saveWp=()=>{if(hooks.racing()&&!Co.active()&&!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()&&!Po.active()){mem.wp[S.leg]=S.wp.map(p=>p.map(Math.round));keep()}if(S.mode==='brief')S.paint?.();S.tool?.()};
+const saveWp=()=>{if(hooks.racing()&&!Co.active()&&!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()){mem.wp[S.leg]=S.wp.map(p=>p.map(Math.round));keep()}if(S.mode==='brief')S.paint?.();S.tool?.()};
 let held=-1;const nearWp=(x,y,r)=>{let b=-1,d=r;S.wp.forEach((p,i)=>{const q=Math.hypot(p[0]-x,p[1]-y);if(q<d){d=q;b=i}});return b};
 hooks.grab=(x,y,s)=>hooks.racing()&&(held=nearWp(x,y,16/s))>=0;
 hooks.drag=(x,y)=>{if(S.wp[held])S.wp[held]=[x,y]};
@@ -384,10 +386,10 @@ hooks.hud=()=>{
   if(PHONE)h=self.OSLO_LANG?.phoneHint(h)??h;
   if(h!==hooks._h){hooks._h=h;const H=$('hint'),act=/^[ER]  /.test(h)?h[0]:'';H.textContent='';if(act)H.append(el('kbd','',act),document.createTextNode(h.slice(3)));else H.textContent=h;H.style.opacity=h?1:0;H.style.pointerEvents=act?'auto':'none';H.style.cursor=act?'pointer':'';H.onclick=act==='R'?openStops:act==='E'?()=>O.act.use():null}};
 hooks.mini=(c,X,Y)=>{
-  const on=S.mode==='run'||S.mode==='count'||S.mode==='courier'||S.mode==='fly'||S.mode==='amb'||S.mode==='fire';if(Fl.active())Fl.mini(c,X,Y);if(S.mode==='free')He.dots(c,X,Y);
+  const on=S.mode==='run'||S.mode==='count'||S.mode==='courier'||S.mode==='fly'||S.mode==='amb'||S.mode==='fire'||S.mode==='police';if(Fl.active())Fl.mini(c,X,Y);if(S.mode==='free')He.dots(c,X,Y);
   if(!hooks.racing()&&S.gps){drawGps(c,X,Y,5);pin(c,X(S.gps.x),Y(S.gps.y),'•',10)}
   if(on&&S.wp[S.wi]){c.strokeStyle='#ff2f92';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(X(pl.x),Y(pl.y));for(let i=S.wi;i<S.wp.length;i++)c.lineTo(X(S.wp[i][0]),Y(S.wp[i][1]));c.stroke();c.setLineDash([])}
-  const dot=(L,f,r)=>{c.fillStyle=f;for(const b of L)if(Math.abs(b[0]-cam.x)<280&&Math.abs(b[1]-cam.y)<280){c.beginPath();c.arc(X(b[0]),Y(b[1]),r,0,7);c.fill()}};if(!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()&&!Po.active()){dot(bus.kicks,'#12a35a',3.5);dot(bus.bikes,'#1c62b5',6)}
+  const dot=(L,f,r)=>{c.fillStyle=f;for(const b of L)if(Math.abs(b[0]-cam.x)<280&&Math.abs(b[1]-cam.y)<280){c.beginPath();c.arc(X(b[0]),Y(b[1]),r,0,7);c.fill()}};if(!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()){dot(bus.kicks,'#12a35a',3.5);dot(bus.bikes,'#1c62b5',6)}
   for(const s of Fl.active()||Am.active()||Fi.active()||Po.active()?[]:bus.signs(cam.x,cam.y,280)){c.fillStyle=MODE[s.m].c;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),Y(s.y),UNDER(s.m)?8:5,0,7);c.fill();c.stroke()}
   if(on)for(let i=S.wi;i<S.wp.length;i++)pin(c,X(S.wp[i][0]),Y(S.wp[i][1]),i+1,11);if(Co.active())Co.mini(c,X,Y);if(Am.active())Am.mini(c,X,Y);if(Fi.active())Fi.mini(c,X,Y);if(Po.active())Po.mini(c,X,Y);if(Hu.active())Hu.mini(c,X,Y);if(Tx.active())Tx.mini(c,X,Y);Sb.mini(c,X,Y);if(Bg.active())Bg.mini(c,X,Y);if(Sd.active())Sd.mini(c,X,Y);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt])if(G_.active())G_.mini(c,X,Y);Fn.raceMini(c,X,Y)};
 function pin(c,x,y,n,r,old){c.save();c.fillStyle=old?'#8b8f98':'#ff2f92';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='900 '+Math.round(r*1.25)+'px Overpass,sans-serif';c.textAlign='center';c.textBaseline='middle';c.translate(x,y);c.rotate(-(c._rot||0));c.fillText(n,0,1);c.restore()}
@@ -409,7 +411,7 @@ hooks.map=(c,X,Y,s,used)=>{
   if(!hooks.racing()&&S.gps){drawGps(c,X,Y,4);pin(c,X(S.gps.x),Y(S.gps.y),'•',11)}
   const lab=(t,x,y,bg,fg)=>{const w=c.measureText(t).width+16,b=[x-8,y-13,w+18,26];if(x<-w||y<-20||x>innerWidth+20||y>innerHeight+20||used.some(u=>u[0]<b[0]+b[2]&&b[0]<u[0]+u[2]&&u[1]<b[1]+b[3]&&b[1]<u[1]+u[3]))return;used.push(b);c.fillStyle=bg;c.beginPath();c.roundRect(x+9,y-12,w,24,5);c.fill();c.fillStyle=fg;c.fillText(t,x+17,y+1.5)};
   const dots=(L,f,r)=>{c.fillStyle=f;c.strokeStyle='#fff';c.lineWidth=1.2;for(const b of L){const x=X(b[0]),y=Y(b[1]);if(x<0||y<0||x>innerWidth||y>innerHeight)continue;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(r>3)c.stroke()}};
-  if(!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()&&!Po.active()&&s>.3)dots(bus.kicks,'#12a35a',Math.min(5,1.5+s*3));if(!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()&&!Po.active()&&s>.14)dots(bus.bikes,'#1c62b5',Math.min(7,3+s*5));
+  if(!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()&&s>.3)dots(bus.kicks,'#12a35a',Math.min(5,1.5+s*3));if(!Fl.active()&&!Am.active()&&!Fi.active()&&!Po.active()&&s>.14)dots(bus.bikes,'#1c62b5',Math.min(7,3+s*5));
   if(s>.11&&!own){const seen=new Set();for(const l of bus.L)if(UNDER(l.m)||l.m==='f'||s>.32&&l.m==='t'||s>.6)for(const q of l.st){const k=l.m+q.n;if(!q.n||seen.has(k))continue;seen.add(k);const p=q.q||[q.x,q.y],x=X(p[0]),y=Y(p[1]);c.fillStyle='#fff';c.strokeStyle=l.M.c;c.lineWidth=2.5;c.beginPath();c.arc(x,y,UNDER(l.m)||l.m==='f'?5:3.5,0,7);c.fill();c.stroke();if(s>.16)lab(q.n,x,y,l.M.c,'#fff')}}
   if(S.mode==='free')He.dots(c,X,Y,true);if(Hu.active())Hu.map(c,X,Y);Sb.map(c,X,Y);Bg.map(c,X,Y);Sd.map(c,X,Y);for(const G_ of[Sk,Cg,Cn,Pb,Ul,Oa,Nt,Ty,Stw,Sm,Rc,Ho,Ha,Rt,Mg,Fe,Nm,Bi])G_.map(c,X,Y);Fn.raceMap(c,X,Y);const tr=s=>self.OSLO_LANG?.t(s)||s,hp=!own&&!hooks.racing()?Homes.pins?.()||[]:[];
   for(const p of hp){const x=X(p.x),y=Y(p.y);if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30)continue;c.fillStyle=p.own?'#ffd23c':'#ff7a59';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x+7.5,y-1.5);c.lineTo(x+5.5,y-1.5);c.lineTo(x+5.5,y+6.5);c.lineTo(x-5.5,y+6.5);c.lineTo(x-5.5,y-1.5);c.lineTo(x-7.5,y-1.5);c.closePath();c.fill();c.stroke();if(s>.2||p.own)lab(tr(p.n),x,y,p.own?'#ffd23c':'#a83b20',p.own?'#16181c':'#fff')}

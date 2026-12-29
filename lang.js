@@ -2162,7 +2162,20 @@ const D={
   'Haul timber from Nordmarka and fish from Oslofjord Fishery to Oslo Havn, and launch the Nesoddtangen ferry!':'Frakt tømmer fra Nordmarka og fisk fra Oslofjorden til Oslo Havn, og sett inn Nesoddtangen-ferga!',
   'Zero-Emission Oslo (2018)!':'Nullutslipps-Oslo (2018)!',
   'Replace car traffic with electric buses, trams, T-bane, electric ferries and Flytoget to Gardermoen!':'Erstatt biltrafikken med elbusser, trikk, T-bane, elferger og Flytoget til Gardermoen!',
-  'Design Oslo’s ultimate Ruter network with kr 1.2M and no deadline!':'Design Oslos råeste Ruter-nettverk med kr 1,2M og uten tidsfrist!'
+  'Design Oslo’s ultimate Ruter network with kr 1.2M and no deadline!':'Design Oslos råeste Ruter-nettverk med kr 1,2M og uten tidsfrist!',
+  'km/h':'km/t',
+  'Sandbox':'Sandkasse',
+  'Balance two stages, food queues and Saturday showers.':'Balanser to scener, matkøer og lørdagsregn.',
+  'Huge crowds, strict 23:00 curfew and windy rainstorms.':'Stort publikum, streng 23:00-grense og vindfulle regnbyger.',
+  'Build freely with a big budget and no game over.':'Bygg fritt med stort budsjett og uten tidsfrist.',
+  'gates are open!':'portene er åpne!',
+  'Keep trails groomed and waffle pans hot across Nordmarka.':'Hold løypene nykjørte og vaffeljernene varme i hele Nordmarka.',
+  'High visitor numbers and heavy snowstorms.':'Mange besøkende og kraftige snøbyger.',
+  'Tracks melt fast — prioritize floodlit high-elevation routes.':'Sporene smelter fort — prioriter lysløyper i høyden.',
+  'Groom and upgrade cabins freely.':'Preparer løyper og oppgrader hytter fritt.',
+  '3 laps, 2 shoots (Prone + Standing), penalty loops.':'3 runder, 2 skytinger (liggende + stående) og strafferunder.',
+  '5 laps, 4 shoots head-to-head against rivals.':'5 runder og 4 skytinger mann mot mann.',
+  '4 laps, 4 shoots with +10 s time penalty per miss.':'4 runder og 4 skytinger med +10 s tilleggstid per bom.'
 };
 const WHAT={'a wall':'en vegg','the tunnel wall':'tunnelveggen','the railing':'rekkverket','a bus':'en buss','a tram':'en trikk','a train':'et tog','a lorry':'en lastebil','a car':'en bil','a bike':'en sykkel','a scooter':'en sparkesykkel'};
 const ptsNb=s=>s.replace(/([\d,]+) points?/,(_,n)=>`${n.replace(/,/g,' ')} poeng`);

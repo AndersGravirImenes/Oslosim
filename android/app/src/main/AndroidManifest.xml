@@ -23,5 +23,6 @@
                 <data android:scheme="oslosim" android:host="login" />
             </intent-filter>
         </activity>
+        <provider android:name=".PhotoProvider" android:authorities="no.oslosim.app.photo" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

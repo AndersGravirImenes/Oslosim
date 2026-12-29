@@ -121,10 +121,34 @@ async function runProfile(name,w,h,mobile){
           if(res.botPad<26)issues.push(`${m.k}: bottom clearance too small (${res.botPad}px < 26px)`);
         }
       }
-      await run(`OSLO_RACE.toMenu()`).catch(()=>{});
+      await run(`OSLO_RACE.toMenu()`);
+      const after=await run(`(()=>{
+        const ct=document.getElementById('count'),cr=document.getElementById('credit'),ui=window.OSLO_RACE[${JSON.stringify(m.k)}]?.G?.uiEl||null;
+        return{
+          ctOp:ct?parseFloat(getComputedStyle(ct).opacity||'0'):0,
+          crOk:!!cr&&getComputedStyle(cr).display!=='none'&&getComputedStyle(cr).visibility!=='hidden',
+          uiHidden:!ui||getComputedStyle(ui).display==='none'
+        };
+      })()`);
+      if(after.ctOp!==0)issues.push(`${m.k}: #count opacity not cleared after toMenu (${after.ctOp})`);
+      if(!after.crOk)issues.push(`${m.k}: #credit hidden after toMenu`);
+      if(m.kind==='full'&&!after.uiHidden)issues.push(`${m.k}: uiEl still visible after toMenu`);
     }
+    // Direct #hash switch without calling toMenu() in between
+    errors.length=0;
+    await run(`location.hash='#festival';window.dispatchEvent(new HashChangeEvent('hashchange'))`);
+    await wait(250);
+    const sw1=await run(`(()=>{const ui=window.OSLO_RACE.Fe?.G?.uiEl;return{ok:!!(ui&&getComputedStyle(ui).display==='flex')||document.getElementById('card').style.display==='block'}})()`);
+    await run(`location.hash='#biathlon';window.dispatchEvent(new HashChangeEvent('hashchange'))`);
+    await wait(250);
+    const sw2=await run(`(()=>{const feUi=window.OSLO_RACE.Fe?.G?.uiEl,biUi=window.OSLO_RACE.Bi?.G?.uiEl;return{feHidden:!feUi||getComputedStyle(feUi).display==='none',biShown:!!(biUi&&getComputedStyle(biUi).display==='flex')||document.getElementById('card').style.display==='block'}})()`);
+    await run(`OSLO_RACE.toMenu()`);
+    if(errors.length)issues.push(`hash-switch: error: ${errors[0]}`);
+    if(!sw1.ok)issues.push(`hash-switch: #festival did not open`);
+    if(!sw2.feHidden)issues.push(`hash-switch: #festival uiEl stayed visible after switching to #biathlon`);
+    if(!sw2.biShown)issues.push(`hash-switch: #biathlon did not open`);
     if(issues.length)throw new Error(issues.join('\n  '));
-    console.log(`ok: ${name} (${w}x${h}, nb): all ${MODES.length} games opened & ticked without errors`);
+    console.log(`ok: ${name} (${w}x${h}, nb): all ${MODES.length} games opened, ticked, torn down & hash-switched without errors`);
   }finally{ws?.close();const gone=new Promise(r=>p.once('exit',r));p.kill();await Promise.race([gone,wait(5000)]);try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch(e){}}
 }
 

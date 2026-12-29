@@ -188,7 +188,7 @@ function midAir(dt){
 function tick(dt){
   stepFx(dt);if(G.msgT>0)G.msgT-=dt;if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=1}
   if(S.mode!=='skplay')return;
-  if(G.cd>0){G.cd-=dt;const ct=$('count');if(ct){ct.textContent=G.cd>.2?Math.ceil(G.cd):tr('Go!');ct.style.opacity=1}if(G.cd<=0){self.Sound?.crack?.();setTimeout(()=>{const c=$('count');if(c)c.style.opacity=0},400)}return}
+  if(G.cd>0){G.cd-=dt;const ct=$('count');if(ct){ct.textContent=G.cd>.2?Math.ceil(G.cd):tr('Go!');ct.style.opacity=1}if(G.cd<=0){self.Sound?.crack?.();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;const c=$('count');if(c)c.style.opacity=0},400)}return}
   G.t+=dt;const sx=steerX(),sy=steerY();
   if(G.ev==='downhill'){
     G.vu=clamp(G.vu+(inp.up?10:4)*dt-G.vu*.28*dt,8,28);G.s+=G.vu*dt;G.v=clamp(G.v-sx*11*dt,-7,7); // +v is to the left
@@ -293,4 +293,5 @@ const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'
 const use=()=>S.mode==='skplay'?doJump():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='skplay'&&k==='Space'?doJump():false;
 if($('bSkate'))$('bSkate').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},use,key,stop(){G.actHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}
+let cdT=0;
+return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},use,key,stop(){clearTimeout(cdT);cdT=0;G.actHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}

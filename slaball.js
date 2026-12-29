@@ -42,8 +42,10 @@ function brief(){
     go.onclick=start;me.onclick=toMenu;B.append(go,me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){start();return true}}})}
 
+let pitchTo=0;
 function start(){
   if(!st.ready)return;
+  clearTimeout(pitchTo);pitchTo=0;
   card(null);G.on=true;G.pts=0;G.runs=0;G.outs=0;G.hits=0;G.bestHit=0;G.hrT=0;G.phase='pitch';
   S.mode='slaball';st.hold=false;placeBatter();resetField();
   self.Sound?.tap?.();say(tr('Get ready! Press Space when the ball arrives'),3200)}
@@ -82,7 +84,7 @@ function swing(){
   if(q>.82||estDist>=40){
     G.pts+=100+estDist;G.runs++;G.hrT=2.4;self.Sound?.cheer?.();
     say('HOME RUN! '+estDist+' m (+'+(100+estDist)+' p)',3200);
-    setTimeout(()=>{if(S.mode==='slaball')nextPitch()},1700);
+    clearTimeout(pitchTo);pitchTo=setTimeout(()=>{pitchTo=0;if(S.mode==='slaball')nextPitch()},1700);
     G.phase='wait'}
   else{
     G.pts+=Math.round(15+q*35);
@@ -212,4 +214,4 @@ function use(){
   return false}
 function key(k){if(S.mode==='slaball'&&k==='Space'){return swing()}return false}
 if($('bSlaball'))$('bSlaball').onclick=e=>{e.currentTarget.blur();brief()};
-return{G,HOME,BASES,active,brief,start,swing,tick,frame,mini,map,hud,hint,word,use,key,stop(){G.on=false}}}
+return{G,HOME,BASES,active,brief,start,swing,tick,frame,mini,map,hud,hint,word,use,key,stop(){clearTimeout(pitchTo);pitchTo=0;G.on=false}}}

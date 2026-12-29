@@ -29,6 +29,9 @@ test('login', { skip }, async () => {
   const nv = rnd(), na = await begin('google', nv, 'oslosim://login'); assert.ok(na instanceof URL, String(na)); nonce = na.searchParams.get('nonce');
   const nto = await finish('google', 'kari', na.searchParams.get('state')); assert.ok(String(nto).startsWith('oslosim://login#login='), String(nto));
   assert.match((await call('POST', '/login/done', '', { code: nto.split('=')[1], verifier: nv })).token, /^[0-9a-f]{64}$/);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'oslo://app')).s, 200);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'https://appassets.androidplatform.net')).s, 200);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'https://evil.example')).s, 403);
   // the code is worth nothing without the page's own secret, and works once
   const v = rnd(), a = await begin('google', v); nonce = a.searchParams.get('nonce'); const st = a.searchParams.get('state'), code = (await finish('google', 'kari', st)).split('=')[1]; assert.equal(await finish('google', 'kari', st), 400);
   assert.equal((await call('POST', '/login/done', '', { code, verifier: rnd() })).s, 403); assert.equal((await call('POST', '/login/done', '', { code, verifier: v })).s, 403);

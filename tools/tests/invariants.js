@@ -81,10 +81,13 @@ if(!exists('index.html')){
     if(!pos.has(b))return fail('load-order',`missing ${b} in index.html`);
     if(pos.get(a)>=pos.get(b))fail('load-order',`${a} must load before ${b}`);
   };
+  for(const s of['suncalc.js','flatqueue.js'])before(s,'common.js');
   for(const s of['gfx.js','sim.js','transit.js'])before('common.js',s);
-  for(const s of['skiordie.js','bislett.js','skate.js','calgames.js','tycoon.js','simcity.js','coaster.js','hospital.js','harbor.js','transport.js','manager.js','festival.js','nordmarka.js','biathlon.js'])before('retro.js',s);
+  for(const s of['skiordie.js','bislett.js','skate.js','calgames.js','cannon.js','paperboy.js','ullevaal.js','osloarcade.js','northug.js','tycoon.js','simtower.js','simcity.js','kollenhopp.js','coaster.js','hospital.js','harbor.js','transport.js','manager.js','festival.js','nordmarka.js','biathlon.js'])before('retro.js',s);
+  for(const s of['online.js','house.js'])before(s,'build.js');
   before('race.js','main.js');
   before('main.js','lang.js');
+  before('lang.js','app.js');
   notes.push(`${scripts.length} scripts`);
 }
 
@@ -108,14 +111,51 @@ for(const f of['gfx.js','worker.js']){
   if(/\bfetch\s*\(/.test(code))fail(f,'fetch() is forbidden in renderer/worker code');
 }
 
-// 5. JSON syntax checks
-const jsonFiles=['data/meta.json','data/extra.json','data/holmenkollen.json','data/race.json','tools/city/fronts.json'];
+// 5. JSON syntax checks (all non-tile data/*.json + fronts.json + hooks.json)
+const dataDir=path.join(ROOT,'data');
+const jsonFiles=(fs.existsSync(dataDir)?fs.readdirSync(dataDir).filter(f=>f.endsWith('.json')&&!/^b\d+_\d+\.json$/.test(f)).sort().map(f=>'data/'+f):[]);
+jsonFiles.push('tools/city/fronts.json');
 if(exists('.agents/hooks.json'))jsonFiles.push('.agents/hooks.json');
 for(const f of jsonFiles){
   if(!exists(f)){fail('json',`missing ${f}`);continue}
   try{JSON.parse(read(f))}catch(e){fail('json',`${f}: ${e.message}`)}
 }
 notes.push(`${jsonFiles.length} json`);
+
+// 5b. Norwegian (nb) parity check for index.html game buttons and category tabs
+if(exists('index.html')&&exists('lang.js')){
+  const vm=require('vm'),html=read('index.html');
+  const decode=s=>s.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  const allow=new Set(['Slåball','100 m sprint','Paraglider']);
+  const ctx={
+    document:{getElementById:()=>null,documentElement:{},body:null},
+    localStorage:{getItem:()=>'nb',setItem(){}},
+    matchMedia:()=>({matches:false}),
+    MutationObserver:class{observe(){}},
+    addEventListener(){},dispatchEvent(){},Event:class{},self:null
+  };
+  ctx.self=ctx;
+  try{
+    vm.runInNewContext(read('lang.js'),ctx,{filename:'lang.js'});
+    const tr=ctx.OSLO_LANG?.t;
+    if(typeof tr!=='function')fail('i18n','lang.js did not expose OSLO_LANG.t');
+    else{
+      const strs=[];
+      for(const m of html.matchAll(/<button\s+class="game"[^>]*><b>([^<]+)<\/b><span>([^<]+)<\/span><\/button>/g)){
+        strs.push(decode(m[1]),decode(m[2]));
+      }
+      for(const m of html.matchAll(/<button[^>]*data-cat="[^"]+"[^>]*>([^<]+)<\/button>/g)){
+        strs.push(decode(m[1]));
+      }
+      let checked=0;
+      for(const s of new Set(strs)){
+        checked++;
+        if(!allow.has(s)&&tr(s)===s)fail('i18n',`missing nb translation for index.html string: "${s}"`);
+      }
+      notes.push(`${checked} nb strings`);
+    }
+  }catch(e){fail('i18n',`lang.js failed in vm: ${e.message}`)}
+}
 
 // 6. .agents/ customization validation (when present)
 let ruleCount=0,skillCount=0,agentCount=0,hookCount=0;

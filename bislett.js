@@ -330,7 +330,7 @@ function tickCountdown(dt,marksAt,setAt){
   else lbl=tr('Go!');
   const ct=$('count');if(ct){ct.textContent=lbl;ct.style.opacity=1}
   if(lbl!==G.cdPrev){G.cdPrev=lbl;self.Sound?.tap?.()}
-  if(G.cd<=0){G.phase='run';(self.Sound?.gun||self.Sound?.crack)?.();setTimeout(()=>{const c=$('count');if(c)c.style.opacity=0},450)}}
+  if(G.cd<=0){G.phase='run';(self.Sound?.gun||self.Sound?.crack)?.();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;const c=$('count');if(c)c.style.opacity=0},450)}}
 
 function tickSprint(dt,fl){
   if(G.phase==='cd'){tickCountdown(dt,tr('On your marks…'),1.8);if(G.phase==='run')G.stumbleT=G.falseStarts>1?.7:0;return}
@@ -653,4 +653,5 @@ addEventListener('keyup',e=>{
   if(e.code==='Space'&&G.spaceHeld){G.spaceHeld=false;if(S.mode==='bgplay')onRelease()}});
 
 if($('bBislett'))$('bBislett').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct,use,key,stop(){G.actHeld=false;G.spaceHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}
+let cdT=0;
+return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct,use,key,stop(){clearTimeout(cdT);cdT=0;G.actHeld=false;G.spaceHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}

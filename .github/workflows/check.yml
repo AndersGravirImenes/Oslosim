@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: The code can be read
-        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/draws.js tools/tests/games.js tools/tests/treecheck.js tools/city/islands.js; do node --check "$f"; done
+        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/draws.js tools/tests/games.js tools/tests/treecheck.js tools/tests/invariants.js tools/city/islands.js; do node --check "$f"; done
+      - name: Invariants
+        run: node tools/tests/invariants.js
       - name: Tram, metro, bus, ferry and train lines
         run: |
           node tools/tests/transit.js
