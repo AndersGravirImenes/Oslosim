@@ -129,7 +129,7 @@ function finishGame(){
 
 function draw(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  const W=cv.width,H=cv.height;
+  const W=cv.W||cv.width,H=cv.H||cv.height;
   // Snowy topographic Nordmarka backdrop
   ctx.fillStyle='#dbeafe';ctx.fillRect(0,0,W,H);
   ctx.strokeStyle='rgba(30,58,138,.12)';ctx.lineWidth=1.5;
@@ -176,7 +176,7 @@ function draw(){
 }
 
 function hitCanvas(cx,cy){
-  const cv=G.cv,W=cv.width,H=cv.height;
+  const cv=G.cv,W=cv.W||cv.width,H=cv.H||cv.height;
   // Cabin click first
   for(const c of G.cabins){
     if(hyp(c.x*W-cx,c.y*H-cy)<26){
@@ -230,7 +230,7 @@ function ensureUI(){
       }
       @media(pointer:coarse){#nmWrap button{min-height:36px}}`;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='nmWrap';
+  const wrap=el('div','gui');wrap.id='nmWrap';
   const top=el('div','');top.id='nmTop';const stats=el('div','');stats.id='nmStats';
   const spd=el('button','sec','1×');spd.type='button';spd.onclick=()=>{G.speed=G.speed===0?1:G.speed===1?2:G.speed===2?4:0;spd.textContent=G.speed===0?'❚❚':G.speed+'×'};
   const cd=el('button','sec',tr('Code'));cd.type='button';cd.onclick=()=>{const k=encodeCode();navigator.clipboard?.writeText(k).then(()=>say(tr('Trail code copied!'),2000),()=>say(k,4000))};
@@ -244,9 +244,9 @@ function ensureUI(){
     const b=el('button','sec',lbl);b.dataset.tool=k;b.type='button';b.style.cssText='font-size:11px;padding:3px 7px';b.onclick=()=>{G.tool=k;renderHud()};bot.append(b)}
   const gr=el('button','sec','+ '+tr('Groomer')+' 55k');gr.type='button';gr.style.cssText='font-size:11px;padding:3px 7px';
   gr.onclick=()=>{if(G.cash<55000){say(tr('Not enough cash'),1800);return}G.cash-=55000;G.groomers.push({i:G.groomers.length,a:'ulle',b:'kiku',t:0,busy:true});note(tr('New snow groomer deployed!'));renderHud()};bot.append(gr);
-  cv.addEventListener('pointerdown',e=>{if(S.mode!=='nmplay')return;const r=cv.getBoundingClientRect();hitCanvas((e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height)});
-  wrap.append(top,mid,bot);document.body.append(wrap);G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
-  const resize=()=>{const r=mid.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));draw()};
+  cv.addEventListener('pointerdown',e=>{if(S.mode!=='nmplay')return;const r=cv.getBoundingClientRect();hitCanvas(e.clientX-r.left,e.clientY-r.top)});
+  wrap.append(top,mid,bot);document.body.append(wrap);G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
+  const resize=()=>{const r=mid.getBoundingClientRect();self.OSLO_RETRO?self.OSLO_RETRO.fit(cv,r.width,r.height):(cv.W=cv.width=Math.max(1,Math.floor(r.width)),cv.H=cv.height=Math.max(1,Math.floor(r.height)));draw()};
   addEventListener('resize',resize);G.resize=resize;
 }
 

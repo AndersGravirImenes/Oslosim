@@ -19,9 +19,9 @@ function push(){
   for(const v of last){const o=have.get(v.n.toLowerCase()),legs=[];v.l.forEach((t,i)=>{if(t&&(!o?.l[i]||t<o.l[i]-.01)){const p=trace(v.n,i,t);if(p)legs.push({i,t,m:v.m[i],p})}});
     // flights: three trips on time, landing points, and distance. All but the points come with their route
     (v.fl||[]).forEach((t,i)=>{const h=o?.fl?.[i]||0;if(!t||h&&(i<3?t>h-.01:t<=h))return;let p=null;if(i!==3)try{const g=JSON.parse(localStorage.getItem('oslo-fly1-'+i+'-p_'+v.n.toLowerCase())||'null');p=g&&Math.abs(g.t-t)<.05?g.p:null}catch(e){}if(p||i===3)legs.push({i:20+i,t,p})});
-    const s={q:++q,n:v.n};if(v.tot&&(!o?.tot||v.tot<o.tot-.01))s.tot=v.tot;if(v.kr>(o?.kr||0)){s.kr=v.kr;const c=logOf(v.n);if(c&&c.kr===v.kr)s.clog=c.d}if(v.am>(o?.am||0))s.am=v.am;if(v.fi>(o?.fi||0))s.fi=v.fi;if(v.tx>(o?.tx||0))s.tx=v.tx;if(v.bts&&(!o?.bts||v.bts<o.bts-.05))s.bts=v.bts;if(v.btl&&(!o?.btl||v.btl<o.btl-.05))s.btl=v.btl;if(v.sl&&(!o?.sl||v.sl<o.sl-.05))s.sl=v.sl;if(v.sb>(o?.sb||0))s.sb=v.sb;if(v.hk>(o?.hk||0))s.hk=v.hk;if(v.sp&&(!o?.sp||v.sp<o.sp-.005))s.sp=v.sp;if(v.pk>(o?.pk||0))s.pk=v.pk;
+    const s={q:++q,n:v.n};if(v.tot&&(!o?.tot||v.tot<o.tot-.01))s.tot=v.tot;if(v.kr>(o?.kr||0)){s.kr=v.kr;const c=logOf(v.n);if(c&&c.kr===v.kr)s.clog=c.d}if(v.am>(o?.am||0))s.am=v.am;if(v.fi>(o?.fi||0))s.fi=v.fi;if(v.po>(o?.po||0))s.po=v.po;if(v.tx>(o?.tx||0))s.tx=v.tx;if(v.bts&&(!o?.bts||v.bts<o.bts-.05))s.bts=v.bts;if(v.btl&&(!o?.btl||v.btl<o.btl-.05))s.btl=v.btl;if(v.sl&&(!o?.sl||v.sl<o.sl-.05))s.sl=v.sl;if(v.sb>(o?.sb||0))s.sb=v.sb;if(v.hk>(o?.hk||0))s.hk=v.hk;if(v.sp&&(!o?.sp||v.sp<o.sp-.005))s.sp=v.sp;if(v.pk>(o?.pk||0))s.pk=v.pk;
     // one leg at a time keeps each message small; the total goes last, since it is checked against the legs
-    for(const g of legs)send({save:{q:++q,n:v.n,legs:[g]}});if(s.tot||s.kr||s.am||s.fi||s.tx||s.bts||s.btl||s.sl||s.sb||s.hk||s.sp||s.pk)send({save:s})}}
+    for(const g of legs)send({save:{q:++q,n:v.n,legs:[g]}});if(s.tot||s.kr||s.am||s.fi||s.po||s.tx||s.bts||s.btl||s.sl||s.sb||s.hk||s.sp||s.pk)send({save:s})}}
 function open(){
   let w;try{w=new WebSocket((/^localhost:/.test(HOST)?'ws://':'wss://')+HOST+'/live')}catch(e){return}ws=w;
   w.onopen=()=>{send({hi:key});clearInterval(beat);beat=setInterval(()=>{if(w.readyState===1)w.send('ping')},45000)};

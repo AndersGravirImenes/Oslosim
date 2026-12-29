@@ -166,7 +166,7 @@ function finishGame(){
 
 function gridGeom(){
   const cv=G.cv;if(!cv)return{cell:40,ox:0,oy:0,rot:false,cols:GRID_W,rows:GRID_H};
-  const W=cv.width,H=cv.height,rot=H>W*1.15,cols=rot?GRID_H:GRID_W,rows=rot?GRID_W:GRID_H;
+  const W=cv.W||cv.width,H=cv.H||cv.height,rot=H>W*1.15,cols=rot?GRID_H:GRID_W,rows=rot?GRID_W:GRID_H;
   const cell=Math.min(W/cols,H/rows);
   return{cell,ox:(W-cell*cols)/2,oy:(H-cell*rows)/2,rot,cols,rows};
 }
@@ -180,7 +180,7 @@ const fromScreen=(g,sx,sy)=>{
 
 function draw(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  const W=cv.width,H=cv.height,g=gridGeom(),{cell,ox,oy,cols,rows}=g,gw=cols*cell,gh=rows*cell;
+  const W=cv.W||cv.width,H=cv.H||cv.height,g=gridGeom(),{cell,ox,oy,cols,rows}=g,gw=cols*cell,gh=rows*cell;
   // Park surround + lawn
   ctx.fillStyle='#143320';ctx.fillRect(0,0,W,H);
   ctx.fillStyle=G.scen.bg;ctx.fillRect(ox,oy,gw,gh);
@@ -307,7 +307,7 @@ function ensureUI(){
       }
       @media(pointer:coarse){#feWrap button{min-height:36px}}`;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='feWrap';
+  const wrap=el('div','gui');wrap.id='feWrap';
   const top=el('div','');top.id='feTop';
   const stats=el('div','');stats.id='feStats';
   const spd=el('button','sec','1×');spd.type='button';spd.onclick=()=>{G.speed=G.speed===0?1:G.speed===1?2:G.speed===2?4:0;spd.textContent=G.speed===0?'❚❚':G.speed+'×'};
@@ -324,14 +324,14 @@ function ensureUI(){
     b.onclick=()=>{G.tool=k;renderHud()};bot.append(b)}
   const rm=el('button','sec','🗑 '+tr('Clear'));rm.dataset.tool='clear';rm.type='button';rm.style.cssText='font-size:11px;padding:3px 7px';rm.onclick=()=>{G.tool='clear';renderHud()};bot.append(rm);
   cv.addEventListener('pointerdown',e=>{
-    if(S.mode!=='feplay')return;const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*cv.width/r.width,sy=(e.clientY-r.top)*cv.height/r.height;
+    if(S.mode!=='feplay')return;const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
     const hit=fromScreen(gridGeom(),sx,sy);if(!hit)return;const[gx,gy]=hit;
     if(G.tool==='clear'){if(G.grid[gy][gx]){G.grid[gy][gx]=null;G.cash+=4000;self.Sound?.nope?.()}renderHud();draw();return}
     const it=ITEMS[G.tool];if(!it||G.grid[gy][gx])return;
     if(G.cash<it.c){say(tr('Not enough cash'),1800);self.Sound?.buzz?.();return}
     G.cash-=it.c;G.grid[gy][gx]=G.tool;self.Sound?.tap?.();G.bleed=calcBleed();renderHud();draw()});
-  wrap.append(top,mid,bot);document.body.append(wrap);G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
-  const resize=()=>{const r=mid.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));draw()};
+  wrap.append(top,mid,bot);document.body.append(wrap);G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
+  const resize=()=>{const r=mid.getBoundingClientRect();self.OSLO_RETRO?self.OSLO_RETRO.fit(cv,r.width,r.height):(cv.W=cv.width=Math.max(1,Math.floor(r.width)),cv.H=cv.height=Math.max(1,Math.floor(r.height)));draw()};
   addEventListener('resize',resize);G.resize=resize;
 }
 

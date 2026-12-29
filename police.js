@@ -65,9 +65,10 @@ function start(){if(S.mode!=='pbrief')return;if(!D){say('Loading the addresses')
 function off(){pl.tough=null;city.siren=false;city.sz=null;city.hitPed=null}
 function end(){
   S.mode='pdone';G.on=false;off();st.hold=true;if(st.map)O.act.map(false);pl.vx=pl.vy=pl.om=0;$('jobs').style.display=$('jstrip').style.display='none';const T=G.pts,old=mem.police?.best||0,best=T>old,t0=performance.now(),n=G.done.length;
-  mem.police={best:Math.max(T,old),n:(mem.police?.n||0)+1,d:best?n:mem.police?.d||0};keep();
+  mem.police={best:Math.max(T,old),n:(mem.police?.n||0)+1,d:best?n:mem.police?.d||0};keep();if(best&&T)Net.save?.();
+  const top=Net.pols?.()[0],rec=top&&T>top.t;
   card(c=>{c.append(el('p','over',G.why?'The shift ended early':'Shift over'),el('h2','',pts(T)));if(G.why)c.append(el('p','ask',G.why+'.'));
-    c.append(el('p','',(n===1?'1 call':n+' calls')+' handled'+(G.late?', '+G.late+' of them late':'')+'. '+(!T?'':best?(old?pts(T-old)+' better than your best. ':'Your first shift with points. '):T===old?'The same as your best. ':pts(old-T)+' behind your best. ')+(G.body>99.5?G.why?'':'Not a scratch on the patrol car.':G.body<=0?'':'The patrol car is '+Math.round(100-G.body)+' % damaged.')));
+    c.append(el('p','',(n===1?'1 call':n+' calls')+' handled'+(G.late?', '+G.late+' of them late':'')+'. '+(!T?'':(rec?'New record! ':'')+(best?(old?pts(T-old)+' better than your best. ':'Your first shift with points. '):T===old?'The same as your best. ':pts(old-T)+' behind your best. '))+(G.body>99.5?G.why?'':'Not a scratch on the patrol car.':G.body<=0?'':'The patrol car is '+Math.round(100-G.body)+' % damaged.')));
     if(n){const L=el('div','res one');G.done.forEach((j,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',j.what+', '+addr(j.p)+(j.at?' → '+j.at.n:'')),el('em','',j.got+' p'));L.append(r)});c.append(L)}
     const B=el('div','btns'),a=el('button','pri','Another shift'),m=el('button','sec','Menu');a.onclick=brief;m.onclick=toMenu;B.append(a,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)brief();return true}}})}
 

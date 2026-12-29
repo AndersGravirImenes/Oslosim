@@ -1004,6 +1004,21 @@ function ensureUI(){
   const lang=self.OSLO_LANG?.lang;
   if(G.uiEl){if(G.uiLang===lang)return;G.uiEl.remove();G.drag=null}
   G.uiLang=lang;
+  if(!$('tycCss')){
+    const css=el('style','');css.id='tycCss';
+    css.textContent=`
+      #tycWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+      #tycModal{max-width:calc(100vw - 16px)!important;max-height:85dvh!important}
+      #tycBot{padding-bottom:max(28px,calc(26px + env(safe-area-inset-bottom)))!important}
+      @media(max-width:720px){
+        #tycTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:4px 6px!important}
+        #tycTop>*:not(#tycStats){flex:0 0 auto}
+        #tycStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #tycStats::-webkit-scrollbar,#tycBot::-webkit-scrollbar{display:none}
+        #tycBot{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;padding:4px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #tycBot button{flex:0 0 auto}
+      }`;
+    document.head.append(css)}
   const wrap=el('div','gui');wrap.id='tycWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#1e1912;color:#f7eed6;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='tycTop';

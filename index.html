@@ -191,7 +191,7 @@ body.sledrace :is(#pE,#pF,#bSnow){display:none!important}
 @media(pointer:coarse) and (max-height:500px){body.sledrace :is(#bView,#bSound,#bEco,#bReal,#bMap){display:none}body.pkgame #rh{left:max(18px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 60px);transform:none;min-width:0;padding:6px 14px 4px}body.pkgame #rhT{font-size:28px}}
 @media(max-width:380px){#rh{left:14px;transform:none;max-width:calc(100vw - 150px)}}
 @media(max-width:560px){#place{max-width:54vw}}
-#dailyCard{background:linear-gradient(135deg,rgba(255,210,60,.18),rgba(0,168,204,.16));border:1px solid rgba(255,210,60,.55);border-radius:10px;padding:10px 14px;margin:8px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:680px}#dailyCard b{display:block;font-size:15px}#dailyCard small{display:block;font-size:13px;opacity:.85}#gameTabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}#gameTabs button{min-height:36px;padding:4px 12px 2px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:var(--panel);font-weight:700;font-size:13px}#gameTabs button.on{background:var(--hot);color:#16181c;border-color:var(--hot)}.game.hide{display:none!important}
+#dailyCard{background:linear-gradient(135deg,rgba(255,210,60,.18),rgba(0,168,204,.16));border:1px solid rgba(255,210,60,.55);border-radius:10px;padding:10px 14px;margin:8px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:680px}#dailyCard b{display:block;font-size:15px}#dailyCard small{display:block;font-size:13px;opacity:.85}#recentGames{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}#recentGames span{font-size:12px;color:#c3ccd6;font-weight:700}#recentGames button{min-height:34px;padding:3px 11px 1px;border-radius:999px;border:1px solid rgba(255,210,60,.5);background:rgba(255,210,60,.12);font-weight:700;font-size:13px}#gameTabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}#gameTabs button{min-height:36px;padding:4px 12px 2px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:var(--panel);font-weight:700;font-size:13px;flex:0 0 auto}#gameTabs button.on{background:var(--hot);color:#16181c;border-color:var(--hot)}.game.hide{display:none!important}@media(max-width:600px){#gameTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:calc(100vw - 40px)}#gameTabs::-webkit-scrollbar{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .gui :is(button,select){min-height:40px;min-width:40px}@media(pointer:coarse){.gui :is(button,select){min-height:44px;min-width:44px}}
 </style>
@@ -240,11 +240,13 @@ body.sledrace :is(#pE,#pF,#bSnow){display:none!important}
     <button class="sec" id="bCreate" type="button">Co-create</button>
   </div>
   <div class="pg" id="dailyCard" style="display:none"></div>
+  <div class="pg" id="recentGames" style="display:none"></div>
   <div class="pg" id="gameTabs">
     <button type="button" class="on" data-cat="all">All</button>
-    <button type="button" data-cat="retro">Retro arcade</button>
-    <button type="button" data-cat="sport">Sport &amp; fjord</button>
     <button type="button" data-cat="city">City &amp; jobs</button>
+    <button type="button" data-cat="mgmt">Management</button>
+    <button type="button" data-cat="sport">Sport &amp; fjord</button>
+    <button type="button" data-cat="retro">Retro arcade</button>
   </div>
   <div class="games pg">
     <button class="game" data-cat="city" id="bRace" disabled><b>Race</b><span>Ten legs between landmarks, against the clock</span></button>
@@ -258,16 +260,16 @@ body.sledrace :is(#pE,#pF,#bSnow){display:none!important}
     <button class="game" data-cat="sport" id="bSledRace" disabled><b>Sled race</b><span>Slide down Holmenkollen in winter through 5 slalom gates</span></button>
     <button class="game" data-cat="retro" id="bSkiDie" disabled><b>Kollen Chaos</b><span>Holmenkollen: 5 winter arcade events — aerials, half-pipe, downhill, snowball fight and tube!</span></button>
     <button class="game" data-cat="retro" id="bNorthug" disabled><b>Nordmarka Ski Marathon</b><span>15 km arcade ski marathon with runaway snow groomers, rolling logs and barneskirenn!</span></button>
-    <button class="game" data-cat="retro" id="bTycoon" disabled><b>Kristiania Railways 1896</b><span>Start A/S Holmenkolbanen in 1896, lay real tracks up to Frognerseteren, dig the 1928 tunnel and beat rivals!</span></button>
-    <button class="game" data-cat="retro" id="bSimTower" disabled><b>Top Floor Oslo</b><span>Tower &amp; elevator sim at Oslo S: build offices, condos, hotels, sky-lobbies and reach 5 stars!</span></button>
-    <button class="game" data-cat="retro" id="bSimCity" disabled><b>Oslo City Planner</b><span>City builder on the real Oslo map: R/C/I zones, T-bane, power, water, historic choices &amp; disasters!</span></button>
-    <button class="game" data-cat="retro" id="bCoaster" disabled><b>Park Boss</b><span>Theme-park &amp; roller coaster builder: design custom coasters, manage queues, staff &amp; park rating!</span></button>
-    <button class="game" data-cat="retro" id="bHospital" disabled><b>Hospital Boss</b><span>Isometric hospital simulator: treat T-bane sickness, Birken knee &amp; Swollen Ego, heat winter wards &amp; stop epidemics!</span></button>
-    <button class="game" data-cat="retro" id="bHarbor" disabled><b>Harbour Boss</b><span>Classic shipping tycoon: buy freighters &amp; Kiel ferries, sail the North Sea &amp; manually dock with tugboats at Filipstad!</span></button>
-    <button class="game" data-cat="retro" id="bRuter" disabled><b>Transit Boss</b><span>Multimodal transit tycoon on the Oslo map: combine buses, trams, T-bane, Oslofjord ferries &amp; Flytoget plus cargo!</span></button>
-    <button class="game" data-cat="retro" id="bManager" disabled><b>Football Boss</b><span>Football management sim: lead Vålerenga, Lyn, Skeid or KFUM through Eliteserien, NM Cup at Ullevaal &amp; Europe!</span></button>
-    <button class="game" data-cat="retro" id="bFestival" disabled><b>Festival Boss</b><span>3-day Oslo music festival at Tøyen Park: stages, sound bleed, rainstorms &amp; 23:00 curfew!</span></button>
-    <button class="game" data-cat="retro" id="bNordmarka" disabled><b>Trail Boss</b><span>Groom Nordmarka ski trails, install floodlights &amp; stock waffles at Kikutstua and Ullevålseter!</span></button>
+    <button class="game" data-cat="mgmt" id="bTycoon" disabled><b>Kristiania Railways 1896</b><span>Start A/S Holmenkolbanen in 1896, lay real tracks up to Frognerseteren, dig the 1928 tunnel and beat rivals!</span></button>
+    <button class="game" data-cat="mgmt" id="bSimTower" disabled><b>Top Floor Oslo</b><span>Tower &amp; elevator sim at Oslo S: build offices, condos, hotels, sky-lobbies and reach 5 stars!</span></button>
+    <button class="game" data-cat="mgmt" id="bSimCity" disabled><b>Oslo City Planner</b><span>City builder on the real Oslo map: R/C/I zones, T-bane, power, water, historic choices &amp; disasters!</span></button>
+    <button class="game" data-cat="mgmt" id="bCoaster" disabled><b>Park Boss</b><span>Theme-park &amp; roller coaster builder: design custom coasters, manage queues, staff &amp; park rating!</span></button>
+    <button class="game" data-cat="mgmt" id="bHospital" disabled><b>Hospital Boss</b><span>Isometric hospital simulator: treat T-bane sickness, Birken knee &amp; Swollen Ego, heat winter wards &amp; stop epidemics!</span></button>
+    <button class="game" data-cat="mgmt" id="bHarbor" disabled><b>Harbour Boss</b><span>Classic shipping tycoon: buy freighters &amp; Kiel ferries, sail the North Sea &amp; manually dock with tugboats at Filipstad!</span></button>
+    <button class="game" data-cat="mgmt" id="bRuter" disabled><b>Transit Boss</b><span>Multimodal transit tycoon on the Oslo map: combine buses, trams, T-bane, Oslofjord ferries &amp; Flytoget plus cargo!</span></button>
+    <button class="game" data-cat="mgmt" id="bManager" disabled><b>Football Boss</b><span>Football management sim: lead Vålerenga, Lyn, Skeid or KFUM through Eliteserien, NM Cup at Ullevaal &amp; Europe!</span></button>
+    <button class="game" data-cat="mgmt" id="bFestival" disabled><b>Festival Boss</b><span>3-day Oslo music festival at Tøyen Park: stages, sound bleed, rainstorms &amp; 23:00 curfew!</span></button>
+    <button class="game" data-cat="mgmt" id="bNordmarka" disabled><b>Trail Boss</b><span>Groom Nordmarka ski trails, install floodlights &amp; stock waffles at Kikutstua and Ullevålseter!</span></button>
     <button class="game" data-cat="sport" id="bBiathlon" disabled><b>Holmenkollen Biathlon</b><span>Rhythm skiing &amp; 5-target shooting range with live heart rate and Oslo wind flags!</span></button>
     <button class="game" data-cat="sport" id="bSlaball" disabled><b>Slåball</b><span>Play bat-and-ball on the lawn in Frogner Park</span></button>
     <button class="game" data-cat="sport" id="bSprint" disabled><b>100 m sprint</b><span>Race down Bislett Stadion's red running track</span></button>
@@ -302,6 +304,7 @@ body.sledrace :is(#pE,#pF,#bSnow){display:none!important}
     <button class="sec" data-jump="nordmarka" type="button" disabled>Trail Boss</button>
     <button class="sec" data-jump="biathlon" type="button" disabled>Biathlon</button>
     <button class="sec" data-jump="aker" type="button" disabled>Aker Brygge (Boat)</button>
+    <button class="sec" data-jump="radhus" type="button" disabled>Rådhusbryggene (Kayak)</button>
     <button class="sec" data-jump="bislett" type="button" disabled>Bislett Stadion</button>
     <button class="sec" data-jump="bislettgames" type="button" disabled>Bislett Pentathlon</button>
     <button class="sec" data-jump="skate" type="button" disabled>Skate Oslo</button>

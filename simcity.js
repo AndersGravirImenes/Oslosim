@@ -1787,12 +1787,24 @@ function ensureUI(){
         #simAlert{left:8px;right:8px;bottom:80px;width:auto;transform:none;padding:5px 8px}
         #simInsp{left:12px;right:auto;top:98px;max-width:calc(100% - 68px)}
       }
+      #simWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+      #simModal,#simEventModal{max-width:calc(100vw - 16px)!important;max-height:85dvh!important;overflow-y:auto!important}
+      @media(max-width:720px){
+        #simTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:4px 5px!important;gap:3px!important}
+        #simTop>*:not(#simStats){flex:0 0 auto}
+        #simTop button{padding:2px 5px!important;font-size:10.5px!important;min-width:0!important}
+        #simRci,#simCodeBtn{display:none!important}
+        #simSpd{gap:2px!important}
+        #simStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #simStats::-webkit-scrollbar{display:none}
+        #simBot{padding:4px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important}
+      }
       @media(max-width:680px){
         #simScenBar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:3px 6px;font-size:11px;scrollbar-width:none}
         #simScenBar::-webkit-scrollbar{display:none}
         #simOvBar{max-width:calc(100% - 64px);flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
         #simOvBar::-webkit-scrollbar,#simSubTools::-webkit-scrollbar,#simMainTools::-webkit-scrollbar{display:none}
-        #simBot{gap:3px;padding:3px 6px 26px}
+        #simBot{gap:3px;padding:3px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important}
         #simSubTools,#simMainTools{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;white-space:nowrap;scrollbar-width:none}
         #simSubTools button,#simMainTools button{flex:0 0 auto;padding:2px 7px;font-size:11px}
         #simTop{padding:4px 6px;gap:3px 6px;font-size:11px}

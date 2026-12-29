@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: The code can be read
-        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/draws.js tools/tests/treecheck.js tools/city/islands.js; do node --check "$f"; done
+        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/draws.js tools/tests/games.js tools/tests/treecheck.js tools/city/islands.js; do node --check "$f"; done
       - name: Tram, metro, bus, ferry and train lines
         run: |
           node tools/tests/transit.js
@@ -50,6 +50,8 @@ jobs:
         with: { node-version: 24 }
       - name: The city is drawn, on a computer and on a phone
         run: node tools/tests/draws.js
+      - name: Mini-games open without errors
+        run: node tools/tests/games.js
   # oslosim.no is published from main when somebody presses the button and the checks have passed. The address itself is in the repository's Pages settings
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'akselfridstrom-dotcom/Oslosim'

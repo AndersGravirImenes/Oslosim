@@ -531,6 +531,21 @@ function ensureUI(){
   const lang=self.OSLO_LANG?.lang;
   if(G.uiEl){if(G.uiLang===lang)return;G.uiEl.remove();G.drag=null}
   G.uiLang=lang;
+  if(!$('stCss')){
+    const css=el('style','');css.id='stCss';
+    css.textContent=`
+      #stWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+      #stModal{max-width:calc(100vw - 16px)!important;max-height:85dvh!important}
+      #stBot{padding-bottom:max(28px,calc(26px + env(safe-area-inset-bottom)))!important}
+      @media(max-width:720px){
+        #stTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:4px 6px!important}
+        #stTop>*:not(#stStats){flex:0 0 auto}
+        #stStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #stStats::-webkit-scrollbar,#stBot::-webkit-scrollbar{display:none}
+        #stBot{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;padding:4px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #stBot button{flex:0 0 auto}
+      }`;
+    document.head.append(css)}
   const wrap=el('div','gui');wrap.id='stWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#161b22;color:#f4f7fb;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='stTop';

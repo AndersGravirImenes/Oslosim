@@ -111,7 +111,7 @@ function step(dt){
 
 function draw(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  const W=cv.width,H=cv.height;
+  const W=cv.W||cv.width,H=cv.H||cv.height;
   // Crisp Holmenkollen winter sky
   const sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#0f2d52');sky.addColorStop(1,'#93c5fd');
   ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
@@ -221,7 +221,7 @@ function ensureUI(){
       #biBot button{min-height:44px;min-width:120px;font-size:14px;font-weight:800}
       @media(max-width:720px){#biTop{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}#biTop>button{flex:0 0 auto}#biStats{flex:1 1 0;min-width:0;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}#biStats::-webkit-scrollbar{display:none}}`;
     document.head.append(css)}
-  const wrap=el('div','');wrap.id='biWrap';
+  const wrap=el('div','gui');wrap.id='biWrap';
   const top=el('div','');top.id='biTop';const stats=el('div','');stats.id='biStats';
   const mn=el('button','sec',tr('Menu'));mn.type='button';mn.onclick=toMenu;
   top.append(stats,mn);
@@ -239,8 +239,8 @@ function ensureUI(){
   bHold.onpointerdown=()=>G.hold=true;bHold.onpointerup=bHold.onpointercancel=()=>G.hold=false;
   const bFire=el('button','pri','🎯 '+tr('Fire'));bFire.id='biFire';bFire.type='button';bFire.onpointerdown=fireShot;
   bot.append(bPole,bTuck,bHold,bFire);
-  wrap.append(top,mid,bot);document.body.append(wrap);G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
-  const resize=()=>{const r=mid.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));draw()};
+  wrap.append(top,mid,bot);document.body.append(wrap);G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
+  const resize=()=>{const r=mid.getBoundingClientRect();self.OSLO_RETRO?self.OSLO_RETRO.fit(cv,r.width,r.height):(cv.W=cv.width=Math.max(1,Math.floor(r.width)),cv.H=cv.height=Math.max(1,Math.floor(r.height)));draw()};
   addEventListener('resize',resize);G.resize=resize;
 }
 
