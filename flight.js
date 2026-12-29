@@ -11,7 +11,7 @@ const MARKS=[{to:'the Palace Square',e:[-1148,640],s:[-330,1080],h:185},{to:'the
 const K=['t0','t1','t2','pts','dist'],unit=(i,v)=>i<3?fmt(v):i===3?v+' points':km(v),better=(i,a,b)=>!b||(i<3?a<b:a>b);
 const G={on:false,k:-1,i:0,x:0,y:0,z:0,a:0,v:0,b:0,vs:0,air:0,t:0,cd:0,yaw:0,agl:0,trace:[],got:[],end:0,ghost:null,said:0};let A=null;
 const load=()=>A?Promise.resolve():fetch(self.osloUrl?self.osloUrl('data/air.json'):'data/air.json').then(r=>{if(!r.ok)throw new Error('air '+r.status);return r.json()}).then(j=>A=j);
-const active=()=>S.mode[0]==='f'&&S.mode!=='free'&&S.mode!=='fire',flying=()=>active()&&S.mode!=='fsink';
+const active=()=>/^(fmenu|fbrief|fcount|fly|fdown|fsink|fdone)$/.test(S.mode),flying=()=>active()&&S.mode!=='fsink';
 const best=i=>mem.fly?.[i]||0,rec=i=>{let b=null;for(const v of Net.all()){const x=v.fl?.[i];if(x&&(!b||better(i,x,b.t)||x===b.t&&v.me))b={t:x,n:v.n,me:v.me,id:v.id,k:v.k}}return b};
 const gkey=(i,k=keyOf(mem.me))=>'oslo-fly1-'+i+'-'+k;
 

@@ -21,12 +21,12 @@ function half(P,ax,ay,dx,dy){const o=[];const n=P.length;if(!n)return o;let q=n-
 // which 125 m cell a point of a tile is in; 16 x 16 cells reach 500 m outside
 const cellAt=(x,y)=>Math.max(0,Math.min(15,Math.floor((y+500)/125)))*16+Math.max(0,Math.min(15,Math.floor((x+500)/125)));
 // lay flat triangles on the terrain: same planes for every layer, so nothing pokes through
-function drape(M,I,N,ox,oy,dz){
+function drape(M,I,N,ox,oy,dz,qf){
   const f=M.f,u=M.u,out=Array.from({length:256},()=>[]);let cur=null;
   // no piece crosses a 125 m line, so each belongs to one cell and the order of painting is kept inside it
   const cell=(x,y)=>out[cellAt(x-ox,y-oy)];
   const leaf=(b,P,ax,ay,bx,by,cx,cy,col,z)=>{cur=cell((ax+bx+cx)*SP/3+b.x0,(ay+by+cy)*SP/3+b.y0);const n=b.n,ha=b.h[ay*n+ax],hb=b.h[by*n+bx],hc=b.h[cy*n+cx],X0=ax*SP,Y0=ay*SP,ux=bx*SP-X0,uy=by*SP-Y0,vx=cx*SP-X0,vy=cy*SP-Y0,D=ux*vy-uy*vx,p=((hb-ha)*vy-(hc-ha)*uy)/D,q=(ux*(hc-ha)-vx*(hb-ha))/D;let v0=-1,v1=-1;
-    for(let i=0;i<P.length;i+=7){const x=P[i],y=P[i+1],w=N.w(x+b.x0-ox,y+b.y0-oy,ha+p*(x-X0)+q*(y-Y0)+P[i+2]+z,P[i+3],P[i+4],P[i+5],P[i+6],col,x+b.x0,y+b.y0);if(i===0)v0=w;else if(i>7&&v0!==v1&&v1!==w&&w!==v0)cur.push(v0,v1,w);v1=w}};
+    for(let i=0;i<P.length;i+=7){const x=P[i],y=P[i+1],lx=x+b.x0-ox,ly=y+b.y0-oy,gz=ha+p*(x-X0)+q*(y-Y0),qh=qf?qf(lx,ly):-1e9,fl=qh>gz,w=N.w(lx,ly,(fl?qh:gz)+P[i+2]+z,P[i+3],P[i+4],P[i+5],P[i+6],col,x+b.x0,y+b.y0,fl?UP:0);if(i===0)v0=w;else if(i>7&&v0!==v1&&v1!==w&&w!==v0)cur.push(v0,v1,w);v1=w}};
   const rec=(b,P,ax,ay,bx,by,cx,cy,col,z)=>{const mx=(ax+bx)>>1,my=(ay+by)>>1;
     if(Math.abs(ax-cx)+Math.abs(ay-cy)>1&&(b.er[my*b.n+mx]>TOL||Math.abs(ax-cx)+Math.abs(ay-cy)>64)){const dx=mx-cx,dy=my-cy,s=dx*(ay-cy)-dy*(ax-cx)>0?1:-1,L=half(P,cx*SP,cy*SP,dx*s,dy*s),R=half(P,cx*SP,cy*SP,-dx*s,-dy*s);if(L.length>14)rec(b,L,cx,cy,ax,ay,mx,my,col,z);if(R.length>14)rec(b,R,bx,by,cx,cy,mx,my,col,z)}
     else leaf(b,P,ax,ay,bx,by,cx,cy,col,z)};
@@ -53,12 +53,12 @@ class Mesh{
   }
   out(){return this.f.slice(0,this.n*9)}
   // the same corner used by several triangles is stored once
-  w(x,y,z,a,b,c,d,col,gx,gy){
+  w(x,y,z,a,b,c,d,col,gx,gy,nm){
     const q=1024;x=Math.round(x*q)/q;y=Math.round(y*q)/q;z=Math.round(z*q)/q;a=Math.round(a*256)/256;b=Math.round(b*256)/256;c=Math.round(c*256)/256;d=Math.round(d*256)/256;
     if(!this.t||this.n*2>this.t.length)this.grow();
     let h=(Math.imul(x*q|0,73856093)^Math.imul(y*q|0,19349663)^Math.imul(col,83492791)^Math.imul(z*q|0,2654435761)^(b*256|0))&this.m;const f=this.f,u=this.u,t=this.t;
     for(;;h=h+1&this.m){const k=t[h];if(k<0)break;const i=k*9;if(f[i]===x&&f[i+1]===y&&f[i+2]===z&&u[i+8]===col&&f[i+3]===a&&f[i+4]===b&&f[i+5]===Math.fround(c)&&f[i+6]===Math.fround(d))return k}
-    const k=this.v(x,y,z,a,b,c,d,hnrm(gx,gy),col);t[h]=k;return k}
+    const k=this.v(x,y,z,a,b,c,d,nm||hnrm(gx,gy),col);t[h]=k;return k}
   grow(){const s=this.t?this.t.length*2:1<<19;this.t=new Int32Array(s).fill(-1);this.m=s-1;const f=this.f,u=this.u,q=1024;for(let k=0;k<this.n;k++){const i=k*9;let h=(Math.imul(f[i]*q|0,73856093)^Math.imul(f[i+1]*q|0,19349663)^Math.imul(u[i+8],83492791)^Math.imul(f[i+2]*q|0,2654435761)^(f[i+4]*256|0))&this.m;while(this.t[h]>=0)h=h+1&this.m;this.t[h]=k}}
 }
 const quad=(I,a,b,c,d)=>I.push(a,b,c,a,c,d);
@@ -245,15 +245,18 @@ function build(ti,tj,text){
   const B=new Mesh(60000),K=[],seg=[];const pal=(i,m)=>{const c=PAL[i];return rgbm(c[0],c[1],c[2],m)};
   // granite quays: a wall down to the water and a flat edge on top
   // no stone edge on top where a street or a bridge comes out over the water
-  const RS=[];for(let q=ti-1;q<=ti+1;q++)for(let w=tj-1;w<=tj+1;w++)for(const i of byTile[q+','+w]||[]){const e=R.E[i];if(e.f&4||e.k>12)continue;const p=e.p,h=e.w/2+(e.s||0)+1.2;for(let k=3;k<p.length;k+=3)RS.push(p[k-3]-ox,p[k-2]-oy,p[k]-ox,p[k+1]-oy,h)}
+  const RB=new Map();if(quay.length)for(let q=ti-1;q<=ti+1;q++)for(let w=tj-1;w<=tj+1;w++)for(const i of byTile[q+','+w]||[]){const e=R.E[i];if(e.f&4||e.k>12)continue;const p=e.p,h=e.w/2+(e.s||0)+1.2;for(let k=3;k<p.length;k+=3){const ax=p[k-3]-ox,ay=p[k-2]-oy,bx=p[k]-ox,by=p[k+1]-oy,x0=Math.min(ax,bx)-h,x1=Math.max(ax,bx)+h,y0=Math.min(ay,by)-h,y1=Math.max(ay,by)+h;if(x1<-10||x0>1010||y1<-10||y0>1010)continue;const s=[ax,ay,bx-ax,by-ay,h];for(let gy=Math.floor(y0/32);gy<=Math.floor(y1/32);gy++)for(let gx=Math.floor(x0/32);gx<=Math.floor(x1/32);gx++){const c=gy*1024+gx;let a=RB.get(c);if(!a)RB.set(c,a=[]);a.push(s)}}}
   const DK=[];for(let q=ti-1;q<=ti+1;q++)for(let w=tj-1;w<=tj+1;w++)for(const i of byTile[q+','+w]||[]){const e=R.E[i];if(!e.up||e.k>12)continue;const p=e.p;for(let k=3;k<p.length;k+=3)DK.push([p[k-3]-ox,p[k-2]-oy,p[k]-ox,p[k+1]-oy,e.w/2+(e.s||0)+.4,p[k-1]+hgt(p[k-3],p[k-2]),p[k+2]+hgt(p[k],p[k+1]),i])}
   // is there no other deck at the same height right beside this one?
   const edgeOf=self=>(x,y,z)=>!DK.some(([ax,ay,bx,by,h,za,zb,i])=>{if(i===self)return false;const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-ax-dx*t,y-ay-dy*t)<h&&Math.abs(za+(zb-za)*t-z)<1.6});
-  const onRoad=(x,y)=>{for(let i=0;i<RS.length;i+=5){const h=RS[i+4],ax=RS[i],ay=RS[i+1],dx=RS[i+2]-ax,dy=RS[i+3]-ay;if(Math.min(ax,ax+dx)-h>x||Math.max(ax,ax+dx)+h<x||Math.min(ay,ay+dy)-h>y||Math.max(ay,ay+dy)+h<y)continue;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<h)return true}return false};
-  const Q2=[];for(const[ax,ay,bx,by,ex,ey,ta,tb,wl,l]of quay){const n=Math.max(1,Math.ceil(l/3));for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,m=(v,w,t)=>v+(w-v)*t;Q2.push([m(ax,bx,a),m(ay,by,a),m(ax,bx,b),m(ay,by,b),ex,ey,m(ta,tb,a),m(ta,tb,b),wl,l/n])}}
-  for(const[ax,ay,bx,by,ex,ey,ta,tb,wl,l]of Q2){if(noq.length&&shore((ax+bx)/2,(ay+by)/2))continue;const cov=onRoad((ax+bx)/2+ex*1.2,(ay+by)/2+ey*1.2);const c=rgbm(150,146,138,28),N=nrm(-ex,-ey,0),e=2.6,cp=rgbm(0,0,0,22);
+  const onRoad=(x,y)=>{const A=RB.get(Math.floor(y/32)*1024+Math.floor(x/32));if(!A)return false;for(const[ax,ay,dx,dy,h]of A){const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<h)return true}return false};
+  const qtop=(x,y,ex,ey,r)=>Math.max(HG(x,y)+.04,HG(x+ex*1.4,y+ey*1.4),HG(x+ex*2.8,y+ey*2.8),r?HG(x+ex*3.8,y+ey*3.8):-1e9);
+  const Q2=[],QR=[];let qx0=1e9,qy0=1e9,qx1=-1e9,qy1=-1e9;
+  for(const[ax,ay,bx,by,ex,ey,ta,tb,wl,l]of quay){const n=Math.max(1,Math.ceil(l/3));for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,m=(v,w,t)=>v+(w-v)*t,x0=m(ax,bx,a),y0=m(ay,by,a),x1=m(ax,bx,b),y1=m(ay,by,b),mx=(x0+x1)/2,my=(y0+y1)/2,cov=onRoad(mx+ex*1.2,my+ey*1.2)||onRoad(mx+ex*2.6,my+ey*2.6);Q2.push([x0,y0,x1,y1,ex,ey,qtop(x0,y0,ex,ey,cov),qtop(x1,y1,ex,ey,cov),wl,l/n,cov])}}
+  for(const[ax,ay,bx,by,ex,ey,ta,tb,wl,l,cov]of Q2){if(noq.length&&shore((ax+bx)/2,(ay+by)/2))continue;const c=rgbm(150,146,138,28),N=nrm(-ex,-ey,0),e=2.6,cp=rgbm(0,0,0,22);
     quad(K,B.v(bx,by,wl-.5,0,-.5,0,1,N,c),B.v(ax,ay,wl-.5,l,-.5,0,1,N,c),B.v(ax,ay,ta,l,ta-wl,0,1,N,c),B.v(bx,by,tb,0,tb-wl,0,1,N,c));
-    if(!cov)quad(J[0],M.v(ax,ay,ta+.03,0,0,0,0,UP,cp),M.v(bx,by,tb+.03,0,l,0,0,UP,cp),M.v(bx+ex*e,by+ey*e,tb+.03,e,l,0,0,UP,cp),M.v(ax+ex*e,ay+ey*e,ta+.03,e,0,0,0,UP,cp))}
+    if(!cov)quad(J[0],M.v(ax,ay,ta+.03,0,0,0,0,UP,cp),M.v(bx,by,tb+.03,0,l,0,0,UP,cp),M.v(bx+ex*e,by+ey*e,tb+.03,e,l,0,0,UP,cp),M.v(ax+ex*e,ay+ey*e,ta+.03,e,0,0,0,UP,cp));
+    else{const ux=(bx-ax)/(l||1),uy=(by-ay)/(l||1);QR.push([ax,ay,ux,uy,l,ex,ey,ta,tb]);qx0=Math.min(qx0,ax,bx);qy0=Math.min(qy0,ay,by);qx1=Math.max(qx1,ax,bx);qy1=Math.max(qy1,ay,by)}}
   // coastal piers and small quays lifted cleanly above sea-level water
   for(const{m,rings,deck}of piers){
     const fl=[],ho=[];for(const q of rings){if(q!==rings[0])ho.push(fl.length/2);for(const v of q)fl.push(v)}
@@ -513,7 +516,8 @@ function build(ti,tj,text){
   // collision segments bucketed in 25 m cells
   const CN=40,cnt=new Uint32Array(CN*CN+1),ns=seg.length/4,each=(i,fn)=>{const a=seg[i*4],b=seg[i*4+1],c=seg[i*4+2],d=seg[i*4+3],k=v=>Math.max(0,Math.min(CN-1,v/25|0));for(let y=k(Math.min(b,d));y<=k(Math.max(b,d));y++)for(let x=k(Math.min(a,c));x<=k(Math.max(a,c));x++)fn(y*CN+x)};
   for(let i=0;i<ns;i++)each(i,c=>cnt[c+1]++);for(let i=0;i<CN*CN;i++)cnt[i+1]+=cnt[i];const li=new Uint32Array(cnt[CN*CN]),ps=cnt.slice();for(let i=0;i<ns;i++)each(i,c=>li[ps[c]++]=i);
-  const N=new Mesh(Math.max(4000,M.n*4)),D0=[.0,.05,.085,.125].map((z,k)=>drape(M,I[k],N,ox,oy,z));
+  const qf=QR.length?(()=>{const QG=new Map(),put=(k,v)=>{let a=QG.get(k);if(!a)QG.set(k,a=[]);a.push(v)};for(const s of QR){const[ax,ay,ux,uy,l]=s,bx=ax+ux*l,by=ay+uy*l;for(let y=Math.floor((Math.min(ay,by)-4)/16);y<=Math.floor((Math.max(ay,by)+4)/16);y++)for(let x=Math.floor((Math.min(ax,bx)-4)/16);x<=Math.floor((Math.max(ax,bx)+4)/16);x++)put(y*1024+x,s)}return(x,y)=>{if(x<qx0-4||x>qx1+4||y<qy0-4||y>qy1+4)return-1e9;const A=QG.get(Math.floor(y/16)*1024+Math.floor(x/16));if(!A)return-1e9;let z=-1e9;for(const[ax,ay,ux,uy,l,ex,ey,ta,tb]of A){const dx=x-ax,dy=y-ay,s=dx*ux+dy*uy;if(s<-.5||s>l+.5)continue;const d=dx*ex+dy*ey;if(d<-.45||d>3.8)continue;const t=Math.max(0,Math.min(1,s/(l||1))),h=ta+(tb-ta)*t;if(h>z)z=h}return z}})():null;
+  const N=new Mesh(Math.max(4000,M.n*4)),D0=[.0,.05,.085,.125].map((z,k)=>drape(M,I[k],N,ox,oy,z,k?qf:null));
   // index lists in 16 x 16 cells of 125 m: [ground, water, 3 paint layers, foam, 3 deck layers], each with 257 offsets
   const cells=(L,V)=>{const o=Array.from({length:256},()=>[]),f=V.f;for(let i=0;i<L.length;i+=3){const a=L[i]*9,b=L[i+1]*9,c=L[i+2]*9,x=(f[a]+f[b]+f[c])/3,y=(f[a+1]+f[b+1]+f[c+1])/3;o[cellAt(x,y)].push(L[i],L[i+1],L[i+2])}return o};
   // open water comes in triangles up to a kilometre long: halve every edge over 64 m, so each piece stays near its own cell.
