@@ -10,10 +10,10 @@ const srW=(u,v)=>({x:SR_O.x+SR_UX*u-SR_UY*v,y:SR_O.y+SR_UY*u+SR_UX*v});
 // Frammuseet open fjord course south-east of Bygdøynes
 const SURF_O={x:-2760,y:-860},SURF_A=-Math.PI/2;
 const surfW=(s,v)=>({x:SURF_O.x+Math.cos(SURF_A)*s-Math.sin(SURF_A)*v,y:SURF_O.y+Math.sin(SURF_A)*s+Math.cos(SURF_A)*v});
-// Tjuvholmen sjøbad
-const TJ={x:-1662,y:-412};
-// Aker Brygge / Rådhusbrygga flying disc promenade
-const FR_S={x:-1190,y:65},FR_E={x:-900,y:15},FR_L=hyp(FR_E.x-FR_S.x,FR_E.y-FR_S.y);
+// Tjuvholmen sjøbad: on the lowest step of the deck (data/extra.json), with the diving tower and the fjord behind. The picture looks south, so +u is to the west
+const TJ={x:-1662,y:-412.8,top:3.15},tjX=u=>TJ.x-u,tjZ=u=>Math.max(.05,TJ.top-world.hg(tjX(u),TJ.y));
+// Rådhusplassen by the quay: the disc flies west, on the line that goes clear of the trees
+const FR_S={x:-850,y:94},FR_E={x:-1062,y:180},FR_L=hyp(FR_E.x-FR_S.x,FR_E.y-FR_S.y);
 const FR_DX=(FR_E.x-FR_S.x)/FR_L,FR_DY=(FR_E.y-FR_S.y)/FR_L,FR_A=Math.atan2(FR_DY,FR_DX);
 const frW=(s,v)=>({x:FR_S.x+FR_DX*s-FR_DY*v,y:FR_S.y+FR_DY*s+FR_DX*v});
 const ENTRY=srW(0,-5);
@@ -112,7 +112,7 @@ function setupEvent(ev){
     for(let s=50;s<380;s+=42)G.rings.push({s,v:(r()-.5)*14,got:false});
     const p=surfW(0,0);pl.x=p.x;pl.y=p.y;pl.z=0;pl.jump=true;snapCam(p.x,p.y,1,32,SURF_A,.76)}
   else if(ev==='hacky'){G.pu=0;G.hu=0;G.hz=3.0;G.hvu=.6;G.hvz=2.0;G.drops=0;G.combo=0;
-    pl.x=TJ.x;pl.y=TJ.y;pl.z=.6;pl.jump=true;snapCam(TJ.x,TJ.y,1.5,20,0,.82)}
+    pl.x=TJ.x;pl.y=TJ.y;pl.z=tjZ(0);pl.jump=true;snapCam(TJ.x,TJ.y,TJ.top+1.5,20,-Math.PI/2,.82)}
   else{G.tryIdx=1;G.bestM=0;G.ang=32;G.angDir=1;G.chargeT=0;G.fu=0;G.fv=0;G.fz=1.7;G.fvu=0;G.fvv=0;G.fvz=0;G.rings=[];
     for(let s=32;s<170;s+=34)G.rings.push({s,v:(s%68===32?3:-3),z:3.2,got:false});
     const p=frW(0,0);pl.x=p.x;pl.y=p.y;pl.z=0;pl.jump=true;snapCam(p.x,p.y,2,26,FR_A+.3,.78)}}
@@ -153,7 +153,7 @@ function onPress(){
   if(S.mode!=='cgplay')return false;
   if(G.ev==='dive'){if(G.phase==='ready'){G.phase='fly';G.dvv=4.0;G.dvz=7.4;self.Sound?.tap?.();flashMsg(tr('FLIP!'),700);return true}}
   else if(G.ev==='surf'){if(G.z<=.05){G.vz=6.4;self.Sound?.tap?.();return true}}
-  else if(G.ev==='hacky'){if(G.hz<=2.4&&Math.abs(G.hu-G.pu)<2.1){G.hvz=5.6+Math.random()*.8;G.hvu=(G.hu-G.pu)*2.1+(Math.random()-.5)*1.4;G.combo++;const g=50*Math.min(5,G.combo);G.pts+=g;self.Sound?.safe?.();burst(TJ.x+G.hu,TJ.y,G.hz,5,[1,.86,.18],3,25);flashMsg(tr('KICK!')+' ×'+G.combo+' (+'+g+')',600);return true}}
+  else if(G.ev==='hacky'){if(G.hz<=2.4&&Math.abs(G.hu-G.pu)<2.1){G.hvz=5.6+Math.random()*.8;G.hvu=(G.hu-G.pu)*2.1+(Math.random()-.5)*1.4;G.combo++;const g=50*Math.min(5,G.combo);G.pts+=g;self.Sound?.safe?.();burst(tjX(G.hu),TJ.y,tjZ(G.hu)+G.hz,5,[1,.86,.18],3,25);flashMsg(tr('KICK!')+' ×'+G.combo+' (+'+g+')',600);return true}}
   else if(G.ev==='frisbee'){if(G.phase==='ready'){G.phase='charge';G.chargeT=0;G.ang=15;G.angDir=1;return true}}
   return false}
 
@@ -178,14 +178,14 @@ function tick(dt){
         flashMsg(err<.35?tr('PERFECT ENTRY!')+' (+'+gain+')':err<.9?tr('Nice dive!')+' (+'+gain+')':tr('BELLY FLOP!')+' (+'+gain+')',1100)}}
     else if(G.phase==='splash'){G.endT-=dt;if(G.endT<=0){if(G.diveIdx>=3)finishEvent('3/3 '+tr('dives'));else{G.diveIdx++;G.du=3.3;G.dv=11;G.dz=6.0;G.pitch=G.spin=G.flipAcc=0;G.flips=0;G.phase='ready'}}}}
   else if(G.ev==='surf'){
-    G.vu=clamp(G.vu+(inp.up?6:2)*dt-G.vu*.15*dt,10,22);G.s+=G.vu*dt;G.v=clamp(G.v+sx*13*dt,-10,10);
+    G.vu=clamp(G.vu+(inp.up?6:2)*dt-G.vu*.15*dt,10,22);G.s+=G.vu*dt;G.v=clamp(G.v-sx*13*dt,-10,10);
     if(G.z>0||G.vz>0){G.vz-=14*dt;G.z=Math.max(0,G.z+G.vz*dt);if(G.z===0)G.vz=0}
     for(const b of G.buoys)if(!b.hit&&G.z<1.0&&Math.abs(G.s-b.s)<2.2&&Math.abs(G.v-b.v)<2.2){b.hit=true;G.vu*=.7;self.Sound?.buzz?.();flashMsg(tr('BUOY!'),600)}
     for(const r of G.rings)if(!r.got&&Math.abs(G.s-r.s)<3.5&&Math.abs(G.v-r.v)<3.5){r.got=true;G.pts+=150;self.Sound?.magic?.();const p=surfW(r.s,r.v);burst(p.x,p.y,1.5,8,[1,.86,.18],5,25);flashMsg(tr('RING!')+' (+150)',700)}
     const p=surfW(G.s,G.v);pl.x=p.x;pl.y=p.y;pl.z=G.z;
     if(G.s>=400)finishEvent(Math.round(G.t)+' s')}
   else if(G.ev==='hacky'){
-    G.pu=clamp(G.pu+sx*8.5*dt,-5.5,5.5);
+    G.pu=clamp(G.pu+sx*8.5*dt,-5.5,5.5);pl.x=tjX(G.pu);pl.z=tjZ(G.pu);
     G.hu+=G.hvu*dt;G.hvz-=7.2*dt;G.hz+=G.hvz*dt;
     if(Math.abs(G.hu)>5.5){G.hu=Math.sign(G.hu)*5.5;G.hvu*=-.85}
     if(G.hz<=.15){G.drops++;G.combo=0;self.Sound?.buzz?.();flashMsg(tr('DROP!')+' ('+G.drops+'/3)',800);
@@ -194,7 +194,7 @@ function tick(dt){
   else{
     if(G.phase==='charge'){G.chargeT+=dt;G.ang+=G.angDir*52*dt;if(G.ang>=56){G.ang=56;G.angDir=-1}else if(G.ang<=12){G.ang=12;G.angDir=1}}
     else if(G.phase==='fly'){
-      G.fu+=G.fvu*dt;G.fvv=clamp(G.fvv+sx*9*dt,-8,8);G.fv=clamp(G.fv+G.fvv*dt,-10,10);
+      G.fu+=G.fvu*dt;G.fvv=clamp(G.fvv-sx*9*dt,-8,8);G.fv=clamp(G.fv+G.fvv*dt,-10,10);
       G.fvz-=2.4*dt;G.fz+=G.fvz*dt;
       for(const r of G.rings)if(!r.got&&Math.abs(G.fu-r.s)<4&&Math.abs(G.fv-r.v)<4){r.got=true;G.pts+=200;self.Sound?.magic?.();flashMsg(tr('RING!')+' (+200)',700)}
       if(G.fz<=.2){G.fz=.2;G.phase='land';G.endT=1.2;const d=Math.round(G.fu);G.pts+=d*5;G.bestM=Math.max(G.bestM,d);self.Sound?.safe?.();flashMsg(d+' m!',900)}}
@@ -206,7 +206,7 @@ function air(dt){
   if(S.mode==='cgmenu'){const p=srW(0,6);tx=p.x;ty=p.y;th=58;tyaw=SR_A+0.4+Math.sin(S.t*.18)*.25;ttilt=.80}
   else if(G.ev==='dive'){const p=srW(G.du,Math.max(12.5,G.dv));tx=p.x;ty=p.y;tz=Math.max(1.2,G.dz*.55);th=22;tyaw=SR_A+0.25;ttilt=.92}
   else if(G.ev==='surf'){const p=surfW(G.s+12,G.v*.35);tx=p.x;ty=p.y;tz=1;th=32;tyaw=SURF_A;ttilt=.76}
-  else if(G.ev==='hacky'){tx=TJ.x+G.pu*.3;ty=TJ.y;tz=1.6;th=19;tyaw=0;ttilt=.82}
+  else if(G.ev==='hacky'){tx=tjX(G.pu*.3);ty=TJ.y;tz=TJ.top+1.6;th=19;tyaw=-Math.PI/2;ttilt=.82}
   else{const p=frW(G.fu+6,G.fv*.4);tx=p.x;ty=p.y;tz=1.5;th=28;tyaw=FR_A+.3;ttilt=.78}
   const k=G.camSnap?1:1-Math.exp(-dt*6);G.camSnap=false;
   G.cx+=(tx-G.cx)*k;G.cy+=(ty-G.cy)*k;G.cz+=(tz-G.cz)*k;G.ch+=(th-G.ch)*k;G.cyaw=wrap(G.cyaw+wrap(tyaw-G.cyaw)*k);G.ctilt+=(ttilt-G.ctilt)*k;
@@ -224,8 +224,8 @@ function frame({add,who,li,see}){
     for(const r of G.rings)if(!r.got){const p=surfW(r.s,r.v);if(see(p.x,p.y))add(12,p.x,p.y,1.2+Math.sin(S.t*4+r.s)*.2,S.t*3,[1,.86,.18],0)}
     const p=surfW(G.s,G.v);add(33,p.x,p.y,G.z,SURF_A,[.1,.9,.95],0,steerX()*.3,0,0,.35)}
   else if(G.ev==='hacky'){
-    who(0,TJ.x+G.pu,TJ.y,.5,Math.PI/2,[.12,.68,.95],0,[1,1,1],0,0);
-    add(25,TJ.x+G.hu,TJ.y,G.hz,S.t*6,[1,.35,.8],0)}
+    who(0,tjX(G.pu),TJ.y,tjZ(G.pu),Math.PI/2,[.12,.68,.95],0,[1,1,1],0,0);
+    add(25,tjX(G.hu),TJ.y,tjZ(G.hu)+G.hz,S.t*6,[1,.35,.8],0)}
   else{
     for(const r of G.rings)if(!r.got){const p=frW(r.s,r.v);if(see(p.x,p.y))add(12,p.x,p.y,r.z,S.t*3,[1,.86,.18],0)}
     const p0=frW(0,0);who(0,p0.x,p0.y,.2,FR_A,[.12,.68,.95],0,[1,1,1],0,0);

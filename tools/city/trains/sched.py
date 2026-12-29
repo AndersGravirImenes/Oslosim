@@ -1,7 +1,9 @@
 # a repeating timetable in which no two trains are on the same piece of track at once
 import pickle,json,math,random,numpy as np
 from scipy.spatial import cKDTree
-_,_,_,_,sta,_=pickle.load(open('tog.pkl','rb'));LN=pickle.load(open('lines.pkl','rb'))
+import sys as _s;from pathlib import Path as _P;_s.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import BUILD,bfile
+_,_,_,_,sta,_=pickle.load(open(bfile('tog.pkl'),'rb'));LN=pickle.load(open(bfile('lines.pkl'),'rb'))
 a=.8;DW=16;C=1440;CUT={'F4':8,'F5':8,'F6':8};GAP=17.9
 MULT={'L1':4,'L2':4,'FLY1':4,'FLY2':2,'R12':2,'R13':2,'R14':2,'RE10':2,'RE11':2,'F4':1,'F5':1,'R21':2,'R22':2,'R23':2,'RE20':2,'F6':1,'RE30':1,'R31':1}
 for l in LN:
@@ -96,4 +98,4 @@ if __name__=='__main__':
         if t==0:break
     t,P=best;print([ (LN[i]['r'],LN[i]['to'],LN[j]['r'],LN[j]['to']) for (i,j),f in F.items() if f.reshape(-1,math.gcd(H[i],H[j])).any(0)[(P[j]-P[i])%math.gcd(H[i],H[j])]])
     for l,p,h in zip(LN,P,H):l['ph']=p;l['H']=h
-    pickle.dump(LN,open('sched.pkl','wb'))
+    pickle.dump(LN,open(BUILD/'sched.pkl','wb'))

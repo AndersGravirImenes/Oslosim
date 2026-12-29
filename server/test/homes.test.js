@@ -24,7 +24,14 @@ const house = (x, o) => ({ v: 1, id: 'a', origin: [x, 0], u: [1, 0], level: 5, s
 
 test('login', { skip }, async () => {
   const k = await enter('kari'); assert.match(k.token, /^[0-9a-f]{64}$/); assert.equal((await call('GET', '/me', k.token)).home, null); assert.equal((await call('GET', '/me', rnd())).s, 401);
-  assert.equal(await begin('google', 'x', 'https://evil.example/'), 400); assert.equal(await begin('constructor', 'x'), 404); assert.equal(await finish('google', 'kari', rnd()), 400);
+  assert.equal(await begin('google', 'x', 'https://evil.example/'), 400); assert.equal(await begin('google', 'x', 'evil://login'), 400); assert.equal(await begin('constructor', 'x'), 404); assert.equal(await finish('google', 'kari', rnd()), 400);
+  // native app custom-scheme callback
+  const nv = rnd(), na = await begin('google', nv, 'oslosim://login'); assert.ok(na instanceof URL, String(na)); nonce = na.searchParams.get('nonce');
+  const nto = await finish('google', 'kari', na.searchParams.get('state')); assert.ok(String(nto).startsWith('oslosim://login#login='), String(nto));
+  assert.match((await call('POST', '/login/done', '', { code: nto.split('=')[1], verifier: nv })).token, /^[0-9a-f]{64}$/);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'oslo://app')).s, 200);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'https://appassets.androidplatform.net')).s, 200);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'https://evil.example')).s, 403);
   // the code is worth nothing without the page's own secret, and works once
   const v = rnd(), a = await begin('google', v); nonce = a.searchParams.get('nonce'); const st = a.searchParams.get('state'), code = (await finish('google', 'kari', st)).split('=')[1]; assert.equal(await finish('google', 'kari', st), 400);
   assert.equal((await call('POST', '/login/done', '', { code, verifier: rnd() })).s, 403); assert.equal((await call('POST', '/login/done', '', { code, verifier: v })).s, 403);
@@ -90,4 +97,36 @@ test('photos of buildings', { skip }, async () => {
   const c = await call('POST', '/photo', p, { at, jpeg }); await work(''); await work('/' + c.id, { no: 'Too dark' }); assert.equal((await call('GET', '/photo/' + c.id, p)).why, 'Too dark'); assert.equal((await call('POST', '/front', p, { photo: c.id })).s, 404);
   const admin = b => fetch(HOST + '/admin', { method: 'POST', headers: { Authorization: 'Bearer admin' }, body: JSON.stringify(b) }).then(r => r.json()); const F = (await admin({ do: 'fronts' })).fronts; assert.equal(F.length, 1); assert.deepEqual([F[0].lat, F[0].lon, F[0].dir, F[0].time], [59.9287, 10.7158, 53.5, 1766840000000]); for (const s of ['59.9287', '10.7158', '1766840000000']) assert.ok(!(await fronts()).includes(s), 'where and when leaks');
   const d = await call('POST', '/photo', p, { at, jpeg, taken: { lat: '59.9', lon: 10.7, dir: 900, time: 5 } }); assert.equal(d.s, 200); await work(''); await work('/' + d.id, { style: 'wood', wall: '#8b3a3a' }); await call('POST', '/front', p, { photo: d.id }); const G = (await admin({ do: 'fronts' })).fronts.find(f => f.wall === '#8b3a3a'); assert.deepEqual([G.lat, G.lon, G.dir, G.time], [null, null, null, null]); await admin({ do: 'remove-front', at }); assert.ok(!(await fronts()).includes(spot));
+});
+
+test('serve.js ignores spoofed X-Forwarded-For without TRUST_PROXY=1', async () => {
+  const { spawn } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const net = await import('node:net');
+  const dir = mkdtempSync(path.join(tmpdir(), 'oslo-xff-'));
+  const port = await new Promise(ok => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
+  const srvUrl = new URL('../node/serve.js', import.meta.url).pathname;
+  const child = spawn(process.execPath, [srvUrl], {
+    env: { ...process.env, PORT: String(port), PUBLIC_URL: `http://127.0.0.1:${port}`, DATABASE: path.join(dir, 'homes.db'), PAGES: PAGE, PER_MINUTE: '3', TRUST_PROXY: '0' },
+    stdio: 'ignore',
+  });
+  try {
+    let up = false;
+    for (let i = 0; i < 40; i++) {
+      if (await fetch(`http://127.0.0.1:${port}/status`).then(r => r.ok, () => false)) { up = true; break; }
+      await new Promise(r => setTimeout(r, 100));
+    }
+    assert.ok(up, 'serve.js failed to start');
+    const req = ip => fetch(`http://127.0.0.1:${port}/homes`, { headers: { Origin: PAGE, 'X-Forwarded-For': ip } }).then(r => r.status);
+    assert.equal(await req('10.0.0.1'), 200);
+    assert.equal(await req('10.0.0.2'), 200);
+    assert.equal(await req('10.0.0.3'), 200);
+    assert.equal(await req('10.0.0.4'), 429);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise(r => child.once('exit', r));
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

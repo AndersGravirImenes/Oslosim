@@ -1,4 +1,4 @@
-// Ullevaal Arcade — 4 football retro events + Ullevaal Cup inside Ullevaal Stadion (alongside existing stadium.js bPenalty).
+// Penalty King (Straffekongen) — 4 football retro events + Ullevaal Cup inside Ullevaal Stadion (alongside existing stadium.js bPenalty).
 function UllevaalArcade(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -54,7 +54,7 @@ function menu(){
   snapCam(UL_O.x,UL_O.y,fl+1.5,120,UL_A+.2,.74);
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Ullevaal Stadion · Oslo')),el('h2','','Ullevaal Arcade'));
+    c.append(el('p','over',tr('Ullevaal Stadion · Oslo')),el('h2','',tr('Penalty King')));
     c.append(el('p','',tr('Four retro football challenges inside Norway\'s national stadium! Play the full Ullevaal Cup or pick an event.')));
     self.OSLO_RETRO?.appendBeat(c,el,'ullevaal','');
     const tb=el('button','pri',tr('All 4 events (Ullevaal Cup)')+(rec.total?' · '+tr('Best total')+': '+rec.total:''));
@@ -62,12 +62,13 @@ function menu(){
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';
     EVENTS.forEach(ev=>{const b=el('button','game'),sc=rec[ev]||0;b.append(el('b','',tr(INFO[ev].n)+(sc?' · '+sc+' p':'')),el('span','',tr(INFO[ev].d)));b.onclick=()=>{G.tour=false;brief(ev)};grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('ullevaal','Ullevaal Arcade · Oslo Simulator',rec.total||0),me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('ullevaal','Penalty King · Oslo Simulator',rec.total||0),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){tb.click();return true}}})}
 
 function brief(ev){
   if(!st.ready)return;
   G.ev=ev;setHash('ullevaal/'+ev);ensureSummer();S.mode='ulbrief';st.hold=true;
+  const p0=ulFloor();pl.reset();pl.x=UL_O.x;pl.y=UL_O.y;pl.z=grassZ(UL_O.x,UL_O.y,p0);pl.jump=true; // a link opens the event without the menu
   enter();document.body.classList.remove('race');panel(null);setupEvent(ev);
   const rec=store()[ev]||0;
   const ctrl={freekick:'A/D aim over the wall · Space shoot!',keeper:'A/D dive left/right · Space lunge!',corners:'A/D aim at the glowing target · Space shoot!',keepie:'A/D move under ball · Space kick!'}[ev];
@@ -79,7 +80,7 @@ function brief(ev){
     c.append(el('p','rules',tr(ctrl)));
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start event')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
-    B.append(go,bk,shareBtn('ullevaal/'+ev,'Ullevaal Arcade: '+tr(INFO[ev].n),rec));c.append(B);
+    B.append(go,bk,shareBtn('ullevaal/'+ev,'Penalty King: '+tr(INFO[ev].n),rec));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function setupEvent(ev){
@@ -87,7 +88,7 @@ function setupEvent(ev){
   G.pu=0;G.drops=0;G.combo=0;G.tgtV=(Math.random()<.5?-1:1)*2.5;G.tgtZ=1.8;
   const fl=ulFloor();
   if(ev==='freekick'||ev==='corners'){G.ball={u:ev==='freekick'?31:38,v:0,z:.22,vu:0,vv:0,vz:0};const p=ulW(G.ball.u,0);snapCam(p.x+UL_UX*10,p.y+UL_UY*10,fl+1.5,24,UL_A,.78)}
-  else if(ev==='keeper'){G.ball={u:36,v:0,z:.22,vu:0,vv:0,vz:0};G.endT=1.2;G.phase='ready';const p=ulW(48,0);snapCam(p.x,p.y,fl+1.5,24,UL_A+Math.PI,.80)}
+  else if(ev==='keeper'){G.ball={u:36,v:0,z:.22,vu:0,vv:0,vz:0};G.endT=1.2;G.phase='ready';const p=ulW(44,0);snapCam(p.x,p.y,fl+1.5,25,UL_A,.78)}
   else{G.ball={u:0,v:0,z:2.8,vu:0,vv:.5,vz:2.2};snapCam(UL_O.x,UL_O.y,fl+1.5,19,UL_A,.82)}}
 
 function startEvent(ev){if(!st.ready)return;card(null);G.ev=ev;ensureSummer();S.mode='ulplay';st.hold=true;setupEvent(ev);self.Sound?.whistle?self.Sound.whistle():self.Sound?.tap?.()}
@@ -109,14 +110,14 @@ function finishEvent(summary=''){
       const L=el('div','res');EVENTS.forEach((ev,i)=>{const r=el('div','who');r.append(el('b','',i+1),el('span','',tr(INFO[ev].n)),el('em','',(G.tourScores[i]||0)+' p'));L.append(r)});c.append(L);
       const B=el('div','btns'),ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events')),m=el('button','sec',tr('Menu'));
       ag.onclick=()=>{G.tour=true;G.tourIdx=0;G.tourScores=[];brief(EVENTS[0])};hub.onclick=menu;m.onclick=toMenu;
-      B.append(ag,hub,shareBtn('ullevaal','Ullevaal Arcade',tot),m);c.append(B);
+      B.append(ag,hub,shareBtn('ullevaal','Penalty King',tot),m);c.append(B);
       return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)ag.click();return true}}}
     c.append(el('p','over',tr(INFO[G.ev].n)),el('h2','',score+' p'));
     self.OSLO_RETRO?.appendBeat?.(c,el,'ullevaal',G.ev,score,false,'p');
     c.append(el('p','',(summary?summary+' · ':'')+(best&&score>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,score)+' p')));
     const B=el('div','btns');
-    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('ullevaal','Ullevaal Arcade'))}
-    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('ullevaal/'+G.ev,'Ullevaal Arcade: '+tr(INFO[G.ev].n),score))}
+    if(G.tour){const nx=el('button','pri',tr('Next event')+': '+tr(INFO[EVENTS[G.tourIdx+1]].n));nx.onclick=()=>{G.tourIdx++;brief(EVENTS[G.tourIdx])};B.append(nx,shareBtn('ullevaal','Penalty King'))}
+    else{const ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events'));ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;B.append(ag,hub,shareBtn('ullevaal/'+G.ev,'Penalty King: '+tr(INFO[G.ev].n),score))}
     const m=el('button','sec',tr('Menu'));m.onclick=toMenu;B.append(m);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)B.firstChild.click();return true}}})}
 
@@ -127,7 +128,7 @@ function action(){
     G.phase='fly';G.shot++;const u0=G.ball.u,tv=G.aim*3.15;
     G.ball={u:u0,v:0,z:.22,vu:24,vv:tv*(24/(52-u0)),vz:G.ev==='freekick'?4.9:3.4};
     G.gkTgt=(Math.random()<.35?G.aim:[-1,0,1][Math.floor(Math.random()*3)])*2.6;self.Sound?.crack?.();return true}
-  else if(G.ev==='keeper'){G.gkV=clamp(G.gkV+steerX()*1.8,-3.1,3.1);self.Sound?.tap?.();return true}
+  else if(G.ev==='keeper'){G.gkV=clamp(G.gkV-steerX()*1.8,-3.1,3.1);self.Sound?.tap?.();return true}
   else{
     if(G.ball.z<=2.4&&Math.abs(G.ball.v-G.pu)<2.2){G.ball.vz=5.6+Math.random()*.8;G.ball.vv=(G.ball.v-G.pu)*2+(Math.random()-.5)*1.4;
       G.combo++;const g=40*Math.min(6,G.combo);G.pts+=g;self.Sound?.safe?.();flashMsg(tr('KEEP UP!')+' ×'+G.combo+' (+'+g+')',600);return true}}
@@ -137,7 +138,7 @@ function tick(dt){
   if(G.msgT>0)G.msgT-=dt;if(S.mode!=='ulplay')return;
   const sx=steerX();
   if(G.ev==='freekick'||G.ev==='corners'){
-    if(G.phase==='aim'){G.aim=clamp(G.aim+sx*2.1*dt,-1,1);if(!sx)G.aim=clamp(Math.sin(S.t*2.1)*.92,-1,1)}
+    if(G.phase==='aim'){G.aim=clamp(G.aim-sx*2.1*dt,-1,1);if(!sx)G.aim=clamp(Math.sin(S.t*2.1)*.92,-1,1)}
     else if(G.phase==='fly'){
       const b=G.ball;b.u+=b.vu*dt;b.v+=b.vv*dt;b.vz-=8.2*dt;b.z=Math.max(.22,b.z+b.vz*dt);
       G.gkV+=(G.gkTgt-G.gkV)*Math.min(1,dt*8);
@@ -146,13 +147,13 @@ function tick(dt){
         else{const dist=hyp(b.v-G.tgtV,b.z-G.tgtZ);if(dist<1.3){G.pts+=250;self.Sound?.cheer?.();flashMsg(tr('BULLSEYE!')+' (+250)',1000)}else{G.pts+=50;self.Sound?.tap?.();flashMsg(tr('Close!')+' (+50)',900)}}}}
     else{G.endT-=dt;if(G.endT<=0){if(G.shot>=5)finishEvent(G.shot+'/5 '+tr('shots'));else{G.phase='aim';G.gkV=0;G.ball={u:G.ev==='freekick'?31:38,v:0,z:.22,vu:0,vv:0,vz:0};G.tgtV=(Math.random()<.5?-1:1)*2.5;G.tgtZ=1.6+Math.random()*.7}}}}
   else if(G.ev==='keeper'){
-    G.gkV=clamp(G.gkV+sx*11*dt,-3.2,3.2);
+    G.gkV=clamp(G.gkV-sx*11*dt,-3.2,3.2);
     if(G.phase==='ready'){G.endT-=dt;if(G.endT<=0){G.shot++;G.phase='fly';const tv=(Math.random()-.5)*5.8;G.ball={u:36,v:0,z:.25,vu:22,vv:tv*(22/16),vz:2.4+Math.random()*1.2};self.Sound?.crack?.()}}
     else if(G.phase==='fly'){const b=G.ball;b.u+=b.vu*dt;b.v+=b.vv*dt;b.vz-=8.5*dt;b.z=Math.max(.22,b.z+b.vz*dt);
       if(b.u>=51.5){G.phase='wait';G.endT=1.0;const saved=Math.abs(b.v-G.gkV)<1.35;if(saved){G.pts+=200;self.Sound?.cheer?.();flashMsg(tr('WHAT A SAVE!')+' (+200)',900)}else{self.Sound?.buzz?.();flashMsg(tr('GOAL!'),900)}}}
     else{G.endT-=dt;if(G.endT<=0){if(G.shot>=5)finishEvent(G.shot+'/5 '+tr('shots'));else{G.phase='ready';G.endT=.9;G.ball={u:36,v:0,z:.22,vu:0,vv:0,vz:0}}}}}
   else{
-    G.pu=clamp(G.pu+sx*8.5*dt,-5.5,5.5);G.ball.v+=G.ball.vv*dt;G.ball.vz-=7.2*dt;G.ball.z+=G.ball.vz*dt;
+    G.pu=clamp(G.pu-sx*8.5*dt,-5.5,5.5);G.ball.v+=G.ball.vv*dt;G.ball.vz-=7.2*dt;G.ball.z+=G.ball.vz*dt;
     if(Math.abs(G.ball.v)>5.5){G.ball.v=Math.sign(G.ball.v)*5.5;G.ball.vv*=-.85}
     if(G.ball.z<=.22){G.drops++;G.combo=0;self.Sound?.buzz?.();flashMsg(tr('DROP!')+' ('+G.drops+'/3)',800);
       if(G.drops>=3){finishEvent(G.drops+' '+tr('drops'));return}
@@ -163,8 +164,7 @@ function air(dt){
   const fl=ulFloor();let tx,ty,th,tyaw,ttilt=.78;
   if(S.mode==='ulmenu'){tx=UL_O.x;ty=UL_O.y;th=115;tyaw=UL_A+.2+Math.sin(S.t*.15)*.2;ttilt=.74}
   else if(G.ev==='keepie'){tx=UL_O.x;ty=UL_O.y;th=19;tyaw=UL_A;ttilt=.82}
-  else if(G.ev==='keeper'){const p=ulW(46,0);tx=p.x;ty=p.y;th=24;tyaw=UL_A+Math.PI;ttilt=.80}
-  else{const p=ulW(44,0);tx=p.x;ty=p.y;th=25;tyaw=UL_A;ttilt=.78}
+  else{const p=ulW(44,0);tx=p.x;ty=p.y;th=25;tyaw=UL_A;ttilt=.78} // also for the keeper: from behind, the goal hides whoever stands in it
   const k=G.camSnap?1:1-Math.exp(-dt*6);G.camSnap=false;
   G.cx+=(tx-G.cx)*k;G.cy+=(ty-G.cy)*k;G.cz+=(fl+1.5-G.cz)*k;G.ch+=(th-G.ch)*k;G.cyaw=wrap(G.cyaw+wrap(tyaw-G.cyaw)*k);G.ctilt+=(ttilt-G.ctilt)*k;
   return{x:G.cx,y:G.cy,h:G.ch,zc:G.cz,yaw:G.cyaw,tilt:G.ctilt,low:80}}
@@ -172,7 +172,7 @@ function air(dt){
 function frame({add,who,li,see}){
   const fl=ulFloor();
   if(!active()){
-    if(see(ENTRY.x,ENTRY.y)){const ez=grassZ(ENTRY.x,ENTRY.y,fl);add(30,ENTRY.x,ENTRY.y,ez+.2,S.t,[1,.86,.18],0,0,0,0,0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('ulhi','E  Ullevaal Arcade',ENTRY.x,ENTRY.y,ez+2.4,'stop','#1d4f8a')}
+    if(see(ENTRY.x,ENTRY.y)){const ez=grassZ(ENTRY.x,ENTRY.y,fl);add(30,ENTRY.x,ENTRY.y,ez+.2,S.t,[1,.86,.18],0,0,0,0,0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('ulhi','E  '+tr('Penalty King'),ENTRY.x,ENTRY.y,ez+2.4,'stop','#1d4f8a')}
     return}
   if(S.mode==='ulmenu')return;
   if(G.ev!=='keepie'){
@@ -197,8 +197,8 @@ function hud(){
 function mini(c,X,Y){if(!active())return;c.save();c.fillStyle='#1d4f8a';c.beginPath();c.arc(X(ENTRY.x),Y(ENTRY.y),6,0,7);c.fill();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#1d4f8a';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='ulplay'?tr(G.ev==='keeper'?'Dive!':G.ev==='keepie'?'Kick!':'Shoot!'):'';
-const hint=()=>S.mode==='ulplay'?'A/D · Space  '+actLabel():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Ullevaal Arcade':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Ullevaal Arcade':'';
+const hint=()=>S.mode==='ulplay'?'A/D · Space  '+actLabel():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  '+tr('Penalty King'):'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Penalty King':'';
 const use=()=>S.mode==='ulplay'?action():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='ulplay'&&k==='Space'?action():false;
 if($('bUllevaal'))$('bUllevaal').onclick=e=>{e.currentTarget.blur();menu()};

@@ -9,10 +9,11 @@ Wants=network-online.target
 DynamicUser=yes
 StateDirectory=oslosim-hus
 RuntimeDirectory=oslosim-hus
-RuntimeDirectoryMode=0755
+# set SupplementaryGroups=www-data (or your reverse-proxy group) so it can access the 0660 socket
+RuntimeDirectoryMode=0750
 WorkingDirectory=/opt/oslosim/server
 Environment=SOCKET=/run/oslosim-hus/http.sock NODE_OPTIONS=--max-old-space-size=160 DATABASE=/var/lib/oslosim-hus/homes.db PUBLIC_URL=https://hus.oslosim.no
-Environment="PAGES=https://oslosim.no https://www.oslosim.no https://akselfridstrom-dotcom.github.io"
+Environment="PAGES=https://oslosim.no https://www.oslosim.no https://akselfridstrom-dotcom.github.io oslo://app https://appassets.androidplatform.net"
 # GOOGLE_ID, GOOGLE_SECRET, ID_SALT and ADMIN_KEY, one on each line, and WORK_KEY to let players send photos of buildings. Readable by root only
 EnvironmentFile=/etc/oslosim-hus.env
 ExecStart=/usr/local/bin/node --disable-warning=ExperimentalWarning node/serve.js

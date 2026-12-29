@@ -44,7 +44,7 @@ const URBAN_BLOBS=[
   ['Lambertseter','Bergkrystallen',3920,-4550,820,2]
 ];
 const mkRng=seed=>{let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
-const terrW=210,terrH=210,terrCache={};
+const FINE=4,terrW=210*FINE,terrH=210*FINE,terrCache={}; // the map is drawn FINE times finer than the 210 squares its slopes and shores were tuned for
 let terrHgt=null,trees=null;
 const hgOf=(world,x,y)=>{try{return Math.max(0,world.hg(x,y)||0)}catch(e){return 0}};
 function sampleHeights(world){
@@ -72,15 +72,16 @@ function getTerrain(world,eraIdx){
   for(let j=0;j<H;j++){
     for(let i=0;i<W;i++){
       const idx=j*W+i,h=hs[idx],p=idx*4;
-      const hx=i<W-1?hs[idx+1]:h,hy=j<H-1?hs[idx+W]:h;
-      const shade=clamp(((h-hx)*0.65+(h-hy)*0.65)*0.085,-0.17,0.17);
+      const hx=i<W-1?hs[idx+1]:h,hy=j<H-1?hs[idx+W]:h,sx=i<W-FINE?hs[idx+FINE]:h,sy=j<H-FINE?hs[idx+FINE*W]:h;
+      const shade=clamp(((h-sx)*0.65+(h-sy)*0.65)*0.085,-0.17,0.17);
       let r,g,b;
       if(h<=1.5){
         r=E.fjord[0];g=E.fjord[1];b=E.fjord[2];
         if(E.ripple){
           let shore=false;
           for(let rad=1;rad<=5;rad+=2){
-            if((i>=rad&&!isWater(idx-rad))||(i+rad<W&&!isWater(idx+rad))||(j>=rad&&!isWater(idx-rad*W))||(j+rad<H&&!isWater(idx+rad*W))){
+            const q=rad*FINE;
+            if((i>=q&&!isWater(idx-q))||(i+q<W&&!isWater(idx+q))||(j>=q&&!isWater(idx-q*W))||(j+q<H&&!isWater(idx+q*W))){
               if(rad===1||rad===3||rad===5){shore=rad;break}}}
           if(shore===1){r-=18;g-=18;b-=14}
           else if(shore===3||shore===5){r+=18;g+=20;b+=18}}}
@@ -111,7 +112,7 @@ function drawCompass(ctx,cx,cy,E){
     ctx.fillStyle=k===0?'#6e1710':E.lblBg;
     ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(-4,0);ctx.lineTo(0,-3);ctx.closePath();ctx.fill();
     ctx.restore()}
-  ctx.font=`900 10px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=`900 12px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText('N',0,-29.5);
   ctx.restore()}
 function drawScaleBar(ctx,x,y,zoom,E){
@@ -121,7 +122,7 @@ function drawScaleBar(ctx,x,y,zoom,E){
   ctx.beginPath();ctx.roundRect(x-8,y-22,w+32,30,4);ctx.fill();ctx.stroke();
   const segs=2,sw=w/segs;
   for(let i=0;i<segs;i++){ctx.fillStyle=i%2===0?E.lblFg:E.lblBg;ctx.fillRect(x+i*sw,y-6,sw,6);ctx.strokeRect(x+i*sw,y-6,sw,6)}
-  ctx.font=`700 10px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';
+  ctx.font=`700 12px ${E.font}`;ctx.fillStyle=E.lblFg;ctx.textAlign='center';
   ctx.fillText('0',x,y-11);ctx.fillText((km/2).toString().replace('.',','),x+sw,y-11);ctx.fillText(km+' km',x+w+4,y-11);
   ctx.restore()}
 const api={BOUNDS,ERAS,AKERSELVA,SOGNSVANNET,URBAN_BLOBS,eraForYear,mkRng,terrW,terrH,sampleHeights,getTerrain,drawPine,drawCompass,drawScaleBar};
@@ -280,7 +281,7 @@ const G={
   stations:[],tracks:[],trains:[],rivals:[],
   eventsSeen:{},news:null,modal:null,bankTab:'ledger',selTrainId:null,
   panX:-1750,panY:2450,zoom:0.06,drag:null,
-  terrCache:{},terrHgt:null,trees:[],terrW:210,terrH:210,
+  terrCache:{},terrHgt:null,trees:[],
   uiEl:null,cv:null,ctx:null,hudT:0,puffT:0,
   olympicBoom:false,tunnelCrisis:false,ended:false,warnDebt:false
 };
@@ -765,8 +766,8 @@ function saveBest(){
   keep()}
 
 // ---- Canvas Projection & Cartography Helpers
-const w2s=(x,y)=>[(x-G.panX)*G.zoom+G.cv.width/2,G.cv.height/2-(y-G.panY)*G.zoom];
-const s2w=(sx,sy)=>[(sx-G.cv.width/2)/G.zoom+G.panX,G.panY-(sy-G.cv.height/2)/G.zoom];
+const w2s=(x,y)=>[(x-G.panX)*G.zoom+G.cv.W/2,G.cv.H/2-(y-G.panY)*G.zoom];
+const s2w=(sx,sy)=>[(sx-G.cv.W/2)/G.zoom+G.panX,G.panY-(sy-G.cv.H/2)/G.zoom];
 
 const{drawPine,drawCompass}=self.OSLO_ERAS;
 const drawScaleBar=(ctx,x,y,E)=>self.OSLO_ERAS.drawScaleBar(ctx,x,y,G.zoom,E);
@@ -797,9 +798,9 @@ function drawGradeProfile(ctx,a,b,mx,my,E){
     const u=i/n,z=hg(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u);
     zs.push(z);if(z>maxZ)maxZ=z;if(z<minZ)minZ=z}
   const span=Math.max(40,maxZ-minZ),pw=136,ph=34;
-  const px=clamp(mx-pw/2,12,ctx.canvas.width-pw-12);
+  const px=clamp(mx-pw/2,12,ctx.canvas.W-pw-12);
   const rawPy=my+16;
-  const py=rawPy+ph+14>ctx.canvas.height-12?clamp(my-ph-30,12,ctx.canvas.height-ph-26):clamp(rawPy,12,ctx.canvas.height-ph-26);
+  const py=rawPy+ph+14>ctx.canvas.H-12?clamp(my-ph-30,12,ctx.canvas.H-ph-26):clamp(rawPy,12,ctx.canvas.H-ph-26);
   ctx.save();
   ctx.fillStyle='rgba(20,18,14,.92)';ctx.strokeStyle='#c9a24b';ctx.lineWidth=1;
   ctx.beginPath();ctx.roundRect(px,py,pw,ph+14,5);ctx.fill();ctx.stroke();
@@ -819,7 +820,7 @@ function drawGradeProfile(ctx,a,b,mx,my,E){
 
 function drawMap(){
   const cv=G.cv,ctx=G.ctx;if(!cv||!ctx)return;
-  const W=cv.width,H=cv.height,ei=curEraIdx(),E=ERAS[ei],terr=buildTerrain(ei);
+  const W=cv.W,H=cv.H,ei=curEraIdx(),E=ERAS[ei],terr=buildTerrain(ei);
   const effYear=G.eraPin>=0?[1896,1935,1975,2010][G.eraPin]:G.year;
   ctx.fillStyle=E.bg;ctx.fillRect(0,0,W,H);
   // 1. Era-authentic topographic Oslo terrain canvas
@@ -995,7 +996,7 @@ function drawMap(){
 function fitView(){
   if(!G.cv)return;
   G.panX=-1750;G.panY=2450;
-  G.zoom=clamp(Math.min(G.cv.width/9800,G.cv.height/8000),0.044,0.13);
+  G.zoom=clamp(Math.min(G.cv.W/9800,G.cv.H/8000),0.044,0.13);
   drawMap()}
 
 function ensureUI(){
@@ -1003,7 +1004,22 @@ function ensureUI(){
   const lang=self.OSLO_LANG?.lang;
   if(G.uiEl){if(G.uiLang===lang)return;G.uiEl.remove();G.drag=null}
   G.uiLang=lang;
-  const wrap=el('div','');wrap.id='tycWrap';
+  if(!$('tycCss')){
+    const css=el('style','');css.id='tycCss';
+    css.textContent=`
+      #tycWrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+      #tycModal{max-width:calc(100vw - 16px)!important;max-height:85dvh!important}
+      #tycBot{padding-bottom:max(28px,calc(26px + env(safe-area-inset-bottom)))!important}
+      @media(max-width:720px){
+        #tycTop{flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:4px 6px!important}
+        #tycTop>*:not(#tycStats){flex:0 0 auto}
+        #tycStats{flex:1 1 0!important;min-width:0!important;overflow-x:auto;flex-wrap:nowrap!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #tycStats::-webkit-scrollbar,#tycBot::-webkit-scrollbar{display:none}
+        #tycBot{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;padding:4px 6px max(28px,calc(26px + env(safe-area-inset-bottom)))!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        #tycBot button{flex:0 0 auto}
+      }`;
+    document.head.append(css)}
+  const wrap=el('div','gui');wrap.id='tycWrap';
   wrap.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:#1e1912;color:#f7eed6;font-family:Overpass,sans-serif';
   const top=el('div','');top.id='tycTop';
   top.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding:6px 10px;background:linear-gradient(180deg,#3b2e1e,#241c12);border-bottom:2px solid #c9a24b;font-size:12.5px;z-index:2';
@@ -1011,16 +1027,16 @@ function ensureUI(){
   const spd=el('div','');spd.id='tycSpd';spd.style.cssText='display:flex;gap:4px';
   for(const[v,lbl]of[[0,'❚❚'],[1,'1×'],[3,'3×'],[6,'6×']]){
     const b=el('button','sec',lbl);b.dataset.spd=v;b.type='button';
-    b.style.cssText='min-height:30px;padding:2px 8px;font-size:12px;border-color:#c9a24b';
+    b.style.cssText='padding:2px 8px;font-size:12px;border-color:#c9a24b';
     b.onclick=()=>{G.speed=v;renderHud()};spd.append(b)}
-  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='min-height:30px;padding:2px 9px;font-size:12px;border-color:#c9a24b';svb.onclick=()=>saveGame(false);
-  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='min-height:30px;padding:2px 9px;font-size:12px';mb.onclick=()=>{saveGame(true);toMenu()};
+  const svb=el('button','sec',tr('Save'));svb.type='button';svb.style.cssText='padding:2px 9px;font-size:12px;border-color:#c9a24b';svb.onclick=()=>saveGame(false);
+  const mb=el('button','sec',tr('Menu'));mb.type='button';mb.style.cssText='padding:2px 9px;font-size:12px';mb.onclick=()=>{saveGame(true);toMenu()};
   top.append(hud,spd,svb,mb);
   const mid=el('div','');mid.style.cssText='position:relative;flex:1;overflow:hidden;touch-action:none';
   const cv=el('canvas','');cv.id='tycCanvas';cv.style.cssText='width:100%;height:100%;display:block;cursor:crosshair';
   const zc=el('div','');zc.style.cssText='position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px';
   for(const[lbl,fn,tt]of[['+',()=>{G.zoom=clamp(G.zoom*1.28,0.032,0.34)},tr('Zoom in')],['−',()=>{G.zoom=clamp(G.zoom/1.28,0.032,0.34)},tr('Zoom out')],['⌖',fitView,tr('Center map')]]){
-    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='min-height:34px;width:34px;padding:0;font-size:17px;background:rgba(36,28,18,.88);border-color:#c9a24b';
+    const b=el('button','sec',lbl);b.type='button';b.title=tt;b.style.cssText='padding:0;font-size:17px;background:rgba(36,28,18,.88);border-color:#c9a24b';
     b.onclick=fn;zc.append(b)}
   const cart=el('button','');cart.id='tycCartouche';cart.type='button';
   cart.title=tr('Click to see other map eras (Auto / 1896 / 1925 / 1960 / 1995)');
@@ -1031,7 +1047,7 @@ function ensureUI(){
   mid.append(cv,cart,zc,mod);
   const bot=el('div','');bot.id='tycBot';
   bot.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;padding:7px 12px 26px;background:linear-gradient(0deg,#241c12,#3b2e1e);border-top:2px solid #c9a24b';
-  const mkBtn=(id,lbl,fn)=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText='min-height:36px;padding:4px 11px;font-size:12.5px;border-color:#c9a24b';b.onclick=fn;return b};
+  const mkBtn=(id,lbl,fn)=>{const b=el('button','sec',lbl);b.id=id;b.type='button';b.style.cssText='padding:4px 11px;font-size:12.5px;border-color:#c9a24b';b.onclick=fn;return b};
   bot.append(
     mkBtn('tycTTrack',tr('Build track'),()=>{G.tool='track';G.sel=null;renderHud()}),
     mkBtn('tycTDbl',tr('Double track'),()=>{G.tool='double';G.sel=null;renderHud()}),
@@ -1042,8 +1058,8 @@ function ensureUI(){
     mkBtn('tycTDone',tr('Summary'),()=>finishGame()),
     mkBtn('tycTShare',tr('Challenge a friend'),()=>self.OSLO_RETRO?.shareLink('tycoon',tr('Kristiania Railways 1896'),netWorth(),'kr')));
   wrap.append(top,mid,bot);document.body.append(wrap);
-  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');
-  const resize=()=>{const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width));cv.height=Math.max(1,Math.floor(r.height));if(active())drawMap()};
+  G.uiEl=wrap;G.cv=cv;G.ctx=cv.getContext('2d');cv.W=cv.width;cv.H=cv.height;
+  const resize=()=>{self.OSLO_RETRO.fit(cv);if(active())drawMap()};
   if(!G.resize)addEventListener('resize',()=>{if(active())G.resize()});G.resize=resize;
   cv.addEventListener('pointerdown',e=>{
     const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
@@ -1115,9 +1131,9 @@ function closeModal(){
   renderHud()}
 
 function drawHistoryChart(parent){
-  const cv=el('canvas','');cv.width=520;cv.height=155;
+  const cv=el('canvas','');self.OSLO_RETRO.fit(cv,520,155);
   cv.style.cssText='width:100%;height:145px;background:#efe3c4;border:1px solid #5a4222;border-radius:4px;margin:8px 0';
-  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,pad=34;
+  const ctx=cv.getContext('2d'),W=cv.W,H=cv.H,pad=34;
   const pts=G.hist.length>=2?G.hist:[{y:G.year,stock:G.stock,nw:netWorth()},{y:G.year+1,stock:G.stock,nw:netWorth()}];
   const maxS=Math.max(120,...pts.map(p=>p.stock))*1.12;
   const maxN=Math.max(300000,...pts.map(p=>p.nw))*1.12;
@@ -1140,7 +1156,7 @@ function drawHistoryChart(parent){
 
 function renderModal(){
   const m=$('tycModal');if(!m)return;m.textContent='';
-  const smBtn=(lbl,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',lbl);b.style.cssText='min-height:31px;padding:2px 9px;font-size:12px'+(pri?'':';color:#211a11;border-color:#5a4222;background:transparent');b.onclick=fn;return b};
+  const smBtn=(lbl,fn,pri=false)=>{const b=el('button',pri?'pri':'sec',lbl);b.style.cssText='padding:2px 9px;font-size:12px'+(pri?'':';color:#211a11;border-color:#5a4222;background:transparent');b.onclick=fn;return b};
   if(G.news){
     m.style.display='block';
     const hd=el('div','');hd.style.cssText='border-bottom:2px solid #211a11;padding-bottom:6px;margin-bottom:8px;text-align:center';

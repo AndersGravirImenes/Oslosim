@@ -54,8 +54,8 @@ A player who has logged in can take a photo of a building, and it gets that wall
 - `photo.js` makes the photo small, suggests the building from the position and compass, and shows the result before the player approves it. One approval is enough; the latest one counts, and each player can take back their own.
 - `server/src/photos.js` keeps the queue and the approved fronts, beside the shared houses. A photo is deleted when it has been read, or after 30 minutes. At most 30 photos a day for each account. Where, in which direction and when a photo was taken is kept with the approved front. Only `/admin` shows it, not the game or the reader.
 - `server/photos/reader.py` runs on a computer with Gemma in Ollama and fetches photos from the queue, so nothing on that computer is open to the network. Gemma sorts out photos that cannot be used and tells the kind of front; the exact colour is measured in the photo.
-- `server/photos/closer.py` takes a closer look, with about twenty small questions on parts of the building. It is used for public photos, not yet for those of players.
-- It is off until the server has the secret `WORK_KEY`, which the reader must have too. It is not offered in the iPhone and Android apps yet: the log-in does not work there, and they lack access to the camera.
+- `server/photos/closer.py` takes a closer look, with about twenty small questions on parts of the building. It is used for public photos, and for player photos when `--closer`/`CLOSER=1` is set or the quick read disagrees with the follow-up wall/shop check.
+- It is off until the server has the secret `WORK_KEY`, which the reader must have too. In the iPhone and Android apps, login and building photos use the native bridge when `OSLO_APP_BRIDGE` is present (older app builds keep them off).
 - `POST /admin` with `{"do":"fronts"}` lists the approved fronts, and `{"do":"remove-front","at":[x,y]}` removes one.
 
 Players who turn on “Show me in the city” or join a live race share their live position with others through `City` in `server/src/index.js` without storing it.
@@ -74,10 +74,11 @@ Players who turn on “Show me in the city” or join a live race share their li
 | `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game on the home screen of a phone, and the copy that works without a network. On your own computer the copy is off, unless the address ends with `?app`. `tools/icons/icon.py` draws the icons |
 | `android/` | The same for Android phones and tablets. Open the folder in Android Studio. Each build copies the game in. The app people download is `gradle assembleRelease`, signed with a key that is not in the project, and put in a GitHub release as `oslosim.apk`. Raise `versionCode` each time |
 | `tools/files.py` | The list of files the apps use to fetch what is new from oslosim.no. It is made when the page is published. Merge branches with a merge commit, not squash, or apps built from the branch will not update |
-| `ios/` | The game as an iPhone and iPad app with the whole city inside. Open `ios/OsloSim.xcodeproj` in Xcode and choose your own team under Signing. Each build copies the game in with `ios/files.sh`. Log-in, shared houses and other players do not work in the app yet |
+| `ios/` | The game as an iPhone and iPad app with the whole city inside. Open `ios/OsloSim.xcodeproj` in Xcode and choose your own team under Signing. Each build copies the game in with `ios/files.sh`. Login and building photos use `OSLO_APP_BRIDGE` (`ASWebAuthenticationSession` returning to `oslosim://login`) |
 | `online.js`, `server/` | Shared records and live races: the game's side, and the server |
 | `gfx.js`, `worker.js` | Drawing, and building the 3D shapes |
-| `extra.js`, `data/extra.json` | Buildings and landmarks drawn by hand (including Monolitten, Holmenkollbakken, Sørenga sjøbad and Tjuvholmen sjøbad), and which mapped buildings they replace. `tools/` does not touch them |
+| `extra.js`, `data/extra.json` | Buildings and landmarks drawn by hand (including Monolitten, Nasjonalmuseet, Sørenga sjøbad and Tjuvholmen sjøbad), and which mapped buildings they replace. `tools/` does not touch them |
+| `data/holmenkollen.json` | The ski jump in the city, in the same form. Made from the model in `kollen/` by `tools/city/holmenkollen.py`, so change it there |
 | `portals.js` | Openings of tunnels for cars, trains, metro and trams: frame, roof, side walls and the dark mouth. Runs in the tile workers |
 | `house.js` | Player houses: what a design may contain, its limits, and how it becomes parts. Uses nothing from the page |
 | `build.js` | The house builder: picking a house, estimating the lot, the panel (kid-friendly 3-tab mode by default in the Android app, adult mode by default on the web), and touring shared houses |
@@ -105,6 +106,7 @@ Metres east (x) and north (y) of 59.91 N, 10.75 E. The model covers x -7000 to 1
 
 - Map data: © OpenStreetMap contributors, [Open Database License (ODbL)](https://www.openstreetmap.org/copyright). The map data in `data/` is derived from OpenStreetMap and is made available under the ODbL.
 - Heights: ©Kartverket, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The height data has been processed for the game.
+- Colours and kinds of fronts: our own readings of photos from Mapillary, Panoramax and Wikimedia Commons. The photos themselves are not in the game or in this repository. `tools/city/fronts.json` names the photo each reading was made from.
 - `earcut.js`: Mapbox, ISC licence, see `THIRD_PARTY.md`.
 - Typeface: Overpass, SIL Open Font License 1.1, see `fonts/OFL.txt`.
 

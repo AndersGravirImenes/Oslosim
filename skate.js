@@ -8,8 +8,8 @@ const mkAx=(sx,sy,ex,ey)=>{const L=hyp(ex-sx,ey-sy),dx=(ex-sx)/L,dy=(ey-sy)/L,a=
   return{sx,sy,ex,ey,L,dx,dy,a,toW:(s,v)=>({x:sx+dx*s-dy*v,y:sy+dy*s+dx*v})}};
 const DH=mkAx(-1210,760,-570,350); // Karl Johans gate downhill toward Stortinget
 const PIPE=mkAx(-945,120,-865,120); // Rådhusplassen half-pipe
-const OPERA=mkAx(112,-240,192,-318); // Operataket marble roof Big Air
-const RAIL=mkAx(-1175,85,-925,45); // Rådhusbrygga rail grind
+const OPERA=mkAx(178,-247,66,-264); // Operataket: down the long marble slope on the west side, from 21 m to the quay
+const RAIL=mkAx(-1080,196,-862,102); // rail grind over Rådhusplassen, beside the two pools and clear of the trees: 3.6 m to spare on each side
 const JAM={x:-915,y:120}; // Rådhusplassen Street Jam
 const ENTRY={x:-912,y:118};
 
@@ -18,7 +18,7 @@ const INFO={
   downhill:{n:'Downhill Skate',d:'Carve Karl Johans gate past cones, hit kicker ramps and flip for combos'},
   pipe:{n:'City Hall Half-Pipe',d:'Shred the twin-wall ramp at Rådhusplassen and grab floating stars'},
   opera:{n:'Operataket Big Air',d:'Launch off Oslo Opera House marble roof for huge flips and spins (3 jumps)'},
-  rail:{n:'Harbour Rail Grind',d:'Chain glowing rail grinds along Rådhusbrygga — balance with A/D!'},
+  rail:{n:'Harbour Rail Grind',d:'Chain glowing rail grinds across Rådhusplassen — balance with A/D!'},
   jam:{n:'Street Jam',d:'45 s combo arena on Rådhusplassen — ramps, rails, stars and big multipliers'}};
 const RANKS=[[5000,'Gold — Oslo Skate Legend!'],[3200,'Silver — Street Pro!'],[1600,'Bronze — Ramp Local!'],[0,'Poseur']];
 const rankOf=pts=>RANKS.find(r=>pts>=r[0])[1];
@@ -121,11 +121,11 @@ function setupEvent(ev){
     const p=PIPE.toW(4,0);pl.x=p.x;pl.y=p.y;pl.z=0;pl.jump=true;snapCam(p.x,p.y,world.hg(p.x,p.y)+2,30,PIPE.a,.76)}
   else if(ev==='opera'){
     G.jumpIdx=1;G.jumpScores=[];G.vu=14;G.phase='inrun';
-    const p=OPERA.toW(0,0);pl.x=p.x;pl.y=p.y;pl.z=2;pl.jump=true;snapCam(p.x,p.y,world.hg(p.x,p.y)+6,36,OPERA.a+.35,.78)}
+    const p=OPERA.toW(0,0);pl.x=p.x;pl.y=p.y;pl.z=0;pl.jump=true;snapCam(p.x,p.y,world.hg(p.x,p.y)+3,36,OPERA.a+.35,.78)}
   else if(ev==='rail'){
     const r=mkRng(198804);G.vu=11;
-    for(let s=18;s<RAIL.L-20;s+=30)G.rails.push({s,l:14,v:(Math.floor(r()*3)-1)*3.6,used:false});
-    for(let s=26;s<RAIL.L-20;s+=28)G.stars.push({s,v:(Math.floor(r()*3)-1)*3.6,z:2.2,got:false});
+    for(let s=18;s<RAIL.L-20;s+=30)G.rails.push({s,l:14,v:(Math.floor(r()*3)-1)*3,used:false});
+    for(let s=26;s<RAIL.L-20;s+=28)G.stars.push({s,v:(Math.floor(r()*3)-1)*3,z:2.2,got:false});
     const p=RAIL.toW(0,0);pl.x=p.x;pl.y=p.y;pl.z=0;pl.jump=true;snapCam(p.x,p.y,world.hg(p.x,p.y)+2,32,RAIL.a,.78)}
   else{
     G.t=0;G.u=0;G.v=0;G.vu=0;G.vv=0;
@@ -171,7 +171,7 @@ function finishEvent(summary=''){
 function doJump(){
   if(S.mode!=='skplay'||G.cd>0)return false;
   if(G.ev==='opera'){
-    if(G.phase==='inrun'&&G.s>=24){G.phase='air';G.air=true;G.vz=8.8;G.vu=18;self.Sound?.safe?.();addPts(120,'BIG AIR!');return true}
+    if(G.phase==='inrun'&&G.s>=24){G.phase='air';G.air=true;G.vz=(8.8+Math.sqrt(77.4+23*.28*Math.max(0,38-G.s)))/2;G.vu=18; /* the roof is the ramp: an early jump stays up as long as it did from the ramp */self.Sound?.safe?.();addPts(120,'BIG AIR!');return true}
     return false}
   if(!G.air||G.grinding){G.grinding=false;G.air=true;G.vz=G.ev==='pipe'?7.4:6.2;self.Sound?.tap?.();
     if(G.ev==='rail'||G.ev==='downhill'||G.ev==='jam')addPts(40,'OLLIE!');return true}
@@ -188,10 +188,10 @@ function midAir(dt){
 function tick(dt){
   stepFx(dt);if(G.msgT>0)G.msgT-=dt;if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=1}
   if(S.mode!=='skplay')return;
-  if(G.cd>0){G.cd-=dt;const ct=$('count');if(ct){ct.textContent=G.cd>.2?Math.ceil(G.cd):tr('Go!');ct.style.opacity=1}if(G.cd<=0){self.Sound?.crack?.();setTimeout(()=>{const c=$('count');if(c)c.style.opacity=0},400)}return}
+  if(G.cd>0){G.cd-=dt;const ct=$('count');if(ct){ct.textContent=G.cd>.2?Math.ceil(G.cd):tr('Go!');ct.style.opacity=1}if(G.cd<=0){self.Sound?.crack?.();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;const c=$('count');if(c)c.style.opacity=0},400)}return}
   G.t+=dt;const sx=steerX(),sy=steerY();
   if(G.ev==='downhill'){
-    G.vu=clamp(G.vu+(inp.up?10:4)*dt-G.vu*.28*dt,8,28);G.s+=G.vu*dt;G.v=clamp(G.v+sx*11*dt,-7,7);
+    G.vu=clamp(G.vu+(inp.up?10:4)*dt-G.vu*.28*dt,8,28);G.s+=G.vu*dt;G.v=clamp(G.v-sx*11*dt,-7,7); // +v is to the left
     if(G.air){G.vz-=14*dt;G.z+=G.vz*dt;midAir(dt);if(G.z<=0){G.z=0;G.vz=0;G.air=false;G.pitch=G.roll=0;G.spin=0}}
     else{for(const k of G.kickers)if(Math.abs(G.s-k.s)<3&&Math.abs(G.v-k.v)<2.5){G.air=true;G.vz=8.5;addPts(100,'BIG AIR!');self.Sound?.safe?.()}}
     for(const c of G.cones)if(!c.hit&&G.z<.8&&Math.abs(G.s-c.s)<1.6&&Math.abs(G.v-c.v)<1.5){c.hit=true;G.vu*=.65;G.combo=1;pl.shake=.35;self.Sound?.buzz?.();flashMsg(tr('BUMP!'),700)}
@@ -200,7 +200,7 @@ function tick(dt){
     if(G.s>=DH.L)finishEvent(Math.round(G.t)+' s')}
   else if(G.ev==='pipe'){
     G.vu=clamp(G.vu+3*dt-G.vu*.15*dt,6,14);G.s+=G.vu*dt;if(G.s>PIPE.L){G.s=4;G.stars.forEach(x=>x.got=false)}
-    G.vv=clamp(G.vv+sx*24*dt-G.vv*1.5*dt,-14,14);G.v=clamp(G.v+G.vv*dt,-9.5,9.5);
+    G.vv=clamp(G.vv-sx*24*dt-G.vv*1.5*dt,-14,14);G.v=clamp(G.v+G.vv*dt,-9.5,9.5);
     const bank=Math.abs(G.v)>6?(Math.abs(G.v)-6)*.9:0;
     if(Math.abs(G.v)>8.7&&!G.air){G.air=true;G.vz=7.6;G.vv*=-.5;addPts(80,'AIR!');self.Sound?.safe?.()}
     if(G.air){G.vz-=14*dt;G.z+=G.vz*dt;midAir(dt);if(G.z<=bank){G.z=bank;G.vz=0;G.air=false;G.pitch=G.roll=0;G.spin=0}}
@@ -209,15 +209,15 @@ function tick(dt){
     const p=PIPE.toW(G.s,G.v);pl.x=p.x;pl.y=p.y;pl.z=G.z;
     if(G.t>=40)finishEvent(tr('Time up!'))}
   else if(G.ev==='opera'){
-    if(G.phase==='inrun'){G.vu=Math.min(22,G.vu+6*dt);G.s+=G.vu*dt;G.z=Math.max(0,(38-G.s)*.28);
+    if(G.phase==='inrun'){G.vu=Math.min(22,G.vu+6*dt);G.s+=G.vu*dt;G.z=0;
       if(G.s>=38){G.phase='air';G.air=true;G.vz=7.6;self.Sound?.tap?.()}}
     else if(G.phase==='air'){G.s+=G.vu*dt;G.vz-=11.5*dt;G.z+=G.vz*dt;midAir(dt);
       if(G.z<=0){G.z=0;G.phase='land';G.endT=1.2;const bonus=Math.round(Math.max(0,G.s-36)*8);G.pts+=bonus;G.jumpScores.push(G.trickPts+bonus);G.trickPts=0;
         const p=OPERA.toW(G.s,0);burst(p.x,p.y,.4,10,[1,1,1],5);self.Sound?.safe?.();flashMsg(tr('Clean landing!')+' (+'+bonus+')',900)}}
-    else{G.endT-=dt;if(G.endT<=0){if(G.jumpIdx>=3)finishEvent('3/3 '+tr('jumps'));else{G.jumpIdx++;G.s=0;G.vu=14;G.z=10;G.phase='inrun';G.air=false;G.pitch=G.spin=G.roll=0;G.flipAcc=G.spinAcc=0}}}
+    else{G.endT-=dt;if(G.endT<=0){if(G.jumpIdx>=3)finishEvent('3/3 '+tr('jumps'));else{G.jumpIdx++;G.s=0;G.vu=14;G.z=0;G.phase='inrun';G.air=false;G.pitch=G.spin=G.roll=0;G.flipAcc=G.spinAcc=0}}}
     const p=OPERA.toW(G.s,0);pl.x=p.x;pl.y=p.y;pl.z=G.z}
   else if(G.ev==='rail'){
-    G.vu=clamp(G.vu+(inp.up?6:2)*dt,10,18);G.s+=G.vu*dt;G.v=clamp(G.v+sx*10*dt,-6.5,6.5);
+    G.vu=clamp(G.vu+(inp.up?6:2)*dt,10,18);G.s+=G.vu*dt;G.v=clamp(G.v-sx*10*dt,-4.2,4.2);
     const onRail=G.rails.find(r=>G.s>=r.s&&G.s<=r.s+r.l&&Math.abs(G.v-r.v)<1.5);
     if(G.air){G.vz-=14.5*dt;G.z+=G.vz*dt;midAir(dt);if(onRail&&G.vz<=0&&G.z<=1.3){G.z=1.1;G.vz=0;G.air=false;G.grinding=true;G.pitch=G.roll=0;addPts(100,'GRIND!');self.Sound?.safe?.()}else if(G.z<=0){G.z=0;G.vz=0;G.air=false;G.grinding=false;G.pitch=G.roll=0}}
     else if(onRail&&G.grinding){G.z=1.1;G.pts+=Math.round(90*G.combo*dt);if(Math.random()<.2){const wp=RAIL.toW(G.s,G.v);burst(wp.x,wp.y,1.1,1,[1,.86,.18],2);if(Math.random()<.4)self.Sound?.grind?.()}}
@@ -226,7 +226,7 @@ function tick(dt){
     const p=RAIL.toW(G.s,G.v);pl.x=p.x;pl.y=p.y;pl.z=G.z;
     if(G.s>=RAIL.L)finishEvent(tr('Finish!'))}
   else{
-    const rem=45-G.t;G.u=clamp(G.u+sx*14*dt,-24,24);G.v=clamp(G.v-sy*14*dt,-18,18);
+    const rem=45-G.t;G.u=clamp(G.u+sy*14*dt,-24,24);G.v=clamp(G.v-sx*14*dt,-18,18); // the picture looks along +u
     if(G.air){G.vz-=14*dt;G.z+=G.vz*dt;midAir(dt);if(G.z<=0){G.z=0;G.vz=0;G.air=false;G.pitch=G.roll=0;G.spin=0}}
     else for(const k of G.kickers)if(hyp(G.u-k.u,G.v-k.v)<3.2){G.air=true;G.vz=8.0;addPts(90,'KICKER!');self.Sound?.safe?.()}
     for(const sr of G.stars)if(!sr.got&&hyp(G.u-sr.u,G.v-sr.v)<3.2){sr.got=true;addPts(140,'STAR!');self.Sound?.magic?.();burst(JAM.x+sr.u,JAM.y+sr.v,sr.z,8,[1,.86,.18],5)}
@@ -275,7 +275,7 @@ function frame({add,who,li,see}){
   else{
     for(const k of G.kickers)if(see(JAM.x+k.u,JAM.y+k.v))add(37,JAM.x+k.u,JAM.y+k.v,0,0,[1,.5,.15],0);
     for(const sr of G.stars)if(!sr.got&&see(JAM.x+sr.u,JAM.y+sr.v))add(25,JAM.x+sr.u,JAM.y+sr.v,sr.z+Math.sin(S.t*4+sr.u)*.2,S.t*3,[1,.86,.18],0);
-    drawSkater(JAM.x+G.u,JAM.y+G.v,G.z,Math.atan2(-steerY()||.001,steerX()||1))}}
+    drawSkater(JAM.x+G.u,JAM.y+G.v,G.z,Math.atan2(-steerX(),steerY()||(steerX()?0:1)))}}
 
 function hud(){
   if(S.mode!=='skplay')return false;
@@ -293,4 +293,5 @@ const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'
 const use=()=>S.mode==='skplay'?doJump():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='skplay'&&k==='Space'?doJump():false;
 if($('bSkate'))$('bSkate').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},use,key,stop(){G.actHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}
+let cdT=0;
+return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},use,key,stop(){clearTimeout(cdT);cdT=0;G.actHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}

@@ -14,6 +14,8 @@ const fmtT=t=>t.toFixed(2)+' s';
 const PHONE=matchMedia('(pointer:coarse)').matches,behind=()=>PHONE&&/^(penalty|pkbrief|pkdone)$/.test(S.mode);
 // the pitch lies flat at the height of the highest ground under the stadium (as in ullevaal.js): everyone stands on the grass
 const ulFloor=()=>{let m=-1e9;for(const u of[-76,0,76])for(const v of[-54,0,54]){const p=UL.toW(u,v);m=Math.max(m,O.world.hg(p.x,p.y))}return m+.15},ulZ=(p,fl=ulFloor())=>Math.max(.35,fl+.32-O.world.hg(p.x,p.y));
+// the track lies flat in the same way (as in bislett.js)
+const biFloor=()=>{let m=-1e9;for(const u of[-85,0,85])for(const v of[-50,0,50]){const p=BI.toW(u,v);m=Math.max(m,O.world.hg(p.x,p.y))}return m+.15},biZ=(p,fl=biFloor())=>Math.max(.32,fl+.30-O.world.hg(p.x,p.y));
 function air(){if(!behind())return null;const up=innerHeight>innerWidth,p=up?UL.toW(43,-1):UL.toW(46.5,0);return{x:p.x,y:p.y,h:up?33:26,zc:ulFloor()+1.8,yaw:Math.atan2(UL.b,UL.a),tilt:.78,low:80,solid:true}}
 
 // ---- Bislett 100 m sprint
@@ -21,7 +23,7 @@ function spBrief(){
   if(!st.ready)return;
   S.mode='spbrief';S.full=false;S.live=null;S.riv=[];S.wp=[];S.wi=0;
   enter();document.body.classList.remove('race');panel(null);st.hold=true;
-  pl.reset();pl.x=BI_S.x;pl.y=BI_S.y;pl.a=Math.atan2(BI.b,BI.a);pl.z=.35;pl.jump=true;st.free=null;st.zoom=.82;
+  pl.reset();pl.x=BI_S.x;pl.y=BI_S.y;pl.a=Math.atan2(BI.b,BI.a);pl.z=biZ(BI_S);pl.jump=true;st.free=null;st.zoom=.82;
   const best=mem.sprint?.best||0;
   card(c=>{
     c.append(el('p','over',tr('Bislett Stadion')),el('h2','',tr('100 m sprint')));
@@ -31,11 +33,13 @@ function spBrief(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start sprint')));go.onclick=spStart;me.onclick=toMenu;B.append(go,me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){spStart();return true}}})}
 
+let cdT=0,shotT=0;
 function spStart(){
   if(!st.ready)return;
+  clearTimeout(cdT);clearTimeout(shotT);cdT=shotT=0;
   card(null);S.mode='sprint';st.hold=false;
   Object.assign(G,{mode:'sprint',t:0,leg:0,cd:2.6,pos:-26,spd:0});
-  pl.reset();pl.x=BI_S.x;pl.y=BI_S.y;pl.a=Math.atan2(BI.b,BI.a);pl.z=.35;pl.jump=true;
+  pl.reset();pl.x=BI_S.x;pl.y=BI_S.y;pl.a=Math.atan2(BI.b,BI.a);pl.z=biZ(BI_S);pl.jump=true;
   self.Sound?.tap?.()}
 
 function spBoost(){
@@ -71,6 +75,7 @@ function pkBrief(){
 
 function pkStart(){
   if(!st.ready)return;
+  clearTimeout(cdT);clearTimeout(shotT);cdT=shotT=0;
   card(null);S.mode='penalty';st.hold=true;
   Object.assign(G,{mode:'penalty',shot:0,goals:0,aim:0,phase:'aim',ball:{u:41,v:0,z:.22,vu:0,vv:0,vz:0},gk:{v:0,tgt:0,dir:1}});
   pl.reset();pl.x=UL_SPOT.x-UL.a*1.8;pl.y=UL_SPOT.y-UL.b*1.8;pl.a=Math.atan2(UL.b,UL.a);pl.z=.35;pl.jump=true;
@@ -106,7 +111,7 @@ function tick(dt){
       const prev=Math.ceil(G.cd);G.cd-=dt;const n=Math.ceil(G.cd);
       if(n!==prev&&n>0)self.Sound?.tap?.();
       $('count').textContent=n>0?n:tr('Go!');$('count').style.opacity=1;
-      if(G.cd<=0){self.Sound?.crack?.();setTimeout(()=>$('count').style.opacity=0,500)}
+      if(G.cd<=0){self.Sound?.crack?.();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;$('count').style.opacity=0},500)}
       return}
     G.t+=dt;
     // Allow holding W / sprint OR rapid Space taps
@@ -115,11 +120,11 @@ function tick(dt){
     G.pos+=(G.leg===0?1:-1)*G.spd*dt;
     if(G.leg===0&&G.pos>=26){G.pos=26;G.leg=1;G.spd*=.65;self.Sound?.safe?.();say(tr('Turn! Sprint back to the finish!'),1600)}
     else if(G.leg===1&&G.pos<=-26){spEnd();return}
-    const p=BI.toW(G.pos,-32);pl.x=p.x;pl.y=p.y;pl.a=Math.atan2(BI.b,BI.a)+(G.leg===0?0:Math.PI);pl.z=.35;pl.ph+=G.spd*dt*2.8;
+    const p=BI.toW(G.pos,-32);pl.x=p.x;pl.y=p.y;pl.a=Math.atan2(BI.b,BI.a)+(G.leg===0?0:Math.PI);pl.z=biZ(p);pl.ph+=G.spd*dt*2.8;
     return}
   if(S.mode==='penalty'){
     if(G.phase==='aim'){
-      const dir=behind()?(O.touch.x<-.08?1:O.touch.x>.08?-1:0):O.inp.right-O.inp.left;
+      const dir=behind()?(O.touch.x<-.08?1:O.touch.x>.08?-1:0):O.inp.left-O.inp.right;
       if(dir)G.aim=Math.max(-1,Math.min(1,G.aim+dir*dt*2.1));
       else G.aim+=(Math.sin(S.t*2.4)*.95-G.aim)*Math.min(1,dt*1.2);
       G.gk.v+=(Math.sin(S.t*3.2)*1.2-G.gk.v)*Math.min(1,dt*4)}
@@ -131,7 +136,7 @@ function tick(dt){
         const saved=Math.abs(b.v-G.gk.v)<1.2;
         if(saved){self.Sound?.buzz?.();say('🧤 '+tr('Saved by goalie!'),1400)}
         else{G.goals++;self.Sound?.cheer?.();say('⚽ '+tr('GOAL!')+' ('+G.goals+'/'+G.shot+')',1600)}
-        setTimeout(()=>{
+        clearTimeout(shotT);shotT=setTimeout(()=>{shotT=0;
           if(S.mode!=='penalty')return;
           if(G.shot>=5){pkEnd();return}
           G.phase='aim';G.ball={u:41,v:0,z:.22,vu:0,vv:0,vz:0};G.gk.v=0},1250)}}}
@@ -141,15 +146,15 @@ function frame({add,who,li,see}){
   // Permanent entry markers on Bislett track & Ullevaal penalty spot
   if(!active()){
     if(see(BI_S.x,BI_S.y)){
-      add(11,BI_S.x,BI_S.y,.3,0,[.95,.3,.2],0);
-      if(dist(BI_S,pl)<36)tag('sphi','E  100 m sprint (Bislett)',BI_S.x,BI_S.y,2.2,'stop','#e74c3c')}
+      const z=biZ(BI_S);add(11,BI_S.x,BI_S.y,z,0,[.95,.3,.2],0);
+      if(dist(BI_S,pl)<36)tag('sphi','E  100 m sprint (Bislett)',BI_S.x,BI_S.y,z+1.9,'stop','#e74c3c')}
     if(see(UL_SPOT.x,UL_SPOT.y)){
       add(30,UL_SPOT.x,UL_SPOT.y,.35,S.t,[1,1,1],0,0,0,0,0);
       if(dist(UL_SPOT,pl)<36)tag('pkhi','E  '+tr('Penalty shootout')+' (Ullevaal)',UL_SPOT.x,UL_SPOT.y,2.2,'stop','#1d4f8a')}
     return}
   if(S.mode==='sprint'||S.mode==='spbrief'||S.mode==='spdone'){
     for(const[p,col,lbl]of[[BI_S,[.18,.95,.42],G.leg===1?tr('Finish'):tr('Start')],[BI_T,[1,.78,.15],tr('Turn')]]){
-      if(see(p.x,p.y)){add(12,p.x,p.y,.4+Math.sin(S.t*4)*.15,S.t*2,col,0,0,0,0,0);add(11,p.x,p.y,.3,0,col,0);tag('sp'+lbl,lbl,p.x,p.y,2.5,'way',G.leg===1?'#27ae60':'#f39c12',false)}}
+      if(see(p.x,p.y)){const z=biZ(p);add(12,p.x,p.y,z+.05+Math.sin(S.t*4)*.15,S.t*2,col,0,0,0,0,0);add(11,p.x,p.y,z,0,col,0);tag('sp'+lbl,lbl,p.x,p.y,z+2.2,'way',G.leg===1?'#27ae60':'#f39c12',false)}}
     return}
   if(S.mode==='penalty'||S.mode==='pkbrief'||S.mode==='pkdone'){
     const fl=ulFloor();if(S.mode!=='pkdone')pl.z=ulZ(pl,fl);
@@ -167,7 +172,7 @@ function hud(){
     $('rh').style.display='';
     $('rhLeg').textContent='Bislett · '+(G.leg===0?tr('To the cone'):tr('Back to finish'));
     $('rhT').textContent=fmtT(G.t);
-    $('rhS').textContent=Math.round(G.spd*3.6)+' km/t · '+tr('Tap Space!');
+    $('rhS').textContent=Math.round(G.spd*3.6)+' '+tr('km/h')+' · '+tr('Tap Space!');
     return true}
   if(S.mode==='penalty'){
     $('rh').style.display='';
@@ -180,19 +185,19 @@ function hud(){
 const hint=()=>{
   if(S.mode==='sprint')return'Space  '+tr('Sprint!');
   if(S.mode==='penalty'&&G.phase==='aim')return PHONE?'':'A/D  '+tr('Aim')+' · Space  '+tr('Shoot!');
-  if(!active()&&!pl.car&&!pl.ride){
+  if(!active()&&!st.air&&!pl.car&&!pl.ride){
     if(dist(BI_S,pl)<9)return'E  100 m sprint (Bislett)';
     if(dist(UL_SPOT,pl)<9)return'E  '+tr('Penalty shootout')+' (Ullevaal)'}
   return''};
 const word=()=>{
-  if(!active()&&!pl.car&&!pl.ride){
+  if(!active()&&!st.air&&!pl.car&&!pl.ride){
     if(dist(BI_S,pl)<9)return'100 m sprint';
     if(dist(UL_SPOT,pl)<9)return'Penalty shootout'}
   return''};
 function use(){
   if(S.mode==='sprint')return spBoost();
   if(S.mode==='penalty')return pkShoot();
-  if(!active()&&!pl.car&&!pl.ride){
+  if(!active()&&!st.air&&!pl.car&&!pl.ride){
     if(dist(BI_S,pl)<9){spBrief();return true}
     if(dist(UL_SPOT,pl)<9){pkBrief();return true}}
   return false}
@@ -202,4 +207,4 @@ function key(k){
   return false}
 if($('bSprint'))$('bSprint').onclick=e=>{e.currentTarget.blur();spBrief()};
 if($('bPenalty'))$('bPenalty').onclick=e=>{e.currentTarget.blur();pkBrief()};
-return{BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,air,hud,hint,word,use,key,stop(){}}}
+return{G,BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,air,hud,hint,word,use,key,stop(){clearTimeout(cdT);clearTimeout(shotT);cdT=shotT=0;$('count').style.opacity=0}}}

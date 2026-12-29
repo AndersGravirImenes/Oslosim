@@ -13,6 +13,12 @@ test('routes', () => {
   for (const g of LEGS.keys()) for (const pen of [0, 5, 15, 60]) assert.equal(checkLeg(g, route(g, 8, pen).t, route(g, 8, pen).p), '');
   const r = route(0); assert.ok(checkLeg(0, 20, r.p)); assert.ok(checkLeg(0, r.t - 10, r.p)); assert.ok(checkLeg(1, r.t, r.p)); assert.ok(checkLeg(0, r.t, null)); assert.ok(checkLeg(0, NaN, r.p));
   const f = route(0, 90); assert.match(checkLeg(0, f.t, f.p), /jumps/); const c = route(0); c.p[3] = 3; assert.match(checkLeg(0, c.t, c.p), /on foot/);
+  const oob = route(0); oob.p[4] = 150000; assert.match(checkLeg(0, oob.t, oob.p), /outside Oslo/);
+  const badZ = route(0); badZ.p[6] = 900; assert.match(checkLeg(0, badZ.t, badZ.p), /height/);
+  const badM = route(0); badM.p[7] = 6; assert.match(checkLeg(0, badM.t, badM.p), /mode/);
+  const { s, e } = LEGS[0], dx = e[0] - s[0], dy = e[1] - s[1], L = Math.hypot(dx, dy), pt = (d, m) => [Math.round((s[0] + dx / L * d) * 10), Math.round((s[1] + dy / L * d) * 10), 0, m];
+  const alt = [...pt(0, 0), ...pt(250, 4), ...pt(500, 0), ...pt(750, 4)]; for (let d = 770; d < L; d += 20) alt.push(...pt(d, 1)); alt.push(Math.round(e[0] * 10), Math.round(e[1] * 10), 0, 0);
+  assert.match(checkLeg(0, (alt.length / 4 - 1) * 2, alt), /jumps/);
 });
 test('one player posts, another sees it at once', async () => {
   const a = await join(), b = await join(); assert.notEqual(a.id, b.id); assert.deepEqual(await save(a, { n: 'Kari', legs: [route(0, 9)] }), []);
@@ -52,14 +58,15 @@ test('ambulance shifts', async () => {
   assert.deepEqual(await put(300), []); assert.deepEqual(await put(935), []); for (const bad of [-5, 0, 6005, 642, 'x', NaN]) await put(bad);
   assert.deepEqual(await put(9999), ['ambulance shift']); const c = await join(); assert.equal(c.first[a.id][0].am, 935); for (const w of [a, b, c]) w.close();
 });
-test('fire, taxi, fjord, sled, slåball, hockey, sprint and penalty', async () => {
-  const a = await join(), b = await join(), put = s => save(a, { n: 'Allsidig', ...s }), one = { fi: 300, tx: 1234, bts: 61.2, btl: 150.4, sl: 32.1, sb: 437, hk: 7, sp: 14.2, pk: 4 };
+test('fire, police, taxi, fjord, sled, slåball, hockey, sprint and penalty', async () => {
+  const a = await join(), b = await join(), put = s => save(a, { n: 'Allsidig', ...s }), one = { fi: 300, po: 870, tx: 1234, bts: 61.2, btl: 150.4, sl: 32.1, sb: 437, hk: 7, sp: 14.2, pk: 4 };
   assert.deepEqual(await put(one), []); const m = await b.wait(m => m.board?.[a.id]); for (const k in one) assert.equal(m.board[a.id][0][k], one[k], k); assert.deepEqual(m.board[a.id][0].fl, Array(5).fill(0));
+  for (const bad of [0, -5, 872, 9999]) assert.deepEqual(await put({ po: bad }), ['police shift']);
   assert.deepEqual(await put({ sb: 200 }), []); assert.deepEqual(await put({ sb: 902 }), []); // lower: kept as it was
   for (const bad of [0, -5, 12.5, 20000]) assert.deepEqual(await put({ sb: bad }), ['slåball']);
   for (const bad of [0, -1, 1.5, 201]) assert.deepEqual(await put({ hk: bad }), ['hockey']);
   for (const bad of [0, 3, 400]) assert.deepEqual(await put({ sp: bad }), ['sprint']);
-  for (const bad of [0, 6, 2.5]) assert.deepEqual(await put({ pk: bad }), ['penalty']); const c = await join(); assert.equal(c.first[a.id][0].sb, 902); assert.equal(c.first[a.id][0].hk, 7); assert.equal(c.first[a.id][0].sp, 14.2); assert.equal(c.first[a.id][0].pk, 4); for (const w of [a, b, c]) w.close();
+  for (const bad of [0, 6, 2.5]) assert.deepEqual(await put({ pk: bad }), ['penalty']); const c = await join(); assert.equal(c.first[a.id][0].po, 870); assert.equal(c.first[a.id][0].sb, 902); assert.equal(c.first[a.id][0].hk, 7); assert.equal(c.first[a.id][0].sp, 14.2); assert.equal(c.first[a.id][0].pk, 4); for (const w of [a, b, c]) w.close();
 });
 test('all ten and the total', async () => {
   const a = await join(), L = LEGS.map((_, i) => route(i)), s = L.reduce((x, g) => x + g.t, 0); for (const g of L) assert.deepEqual(await save(a, { n: 'Ola', legs: [g] }), []);

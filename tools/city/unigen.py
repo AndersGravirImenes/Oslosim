@@ -1,7 +1,7 @@
 # Universitetsplassen: Domus Media, Domus Bibliotheca, the steps, the statues and the square, measured in photos and in the height scan.
 # Every house has its own axes: u along the front from the left corner, v into the house, z above the sea
 import json,math,random,numpy as np
-from base import ground
+from base import ground;import base as _b
 C=dict(wall='#c8c1b3',pan='#c0b9ab',trim='#cec8bb',shade='#a9a398',plinth='#c5beb1',glass='#27303a',bar='#23272b',black='#17181b',blind='#2b2d31',warm='#c98f45',cream='#dba96c',brown='#5a3526',dado='#7c3b2a',lamp='#ffd38a',sand='#a08a7b',sandl='#ad9789',cap='#22252d',bronze='#26302f',roof='#59626a',orn='#c2c6c9',granite='#76564b',gran2='#634539',stone='#7a6a62',iron='#17191b',green='#24453f',verd='#47695f',verd2='#38564e',hedge='#40342b',purple='#7d6ba6',door='#1d2529',red='#7c5b4f',grey='#8f8d85')
 PAL=list(C);ci=PAL.index;r=lambda v:round(float(v),3)
 Z0,BD,CP,EN=8.0,12.62,22.1,24.38   # bottom, top of the plinth, top of the pilasters, top of the cornice
@@ -272,7 +272,7 @@ A=House(M.w(77.45,1.4),-30.238-90);A.dz=-2.2;twin(A,False)
 BU,DP,Q0,Q1,PF=39.95,44.9,12.4,27.0,-2.15
 # ---- everything together
 import pickle
-mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out'];H=json.load(open('/home/claude/site3/data/homes.json'))[:2]
+mid=pickle.load(open(_b.BUILD/'mid.pkl','rb'))['out'];H=json.load(open(_b.DATA/'homes.json'))[:2]
 def cen(i):q=np.array(mid[i]['p'].exterior.coords)[:-1];return[round(float(v),2) for v in q.mean(0)]
 def cut(h,L):return[[round(x,2) for x in(*h.w(*a),*h.w(*b))] for a,b in L]
 pal=[C[k] for k in PAL];K=[C['wall'],C['roof']];head=lambda h:dict(o=[round(h.o[0],3),round(h.o[1],3)],a=h.a,pal=pal,low=Z0+.5,parts=h.P)
@@ -283,4 +283,4 @@ H+=[dict(t='6_8',c=cen(i),keep=K,cut=mc) for i in(135628,135629,135630,135631,13
 H.append(dict(t='6_8',c=cen(135676),keep=K,cut=bc,**head(B)));H+=[dict(t='6_8',c=cen(i),keep=K,cut=bc) for i in(135627,135674,135675,135677,135682)]
 ac=cut(A,[((0,0),(BU,0)),((Q0,PF),(Q1,PF)),((Q0,PF),(Q0,0)),((Q1,PF),(Q1,0)),((0,0),(0,DP)),((BU,0),(BU,DP))])
 H.append(dict(t='6_8',c=cen(135671),keep=K,cut=ac,**head(A)));H+=[dict(t='6_8',c=cen(i),keep=K,cut=ac) for i in(135667,135668,135669,135670)]
-s=json.dumps(H,separators=(',',':'));open('/home/claude/site3/data/homes.json','w').write(s);print(len(M.P),len(B.P),'parts',len(s)//1000,'kB')
+s=json.dumps(H,separators=(',',':'));open(_b.DATA/'homes.json','w').write(s);print(len(M.P),len(B.P),'parts',len(s)//1000,'kB')

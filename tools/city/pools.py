@@ -1,7 +1,8 @@
 # fountains, reflecting pools and tiny ponds: wet, but not deep enough to sink in
 import pickle,json,shapely,math
 from shapely.geometry import box
-A,W,N=pickle.load(open('/home/claude/build/raw.pkl','rb'))
+from base import BUILD,DATA
+A,W,N=pickle.load(open(BUILD/'raw.pkl','rb'))
 def num(v,d):
     try:return float(str(v).split(';')[0])
     except:return d
@@ -19,4 +20,4 @@ P=[]
 for g in out:
     for p in (g.geoms if g.geom_type=='MultiPolygon' else [g]):
         q=p.buffer(1.5).simplify(.6).exterior.coords[:-1];P.append([round(v,1) for c in q for v in c])
-m=json.load(open('../site3/data/meta.json'));m['pools']=P;s=json.dumps(m,ensure_ascii=False,separators=(',',':'));open('../site3/data/meta.json','w').write(s);print(len(P),len(s))
+m=json.load(open(DATA/'meta.json'));m['pools']=P;s=json.dumps(m,ensure_ascii=False,separators=(',',':'));open(DATA/'meta.json','w').write(s);print(len(P),len(s))

@@ -1,4 +1,4 @@
-// Oslo Arcade — Cross the Square at Jernbanetorget, 3-Point Shootout & Air Hockey outside Oslo Spektrum.
+// City Games (Bylekene) — Cross the Square at Jernbanetorget, 3-Point Shootout & Air Hockey outside Oslo Spektrum.
 function OsloArcade(X){
 const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
@@ -48,13 +48,13 @@ function menu(){
   pl.x=SPK.x;pl.y=SPK.y;pl.z=0;pl.jump=true;G.cx=SPK.x;G.cy=SPK.y;G.cz=world.hg(SPK.x,SPK.y)+4;G.ch=62;G.cyaw=0;G.ctilt=.76;G.camSnap=true;
   const rec=store();
   card(c=>{
-    c.append(el('p','over',tr('Oslo Spektrum & Jernbanetorget')),el('h2','','Oslo Arcade'));
+    c.append(el('p','over',tr('Oslo Spektrum & Jernbanetorget')),el('h2','',tr('City Games')));
     c.append(el('p','',tr('Three classic arcade cabinet favourites placed right outside Oslo Spektrum and Jernbanetorget!')));
     self.OSLO_RETRO?.appendBeat(c,el,'arcade','');
     const grid=el('div','games');grid.style.maxWidth='none';grid.style.marginTop='10px';
     EVENTS.forEach(ev=>{const b=el('button','game'),sc=rec[ev]||0;b.append(el('b','',tr(INFO[ev].n)+(sc?' · '+sc+' p':'')),el('span','',tr(INFO[ev].d)));b.onclick=()=>brief(ev);grid.append(b)});
     c.append(grid);
-    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('arcade','Oslo Arcade'),me);c.append(B);
+    const B=el('div','btns'),me=el('button','sec',tr('Menu'));me.onclick=toMenu;B.append(shareBtn('arcade','City Games'),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){brief(EVENTS[0]);return true}}})}
 
 function brief(ev){
@@ -63,12 +63,12 @@ function brief(ev){
   enter();document.body.classList.remove('race');panel(null);setupEvent(ev);
   const ctrl={frogger:'W/A/S/D or Space to hop across traffic!',hoops:'Hold & release Space for shot arc (sweet spot ~46°)',airhockey:'A/D slide paddle · first to 5 goals!'}[ev];
   card(c=>{
-    c.append(el('p','over',tr('Oslo Arcade')),el('h2','',tr(INFO[ev].n)));
+    c.append(el('p','over',tr('City Games')),el('h2','',tr(INFO[ev].n)));
     self.OSLO_RETRO?.appendBeat?.(c,el,'arcade',ev,0,false,'p');
     c.append(el('p','',tr(INFO[ev].d)),el('p','rules',tr(ctrl)));
     const B=el('div','btns'),go=el('button','pri'),bk=el('button','sec',tr('Events'));
     go.append(el('kbd','','Enter'),el('span','',tr('Start game')));go.onclick=()=>startEvent(ev);bk.onclick=menu;
-    B.append(go,bk,shareBtn('arcade/'+ev,'Oslo Arcade: '+tr(INFO[ev].n),store()[ev]||0));c.append(B);
+    B.append(go,bk,shareBtn('arcade/'+ev,'City Games: '+tr(INFO[ev].n),store()[ev]||0));c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){startEvent(ev);return true}}})}
 
 function setupEvent(ev){
@@ -99,7 +99,7 @@ function finishEvent(summary=''){
     c.append(el('p','',(summary?summary+' · ':'')+(best&&G.pts>0?tr('New personal best!'):tr('Your best score')+': '+Math.max(old,G.pts)+' p')));
     const B=el('div','btns'),ag=el('button','pri',tr('Play again')),hub=el('button','sec',tr('Events')),me=el('button','sec',tr('Menu'));
     ag.onclick=()=>startEvent(G.ev);hub.onclick=menu;me.onclick=toMenu;
-    B.append(ag,hub,shareBtn('arcade/'+G.ev,'Oslo Arcade: '+tr(INFO[G.ev].n),G.pts),me);c.append(B);
+    B.append(ag,hub,shareBtn('arcade/'+G.ev,'City Games: '+tr(INFO[G.ev].n),G.pts),me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){if(performance.now()-t0>700)startEvent(G.ev);return true}}})}
 
 function onPress(){
@@ -140,7 +140,7 @@ function tick(dt){
         else{self.Sound?.buzz?.();flashMsg(tr('MISS!'),700)}}}
     else if(G.phase==='wait'){G.endT-=dt;if(G.endT<=0){if(G.ball>=10)finishEvent(G.made+'/10 '+tr('made'));else{G.phase='aim';G.hb=null}}}}
   else{
-    G.meV=clamp(G.meV+sx*15*dt,-7.2,7.2);
+    G.meV=clamp(G.meV-sx*15*dt,-7.2,7.2);
     G.aiV+=clamp((G.pv-G.aiV)*5.5,-7.5,7.5)*dt;G.aiV=clamp(G.aiV,-7.2,7.2);
     G.pu+=G.pvu*dt;G.pv+=G.pvv*dt;
     if(Math.abs(G.pv)>8.5){G.pv=Math.sign(G.pv)*8.5;G.pvv*=-1;self.Sound?.tap?.()}
@@ -156,7 +156,7 @@ function air(dt){
 
 function frame({add,who,li,see}){
   if(!active()){
-    if(see(ENTRY.x,ENTRY.y)){add(44,ENTRY.x+3,ENTRY.y,0,0,[1,1,1],0,0,0,0,0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('oahi','E  Oslo Arcade',ENTRY.x,ENTRY.y,3.8,'stop','#e67e22')}
+    if(see(ENTRY.x,ENTRY.y)){add(44,ENTRY.x+3,ENTRY.y,0,0,[1,1,1],0,0,0,0,0);if(hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<45)tag('oahi','E  '+tr('City Games'),ENTRY.x,ENTRY.y,3.8,'stop','#e67e22')}
     return}
   if(S.mode==='oamenu'){add(44,SPK.x+4,SPK.y,0,0,[1,1,1],0,0,0,0,0);return}
   if(G.ev==='frogger'){
@@ -188,8 +188,8 @@ function hud(){
 function mini(c,X,Y){if(!active())return;c.save();c.fillStyle='#e67e22';c.beginPath();c.arc(X(ENTRY.x),Y(ENTRY.y),6,0,7);c.fill();c.restore()}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-40||y<-40||x>innerWidth+40||y>innerHeight+40)return;c.fillStyle='#e67e22';c.strokeStyle='#16181c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
 const actLabel=()=>S.mode==='oaplay'?tr(G.ev==='frogger'?'Hop!':G.ev==='hoops'?(G.phase==='charge'?'Release!':'Shoot!'):''):'';
-const hint=()=>S.mode==='oaplay'?(G.ev==='frogger'?'W/A/S/D · Space  '+tr('Hop!'):G.ev==='hoops'?tr('Hold & release Space')+'  '+tr('Shoot!'):'A/D  '+tr('Steer')):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  Oslo Arcade':'');
-const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'Oslo Arcade':'';
+const hint=()=>S.mode==='oaplay'?(G.ev==='frogger'?'W/A/S/D · Space  '+tr('Hop!'):G.ev==='hoops'?tr('Hold & release Space')+'  '+tr('Shoot!'):'A/D  '+tr('Steer')):(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'E  '+tr('City Games'):'');
+const word=()=>!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?'City Games':'';
 const use=()=>S.mode==='oaplay'?onPress():(!active()&&!pl.car&&!pl.ride&&hyp(ENTRY.x-pl.x,ENTRY.y-pl.y)<12?(menu(),true):false);
 const key=k=>S.mode==='oaplay'&&k==='Space'?(!G.spaceHeld?(G.spaceHeld=true,onPress()):true):false;
 function setAct(v){const b=!!v;if(b&&!G.actHeld){G.actHeld=true;onPress()}else if(!b&&G.actHeld){G.actHeld=false;onRelease()}}

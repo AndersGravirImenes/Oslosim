@@ -13,7 +13,9 @@ def ground(x,y):
     if H is None:return None
     u,v=(x-X0-a*3000)*.512,(y-Y0-b*3000)*.512;i,j=min(int(u),H.shape[1]-2),min(int(v),H.shape[0]-2);u-=i;v-=j
     return (H[j,i]*(1-u)+H[j,i+1]*u)*(1-v)+(H[j+1,i]*(1-u)+H[j+1,i+1]*u)*v
-O=np.array([q for g in json.load(open('/tmp/over.json')) for q in g['p']],float) # where a street or path goes over the rails on the map, from over.py
+import sys as _s;from pathlib import Path as _P;_s.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import TMP
+O=np.array([q for g in json.load(open(sys.argv[2] if len(sys.argv)>2 else TMP/'over.json')) for q in g['p']],float) # where a street or path goes over the rails on the map, from over.py
 d=json.load(open(F));ST=4.;seen={}
 for l in d['lines']:
     if l['m'] not in('r','T'):continue

@@ -13,7 +13,11 @@ const BOATS=[
   {id:'by1',n:'Bygdøy',kind:'boat',x:-2783,y:-691,a:1.96,c:[.94,.92,.88],vx:0,vy:0,om:0,wake:0},
   {id:'by2',n:'Bygdøy',kind:'kayak',x:-2767,y:-685,a:1.96,c:[.96,.38,.12],vx:0,vy:0,om:0,wake:0},
   {id:'hv1',n:'Hovedøya',kind:'boat',x:-997,y:-1525,a:-.6,c:[.18,.56,.34],vx:0,vy:0,om:0,wake:0},
-  {id:'hv2',n:'Hovedøya',kind:'kayak',x:-987,y:-1519,a:-.98,c:[.22,.62,.94],vx:0,vy:0,om:0,wake:0}];
+  {id:'hv2',n:'Hovedøya',kind:'kayak',x:-987,y:-1519,a:-.98,c:[.22,.62,.94],vx:0,vy:0,om:0,wake:0},
+  {id:'rb1',n:'Rådhusbryggene',kind:'boat',x:-1012,y:22,a:-1.55,c:[.92,.22,.18],vx:0,vy:0,om:0,wake:0},
+  {id:'rb2',n:'Rådhusbryggene',kind:'kayak',x:-1028,y:12,a:-1.55,c:[.18,.78,.86],vx:0,vy:0,om:0,wake:0},
+  {id:'li1',n:'Lindøya',kind:'kayak',x:-2150,y:-1850,a:1.1,c:[.96,.72,.12],vx:0,vy:0,om:0,wake:0},
+  {id:'gr1',n:'Gressholmen',kind:'boat',x:-1560,y:-2580,a:1.4,c:[.22,.46,.82],vx:0,vy:0,om:0,wake:0}];
 // The fjord race starts where the first boat is moored. A boat can only move on water (world.mat 9), so every mooring and buoy must lie there
 const FLOAT=.55; // the surface lies this far above the bottom that heights are measured from
 const START=[BOATS[0].x,BOATS[0].y,BOATS[0].a];
@@ -31,13 +35,15 @@ const rToL=(x,y)=>{const dx=x-RINK.x,dy=y-RINK.y;return{u:dx*RCA+dy*RSA,v:-dx*RS
 const GOALS=[{u:-21,...rToW(-21,0)},{u:21,...rToW(21,0)}];
 const goalies=[{u:-18.5,v:0,dir:1},{u:18.5,v:0,dir:-1}];
 const puck={x:RINK.x,y:RINK.y,vx:0,vy:0,goals:0,cd:0};
-// Five floating message-in-a-bottle secrets (flaskepost) in verified open Oslofjorden water (lv=0, >=18 m clearance)
+// Floating message-in-a-bottle secrets (flaskepost) in verified open Oslofjorden water (lv=0, >=18 m clearance)
 const BOTTLES=[
   {id:'b1',n:'Aker Brygge',x:-1120,y:-210,msg:'Bottle note: Aker Brygge used to be a huge shipyard building ships until 1982!'},
   {id:'b2',n:'Tjuvholmen',x:-1740,y:-560,msg:'Bottle note: Tjuvholmen means Thief Islet — long ago it was outside the city walls.'},
   {id:'b3',n:'Sørenga',x:120,y:-800,msg:'Bottle note: Sørenga seawater pool is shaped like a floating park in the fjord!'},
   {id:'b4',n:'Bygdøy',x:-2550,y:-920,msg:'Bottle note: The polar ship Fram sailed further north and south than any wooden ship.'},
-  {id:'b5',n:'Hovedøya',x:-920,y:-1420,msg:'Bottle note: Hovedøya hides the ruins of a monastery built in 1147!'}];
+  {id:'b5',n:'Hovedøya',x:-920,y:-1420,msg:'Bottle note: Hovedøya hides the ruins of a monastery built in 1147!'},
+  {id:'b6',n:'Lindøya',x:-2350,y:-2100,msg:'Bottle note: Lindøya is famous for its colourful red, yellow and green summer cabins.'},
+  {id:'b7',n:'Gressholmen',x:-1500,y:-2600,msg:'Bottle note: Oslo’s first seaplane airport operated at Gressholmen from 1927 to 1939!'}];
 let foundB=new Set();try{const s=JSON.parse(localStorage.getItem('oslo-bottles')||'[]');if(Array.isArray(s))foundB=new Set(s)}catch(e){}
 const saveB=()=>{try{localStorage.setItem('oslo-bottles',JSON.stringify([...foundB]))}catch(e){}};
 world.ice=(x,y)=>{if(world.snow<.35)return false;const{u,v}=rToL(x,y);return u>-36&&u<50&&Math.abs(v)<13};
@@ -239,6 +245,14 @@ const FJORD_LONG=[
   {n:'Hovedøya',x:-991,y:-1527,r:60},
   {n:'Sørenga',x:155,y:-783,r:50},
   {n:'Operaen',x:95,y:-445,r:46}];
+const FJORD_ISLANDS=[
+  {n:'Rådhusbryggene',x:-1012,y:22,r:36},
+  {n:'Hovedøya',x:-991,y:-1527,r:60},
+  {n:'Bleikøya',x:-1220,y:-2100,r:62},
+  {n:'Gressholmen',x:-1500,y:-2600,r:64},
+  {n:'Lindøya',x:-2150,y:-1850,r:64},
+  {n:'Bygdøynes',x:-2650,y:-820,r:56},
+  {n:'Aker Brygge',x:-1230,y:-75,r:44}];
 // west of the ski jump: open ground that falls 80 m, clear of the arena and the houses
 const SLED_START=[-4728,6035,-1.5];
 const SLED_GATES=[
@@ -250,8 +264,8 @@ const SLED_GATES=[
 const BUOYS=FJORD_LONG;
 const race={on:false,kind:'boat',route:'long',gates:FJORD_LONG,i:0,t:0};
 const fmtR=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
-const titleOf=()=>race.kind==='sled'?tr('Sled race'):race.route==='short'?tr('Fjord race (short)'):tr('Fjord race (long)');
-const memKey=()=>race.kind==='sled'?'sled':race.route==='short'?'boatS':'boat';
+const titleOf=()=>race.kind==='sled'?tr('Sled race'):race.route==='short'?tr('Fjord race (short)'):race.route==='islands'?tr('Fjord race (island hopping)'):tr('Fjord race (long)');
+const memKey=()=>race.kind==='sled'?'sled':race.route==='short'?'boatS':race.route==='islands'?'boatI':'boat';
 const raceCol=()=>race.kind==='sled'?'#ff6b2b':'#19d8e6';
 
 function pickFjordRoute(S,mem,keep,enter,panel,card,toMenu){
@@ -264,17 +278,21 @@ function pickFjordRoute(S,mem,keep,enter,panel,card,toMenu){
     const B=el('div','btns');
     const bs=el('button','pri',tr('Short (4 buoys)'));bs.onclick=()=>{card(null);startRace(S,mem,keep,enter,panel,'short')};
     const bl=el('button','sec',tr('Long (6 buoys)'));bl.onclick=()=>{card(null);startRace(S,mem,keep,enter,panel,'long')};
+    const bi=el('button','sec',tr('Island hopping (7 buoys)'));bi.onclick=()=>{card(null);startRace(S,mem,keep,enter,panel,'islands')};
     const m=el('button','sec',tr('Menu'));m.onclick=()=>{card(null);toMenu?.()};
-    B.append(bs,bl,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){bs.click();return true}}})}
+    B.append(bs,bl,bi,m);c.append(B);return k=>{if(k==='Enter'||k==='Space'){bs.click();return true}}})}
 
 function startRace(S,mem,keep,enter,panel,route='long'){
   if(!st.ready)return;
-  const b=BOATS[0];boat=b;sled=null;[b.x,b.y,b.a]=START;b.vx=b.vy=b.om=0;
+  const b=(route==='islands'&&BOATS.find(x=>x.id==='rb1'))||BOATS[0];boat=b;sled=null;
+  if(route==='islands'){b.x=-1012;b.y=22;b.a=-1.55}else{[b.x,b.y,b.a]=START}
+  b.vx=b.vy=b.om=0;
   pl.reset();pl.x=b.x;pl.y=b.y;pl.a=b.a;pl.z=FLOAT+.18;pl.jump=true;
-  Object.assign(race,{on:true,kind:'boat',route,gates:route==='short'?FJORD_SHORT:FJORD_LONG,i:0,t:0});
+  const gates=route==='short'?FJORD_SHORT:route==='islands'?FJORD_ISLANDS:FJORD_LONG;
+  Object.assign(race,{on:true,kind:'boat',route,gates,i:0,t:0});
   if(S){S.mode='boat';S.wp=[];S.wi=0}
   enter?.();document.body.classList.remove('race');panel?.(null);st.hold=false;
-  self.Sound?.horn?.();say(titleOf()+'! '+(route==='short'?tr('Hit all 4 buoys'):tr('Hit all 6 buoys as fast as you can')),3600)}
+  self.Sound?.horn?.();say(titleOf()+'! '+(route==='short'?tr('Hit all 4 buoys'):route==='islands'?tr('Hit all 7 island buoys'):tr('Hit all 6 buoys as fast as you can')),3600)}
 
 let prevWx=null; // the weather before the sled race, given back afterwards
 function startSledRace(S,mem,keep,enter,panel){

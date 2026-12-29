@@ -53,17 +53,22 @@ const boom=()=>{wake();burst(.42,240,.65,.34,'lowpass');tone(110,.38,.26,'sawtoo
 const swish=()=>{wake();burst(.24,3200,1.4,.14,'highpass');tone(920,.14,.06,'sine',.04,-420)};
 const grind=()=>{wake();burst(.12,2600,2.1,.08,'bandpass');tone(420,.09,.04,'sawtooth',0,80)};
 const whistle=()=>{wake();tone(2150,.18,.08,'sine',0,90);tone(2420,.22,.07,'triangle',.16,-60)};
+const bark=()=>{if(!ctx||!on||ctx.state!=='running')return;for(const[w,f]of[[0,340],[.19,380]]){tone(f,.11,.036,'sawtooth',w,-95);burst(.09,900,1.4,.025,'bandpass',w)}};
+const moose=()=>{if(!ctx||!on||ctx.state!=='running')return;tone(132,.85,.045,'sawtooth',0,-28);tone(98,.75,.028,'triangle',.06,-18)};
+const church=()=>{if(!ctx||!on||ctx.state!=='running')return;for(let i=0;i<2;i++){const w=i*1.15;tone(294,.95,.038,'sine',w);tone(588,.62,.02,'triangle',w);tone(882,.35,.01,'sine',w)}};
 const fanfare=()=>{wake();for(const[f,w,d]of[[523.25,0,.14],[659.25,.12,.14],[783.99,.24,.14],[1046.5,.38,.36],[783.99,.42,.22],[1318.5,.56,.42]])tone(f,d,.095,'square',w)};
 
-let stepN=0,swimN=0,clickT=0,varT=0,chopT=0,bellT=0,gullT=5,sirT=0,sirHi=false,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastFires=0,lastPen=0,wasWet=false,wasSwim=false,lastSh=0;
+let stepN=0,swimN=0,clickT=0,varT=0,chopT=0,bellT=0,gullT=5,chT=14,animT=7,sirT=0,sirHi=false,lastCnt='',lastMode='',lastRide=null,lastDone=0,lastJobs=0,lastFires=0,lastPen=0,wasWet=false,wasSwim=false,lastSh=0;
 function tick(dt,O){
   ui();if(!ctx||!on||ctx.state!=='running'||!O?.pl)return;
   const{st,pl,city,world,inp}=O,R=self.OSLO_RACE,S=R?.S,t=ctx.currentTime;
   if(!st.playing||st.map||Homes.on){wind.gain.setTargetAtTime(0,t,.08);rain.gain.setTargetAtTime(0,t,.1);humG.gain.setTargetAtTime(0,t,.08);return}
   const v=Math.hypot(pl.vx,pl.vy),air=!!st.air,ride=pl.ride,rn=world.rain||0,spray=!!R?.Fi?.G?.spray,under=!!(pl.tun||pl.sub);
-  // wind, rushing air, rain patter and fire-engine water cannon
-  const wg=(air?Math.min(.16,.02+v*.0045):Math.min(.10,Math.max(0,v-3)*.0032))+(under?0:rn*.024);
-  wind.gain.setTargetAtTime(under?wg*.45:wg,t,.08);windF.frequency.setTargetAtTime(air?340+v*18:280+v*24+rn*70,t,.1);
+  // wind, rushing air, park/forest leaf rustle, distant urban hum, rain patter and fire-engine water cannon
+  const mat=under?1:world.mat(pl.x,pl.y),inGreen=mat===0||mat===2||mat===14||mat===17,inCity=Math.hypot(pl.x,pl.y)<2200;
+  const ambW=under?0:(inGreen?.014:inCity?.009:.006);
+  const wg=(air?Math.min(.16,.02+v*.0045):Math.min(.10,Math.max(0,v-3)*.0032)+ambW)+(under?0:rn*.024);
+  wind.gain.setTargetAtTime(under?wg*.45:wg,t,.08);windF.frequency.setTargetAtTime(air?340+v*18:inGreen?620+v*14:inCity?210+v*18+rn*70:280+v*24+rn*70,t,.1);
   const rg=spray?.11:under?rn*.012:rn*.052;
   rain.gain.setTargetAtTime(rg,t,.12);rainF.frequency.setTargetAtTime(spray?740:1320,t,.12);
   if(rn>.4&&!under&&Math.random()<dt*9)burst(.018,2600+Math.random()*1400,2.2,.016,'bandpass');
@@ -74,8 +79,8 @@ function tick(dt,O){
     else if(ty===9&&v>.4){hg=Math.min(.035,v*.004);hf=190+v*28;lp=520;ht='sine'}}
   else if(R?.He?.on){const r=R.He.G.rot;hg=.05*r;hf=38+14*r;lp=210;if((chopT-=dt)<=0&&r>.2){chopT=.085/r;burst(.06,120,.9,.11*r,'lowpass')}}
   if(hum.type!==ht)hum.type=ht;hum.frequency.setTargetAtTime(hf,t,.07);humF.frequency.setTargetAtTime(lp,t,.08);humG.gain.setTargetAtTime(hg,t,.07);
-  // soft two-tone Norwegian siren while driving fast on an emergency call
-  if(city.siren&&pl.car?.amb&&v>4.5&&!st.hold){if((sirT-=dt)<=0){sirT=.46;sirHi=!sirHi;tone(sirHi?880:660,.44,pl.tun?.018:.028,'triangle')}}else sirT=0;
+  // distinct Norwegian hi-lo sirens for ambulance, fire engine and police patrol car
+  if(city.siren&&(pl.car?.amb||pl.car?.police)&&v>4.5&&!st.hold){const pol=!!pl.car.police;if((sirT-=dt)<=0){sirT=pol?.38:.46;sirHi=!sirHi;tone(pol?(sirHi?920:690):(sirHi?880:660),pol?.36:.44,pl.tun?.018:.028,pol?'sawtooth':'triangle')}}else sirT=0;
   // footsteps, swimming strokes, and bicycle freewheel clicks
   if(pl.swim&&v>.2){const k=Math.floor(pl.ph/Math.PI);if(k!==swimN){swimN=k;burst(.16,640,1.1,.052)}}
   else if(!pl.car&&!ride&&!air&&!st.hold&&v>.45&&pl.z<.35&&!pl.hurt){const k=Math.floor(pl.ph/Math.PI);if(k!==stepN){stepN=k;
@@ -83,6 +88,10 @@ function tick(dt,O){
   if(pl.car?.ty===8&&!air&&!pl.hurt&&v>2.2&&!inp.up){if((clickT-=dt)<=0){clickT=clamp(.22/v,.028,.11);tone(2400,.014,.022,'square')}}
   // harbour seagulls near Oslofjorden and the islands during daytime
   if((gullT-=dt)<=0){gullT=9+Math.random()*11;if(!pl.tun&&st.L.night<.6&&(pl.swim||pl.y<-120||world.wet(pl.x,pl.y)>.05||world.mat(pl.x+45,pl.y-45)===9))gull()}
+  // occasional church bell near Oslo domkirke or Trefoldighetskirken during daytime
+  if((chT-=dt)<=0){chT=26+Math.random()*24;if(!pl.tun&&st.L.night<.5&&(Math.hypot(pl.x+173,pl.y-282)<220||Math.hypot(pl.x+270,pl.y-754)<220))church()}
+  // nearby wildlife calls when walking close to a park dog or Nordmarka moose
+  if((animT-=dt)<=0&&city.wildlife?.length&&!pl.tun&&!air){const w=city.wildlife.find(a=>(a.ty===31||a.ty===50)&&Math.hypot(a.x-pl.x,a.y-pl.y)<(a.ty===31?28:46));if(w){animT=12+Math.random()*10;if(w.ty===31)bark();else moose()}}
   // variometer while paragliding
   if(R?.Fl?.active()&&S?.mode==='fly'){const vs=R.Fl.G.vs;varT-=dt;
     if(vs>.25&&varT<=0){const p=clamp(.44-vs*.06,.11,.44);varT=p;tone(520+Math.min(6,vs)*105,p*.55,.075,'triangle',0,25)}
@@ -96,7 +105,7 @@ function tick(dt,O){
   if(cnt&&cnt!==lastCnt){if(/^[123]$/.test(cnt))tone(440,.11,.09,'triangle');else tone(880,.22,.12,'triangle')}lastCnt=cnt;
   if(S){
     if(S.mode!==lastMode){
-      if((S.mode==='done'||S.mode==='fdone'&&!R.Fl.G.why||S.mode==='cdone'&&R.Co.G.pay>0||S.mode==='adone'&&R.Am.G.pts>0||S.mode==='kdone'&&R.Fi?.G.pts>0)){tone(523.25,.18,.1,'triangle',0);tone(659.25,.2,.1,'triangle',.09);tone(783.99,.32,.12,'triangle',.18)}
+      if((S.mode==='done'||S.mode==='fdone'&&!R.Fl.G.why||S.mode==='cdone'&&R.Co.G.pay>0||S.mode==='adone'&&R.Am.G.pts>0||S.mode==='kdone'&&R.Fi?.G.pts>0||S.mode==='pdone'&&R.Po?.G.pts>0)){tone(523.25,.18,.1,'triangle',0);tone(659.25,.2,.1,'triangle',.09);tone(783.99,.32,.12,'triangle',.18)}
       lastMode=S.mode}
     if(S.pen>lastPen){burst(.035,3200,1.6,.12,'highpass');tone(1200,.04,.06,'square',.02)}lastPen=S.pen;
     const fg=R.Fi?.G;if(fg?.on){if(fg.done.length>lastFires){tone(587.33,.12,.09,'triangle',0);tone(880,.2,.11,'triangle',.08)}lastFires=fg.done.length}else lastFires=0;
@@ -106,4 +115,4 @@ function tick(dt,O){
   if(pl.shake>lastSh+.22){burst(.14,140,.8,Math.min(.18,pl.shake*.16),'lowpass');tone(85,.12,.1,'triangle',0,-35)}lastSh=pl.shake;
   if((!!pl.wet&&!wasWet)||(pl.swim&&!wasSwim)){burst(.32,720,1.1,.14);burst(.45,280,.8,.12,'lowpass',.05)}wasWet=!!pl.wet;wasSwim=!!pl.swim;
 }
-const api={tick,toggle,hush,ui,bell,horn,gull,tap,plop,boing,magic,nope,cheer,paddle,whoosh,crack,safe,buzz,slap,gun,boom,swish,grind,whistle,fanfare,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();
+const api={tick,toggle,hush,ui,bell,horn,gull,bark,moose,church,tap,plop,boing,magic,nope,cheer,paddle,whoosh,crack,safe,buzz,slap,gun,boom,swish,grind,whistle,fanfare,get on(){return on}};if(typeof self!=='undefined')self.Sound=api;return api})();

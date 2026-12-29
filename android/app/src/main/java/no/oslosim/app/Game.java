@@ -3,17 +3,22 @@ package no.oslosim.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -21,6 +26,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,10 +37,14 @@ import java.util.Map;
 public class Game extends Activity {
     // an address Google keeps free for files inside apps. It is never looked up on the network
     private static final String HOST = "appassets.androidplatform.net", START = "https://" + HOST + "/";
+    private static final int PICK_FILE = 4102;
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "json", "application/json", "webmanifest", "application/manifest+json",
         "webp", "image/webp", "png", "image/png", "jpg", "image/jpeg", "woff2", "font/woff2", "woff", "font/woff", "ttf", "font/ttf");
     private static Update update; // one for the whole app, also when the window is made again
     private WebView web;
+    private ValueCallback<Uri[]> filePick;
+    private Uri camOut;
+    private File camFile;
 
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
@@ -47,12 +57,70 @@ public class Game extends Activity {
             new Thread(() -> { try { Log.i("OsloSim", "new version ready: " + u.fetch("https://oslosim.no/", net::isActiveNetworkMetered)); } catch (IOException | RuntimeException e) { Log.i("OsloSim", "no new version: " + e); } }).start();
         } catch (IOException e) { Log.w("OsloSim", "only the game that came with the app", e); }
         open();
+        handleLogin(getIntent());
     }
 
     private void open() {
         web = new WebView(this); web.setBackgroundColor(getColor(R.color.ground));
-        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
-        web.setWebViewClient(new Files()); setContentView(web); web.loadUrl(START);
+        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(true);
+        web.setWebViewClient(new Files());
+        web.setWebChromeClient(new Chrome());
+        setContentView(web); web.loadUrl(START);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleLogin(intent);
+    }
+
+    private void handleLogin(Intent intent) {
+        if (intent == null || web == null) return;
+        Uri d = intent.getData();
+        if (d != null && "oslosim".equals(d.getScheme()) && "login".equals(d.getHost())) {
+            String q = d.getEncodedQuery(), f = d.getEncodedFragment();
+            String url = START + (q != null && !q.isEmpty() ? "?" + q : "") + (f != null && !f.isEmpty() ? "#" + f : "");
+            web.loadUrl(url);
+        }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (req == PICK_FILE && filePick != null) {
+            Uri[] out = res == RESULT_OK ? WebChromeClient.FileChooserParams.parseResult(res, data) : null;
+            if (res == RESULT_OK && (out == null || out.length == 0) && camOut != null && camFile != null && camFile.length() > 0) {
+                out = new Uri[] { camOut };
+            }
+            filePick.onReceiveValue(out);
+            filePick = null;
+            camOut = null;
+            camFile = null;
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
+
+    private final class Chrome extends WebChromeClient {
+        @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+            cb.invoke(origin, origin != null && origin.startsWith(START), false);
+        }
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+            if (filePick != null) filePick.onReceiveValue(null);
+            filePick = cb;
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("image/*");
+            camFile = new File(getCacheDir(), "capture.jpg");
+            if (camFile.exists()) camFile.delete();
+            camOut = Uri.parse("content://no.oslosim.app.photo/capture.jpg");
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            cam.putExtra(MediaStore.EXTRA_OUTPUT, camOut);
+            cam.setClipData(ClipData.newRawUri("", camOut));
+            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(pick, "Choose photo");
+            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { cam });
+            try { startActivityForResult(chooser, PICK_FILE); return true; }
+            catch (ActivityNotFoundException e) { filePick = null; camOut = null; camFile = null; cb.onReceiveValue(null); return false; }
+        }
     }
 
     private final class Files extends WebViewClient {
@@ -68,11 +136,9 @@ public class Game extends Activity {
             } catch (IOException e) { return answer(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0])); }
         }
 
-        // other sites open in the browser, so that nobody gets stuck on one inside the game
+        // other sites and /login/ open in the browser; /login/ returns via oslosim://login deep link
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl(); if (HOST.equals(u.getHost()) || !r.isForMainFrame()) return false;
-            // the log-in can only come back to the web page
-            if ("hus.oslosim.no".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/login/")) u = Uri.parse("https://oslosim.no/");
             String s = String.valueOf(u.getScheme());
             if (s.equals("https") || s.equals("http") || s.equals("mailto")) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { /* no browser on the phone */ }
             return true;
@@ -87,11 +153,11 @@ public class Game extends Activity {
         return new WebResourceResponse(type, text ? "utf-8" : null, code, why, Collections.singletonMap("Cache-Control", "no-store"), in);
     }
 
-    // app.js reads OSLO_APP: no button for the home screen, and nothing is missing without a network
+    // app.js reads OSLO_APP: no button for the home screen, and nothing is missing without a network; OSLO_APP_BRIDGE enables login & camera
     private static InputStream marked(InputStream in) throws IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] q = new byte[8192];
         try (InputStream i = in) { for (int n; (n = i.read(q)) > 0; ) b.write(q, 0, n); }
-        String s = new String(b.toByteArray(), StandardCharsets.UTF_8).replaceFirst("<head>", "<head><script>self.OSLO_APP='android'</script>");
+        String s = new String(b.toByteArray(), StandardCharsets.UTF_8).replaceFirst("<head>", "<head><script>self.OSLO_APP='android';self.OSLO_APP_BRIDGE=1;</script>");
         return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
     }
 

@@ -5,7 +5,7 @@ const say=(m,ms=2200)=>self.OSLO?.say?.(m,ms);
 let beatState=null; // {game, ev, val}
 
 // links carry the names the player sees. The code and the saved records keep their first ids, and so do links from before: both kinds open the same game
-const LINK={skidie:'kollenkaos',calgames:'fjordlekene',paperboy:'avisbud',northug:'langlop',tycoon:'banebygger',simtower:'heis',simcity:'byplan',coaster:'park'},
+const LINK={skidie:'kollenkaos',calgames:'fjordlekene',paperboy:'avisbud',northug:'langlop',tycoon:'banebygger',simtower:'heis',simcity:'byplan',coaster:'park',hospital:'sykehus',harbor:'havn',transport:'ruter',manager:'fotball',festival:'festival',nordmarka:'marka',biathlon:'skiskyting'},
   EVENT={frogger:'torget',hacky:'sekk',frisbee:'skive',tusenfryd1988:'apning1988',olkaos:'snokaos'};
 const back=(M,k)=>Object.keys(M).find(i=>M[i]===k)||k;
 const outward=h=>h.replace(/^([a-z]+)(?:\/([a-z0-9_-]+))?/,(_,g,e)=>(LINK[g]||g)+(e?'/'+(EVENT[e]||e):''));
@@ -102,16 +102,23 @@ const DAILY_POOL=[
   {game:'skate',ev:'rail',name:'Skate Oslo: Harbour Rail Grind',target:600,unit:'p',low:false},
   {game:'calgames',ev:'dive',name:'Fjord Fun: Sørenga High Dive',target:450,unit:'p',low:false},
   {game:'calgames',ev:'hacky',name:'Fjord Fun: Tjuvholmen Footbag',target:300,unit:'p',low:false},
-  {game:'cannon',ev:'',name:'Akershus Kanonduell',target:750,unit:'p',low:false},
+  {game:'cannon',ev:'',name:'Fortress Duel',target:750,unit:'p',low:false},
   {game:'paperboy',ev:'',name:'Paper Route Oslo',target:600,unit:'p',low:false},
-  {game:'ullevaal',ev:'freekick',name:'Ullevaal Arcade: Free Kick',target:600,unit:'p',low:false},
-  {game:'arcade',ev:'frogger',name:'Oslo Arcade: Cross the Square',target:400,unit:'p',low:false},
-  {game:'arcade',ev:'hoops',name:'Oslo Arcade: Spektrum 3-Point Shootout',target:400,unit:'p',low:false},
+  {game:'ullevaal',ev:'freekick',name:'Penalty King: Free Kick',target:600,unit:'p',low:false},
+  {game:'arcade',ev:'frogger',name:'City Games: Cross the Square',target:400,unit:'p',low:false},
+  {game:'arcade',ev:'hoops',name:'City Games: Spektrum 3-Point Shootout',target:400,unit:'p',low:false},
   {game:'northug',ev:'',name:'Nordmarka Ski Marathon',target:1200,unit:'p',low:false},
   {game:'tycoon',ev:'',name:'Kristiania Railways 1896',target:400000,unit:'kr',low:false},
   {game:'simtower',ev:'',name:'Top Floor Oslo',target:260000,unit:'kr',low:false},
   {game:'simcity',ev:'',name:'Oslo City Planner',target:8000,unit:'pop',low:false},
-  {game:'coaster',ev:'',name:'Park Boss',target:720,unit:'p',low:false}
+  {game:'coaster',ev:'',name:'Park Boss',target:720,unit:'p',low:false},
+  {game:'hospital',ev:'',name:'Hospital Boss',target:720,unit:'p',low:false},
+  {game:'harbor',ev:'',name:'Harbour Boss',target:1500000,unit:'kr',low:false},
+  {game:'transport',ev:'',name:'Transit Boss',target:1500000,unit:'kr',low:false},
+  {game:'manager',ev:'',name:'Football Boss',target:300,unit:'p',low:false},
+  {game:'festival',ev:'',name:'Festival Boss',target:700,unit:'p',low:false},
+  {game:'nordmarka',ev:'',name:'Trail Boss',target:650,unit:'p',low:false},
+  {game:'biathlon',ev:'sprint',name:'Holmenkollen Biathlon',target:750,unit:'p',low:false}
 ];
 
 function todayKey(offset=0){
@@ -142,6 +149,12 @@ function checkDaily(game,ev,score){
   say('🔥 '+tr('Daily challenge complete!')+' ('+tr('Streak')+': '+dm.streak+')',3200);
   return true}
 
-const api={parseHash,syncBeatFromHash,setHash,clearBeat,beatFor,outward,shareUrl,shareLink,shareBtn,appendBeat,gauge,daily,checkDaily,get beat(){return beatState}};
+// A canvas as sharp as the screen. The games keep reckoning in the page's own pixels, cv.W and cv.H. Twice is enough for the eye, and three times would cost a phone more than it shows
+function fit(cv,w,h){
+  const r=w?{width:w,height:h}:cv.getBoundingClientRect(),d=Math.min(2,Math.max(1,self.devicePixelRatio||1));
+  cv.W=Math.max(1,Math.floor(r.width));cv.H=Math.max(1,Math.floor(r.height));
+  cv.width=Math.round(cv.W*d);cv.height=Math.round(cv.H*d);cv.getContext('2d').setTransform(cv.width/cv.W,0,0,cv.height/cv.H,0,0)}
+
+const api={fit,parseHash,syncBeatFromHash,setHash,clearBeat,beatFor,outward,shareUrl,shareLink,shareBtn,appendBeat,gauge,daily,checkDaily,get beat(){return beatState}};
 if(typeof self!=='undefined')self.OSLO_RETRO=api;
 return api})();
