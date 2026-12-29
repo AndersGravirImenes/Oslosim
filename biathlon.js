@@ -283,4 +283,5 @@ function key(k){
   return false;
 }
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30)return;c.fillStyle='#1d4ed8';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
-return{G,ENTRY,active:()=>/^bi(menu|play|done)$/.test(S.mode),flying:()=>false,air:()=>null,menu,openHash,start:startEvent,tick,frame:()=>{},hud:()=>S.mode==='biplay',mini:()=>{},map,hint:()=>'',word:()=>'',actLabel:()=>'',setAct:()=>{},use:()=>false,key,stop(){clearTimeout(shotT);shotT=0;if(G.uiEl)G.uiEl.style.display='none';G.hold=false;G.tuck=false}}}
+const active=()=>/^bi(menu|play|done)$/.test(S.mode),flying=()=>active();
+return{G,ENTRY,active,flying,air:()=>null,menu,openHash,start:startEvent,tick,frame:()=>{},hud:()=>S.mode==='biplay',mini:()=>{},map,hint:()=>'',word:()=>'',actLabel:()=>'',setAct:()=>{},use:()=>false,key,stop(){clearTimeout(shotT);shotT=0;if(G.uiEl)G.uiEl.style.display='none';G.hold=false;G.tuck=false}}}

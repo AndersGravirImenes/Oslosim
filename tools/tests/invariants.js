@@ -232,6 +232,26 @@ if(exists('.agents')){
   notes.push(`.agents: ${ruleCount} rules, ${skillCount} skills, ${agentCount} agents, ${hookCount} hook handlers`);
 }
 
+// 7. GitHub Pages staging hygiene in .github/workflows/check.yml
+if(exists('.github/workflows/check.yml')){
+  const wf=read('.github/workflows/check.yml');
+  const pub=/^\s{2}publish:([\s\S]*)$/m.exec(wf);
+  if(pub){
+    const body=pub[1];
+    if(/upload-pages-artifact[\s\S]*?path:\s*\./.test(body))fail('pages','publish job must not upload path: . directly');
+    if(!/upload-pages-artifact[\s\S]*?path:\s*_site\b/.test(body))fail('pages','publish job must upload path: _site');
+    const stage=/cp\s+-a\s+([^\n]+)\s+_site\//.exec(body);
+    if(!stage)fail('pages','publish job missing cp -a ... _site/ staging command');
+    else{
+      const tokens=new Set(stage[1].trim().split(/\s+/));
+      for(const req of['*.js','index.html','privacy.html','manifest.webmanifest','THIRD_PARTY.md','thumb.jpg','.nojekyll','files.txt','data','fonts','icons','kollen']){
+        if(!tokens.has(req))fail('pages',`publish staging missing required entry: ${req}`);
+      }
+      notes.push('pages staging ok');
+    }
+  }
+}
+
 if(bad.length){
   for(const line of bad)console.error('FAILED',line);
   process.exit(1);

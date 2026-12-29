@@ -23,7 +23,7 @@ EOF
 
 run_syntax() {
   local files=() f
-  for f in *.js server/src/*.js server/node/*.js; do
+  for f in *.js server/src/*.js server/node/*.js server/test/check.test.js; do
     [ -f "$f" ] && files+=("$f")
   done
   for f in \
@@ -75,6 +75,7 @@ run_trees() {
 
 run_server() {
   echo "==> server checks"
+  node --test "$ROOT/server/test/check.test.js"
   (
     set -euo pipefail
     cd "$ROOT/server"

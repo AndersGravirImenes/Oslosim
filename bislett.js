@@ -1,7 +1,7 @@
 // Bislett Pentathlon (Femkamp på Bislett): 5 classic Track & Field 3D events + Pentathlon inside Bislett Stadion.
 // Events: 100 m Dash, 110 m Hurdles, Long Jump, Javelin Throw, High Jump.
 function BislettGames(X){
-const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp}=O;
+const{O,S,el,card,mem,keep,tag,panel,enter,toMenu}=X,{st,pl,world,cam,say,inp,touch}=O;
 const $=i=>document.getElementById(i),tr=s=>self.OSLO_LANG?.t(s)||s;
 const hyp=Math.hypot,clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
@@ -337,7 +337,7 @@ function tickSprint(dt,fl){
   G.t+=dt;
   if(G.stumbleT>0)G.stumbleT-=dt;
   // Smooth cruise with W, faster with rapid Space or A-D tapping
-  const cruise=inp.up&&!(G.stumbleT>0)?8.4:0;
+  const cruise=inp.up&&!(G.stumbleT>0)?(touch.y>.65?10.0:8.4):0;
   if(G.vu<cruise)G.vu=Math.min(cruise,G.vu+7.2*dt);
   else G.vu=Math.max(0,G.vu-(inp.up?1.6:3.2)*dt);
   G.posM=Math.min(100,G.posM+G.vu*dt);
@@ -354,7 +354,7 @@ function tickHurdles(dt,fl){
   if(G.phase==='cd'){tickCountdown(dt,tr('On your marks…'),1.2);return}
   G.t+=dt;
   if(G.stumbleT>0)G.stumbleT-=dt;
-  const cruise=inp.up?8.2:0;
+  const cruise=inp.up?(touch.y>.65?9.4:8.2):0;
   if(G.vu<cruise)G.vu=Math.min(cruise,G.vu+(G.stumbleT>0?2.5:7.0)*dt);
   else G.vu=Math.max(0,G.vu-(inp.up?1.4:2.8)*dt);
   const prevU=G.u;
@@ -379,7 +379,7 @@ function tickHurdles(dt,fl){
 
 function tickLongJump(dt,fl){
   if(G.phase==='run'||G.phase==='charge'){
-    const cruise=inp.up?8.8:G.phase==='charge'?7.5:0;
+    const cruise=inp.up?(touch.y>.65?10.0:8.8):G.phase==='charge'?7.5:0;
     if(G.vu<cruise)G.vu=Math.min(cruise,G.vu+7.2*dt);
     else G.vu=Math.max(0,G.vu-(inp.up||G.phase==='charge'?1.2:2.6)*dt);
     G.u+=G.vu*dt;
@@ -412,7 +412,7 @@ function tickLongJump(dt,fl){
 
 function tickJavelin(dt,fl){
   if(G.phase==='run'||G.phase==='charge'){
-    const cruise=inp.up?8.2:G.phase==='charge'?6.8:0;
+    const cruise=inp.up?(touch.y>.65?9.3:8.2):G.phase==='charge'?6.8:0;
     if(G.vu<cruise)G.vu=Math.min(cruise,G.vu+6.5*dt);
     else G.vu=Math.max(0,G.vu-(inp.up||G.phase==='charge'?1.2:2.6)*dt);
     G.u+=G.vu*dt;
@@ -483,6 +483,8 @@ function tick(dt){
   stepFx(dt);
   if(G.msgT>0)G.msgT-=dt;
   if(S.mode!=='bgplay')return;
+  if(touch.x<-.45&&G.lastStride!=='TL')onStrideKey('TL');
+  else if(touch.x>.45&&G.lastStride!=='TR')onStrideKey('TR');
   const fl=biFloor();
   if(G.ev==='sprint')tickSprint(dt,fl);
   else if(G.ev==='hurdles')tickHurdles(dt,fl);

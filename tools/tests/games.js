@@ -147,6 +147,36 @@ async function runProfile(name,w,h,mobile){
     if(!sw1.ok)issues.push(`hash-switch: #festival did not open`);
     if(!sw2.feHidden)issues.push(`hash-switch: #festival uiEl stayed visible after switching to #biathlon`);
     if(!sw2.biShown)issues.push(`hash-switch: #biathlon did not open`);
+    // Targeted Track 5 regressions: Ul keeper lunge parity, Bg touch stride wiggle, Nm portrait tap/flying
+    errors.length=0;
+    const ulChk=await run(`(()=>{
+      const R=window.OSLO_RACE,T=window.OSLO.touch;
+      R.toMenu();R.Ul.startEvent('keeper');
+      T.x=0.8;const v0=R.Ul.G.gkV;R.Ul.tick(0.05);const v1=R.Ul.G.gkV;R.Ul.use();const v2=R.Ul.G.gkV;T.x=0;
+      R.toMenu();
+      return{dTick:v1-v0,dLunge:v2-v1};
+    })()`);
+    if(!(ulChk.dTick<0&&ulChk.dLunge<0))issues.push(`Ul keeper lunge parity failed (dTick=${ulChk.dTick}, dLunge=${ulChk.dLunge})`);
+    const bgChk=await run(`(()=>{
+      const R=window.OSLO_RACE,T=window.OSLO.touch;
+      R.toMenu();R.Bg.startEvent('longjump');
+      for(let i=0;i<6;i++){T.x=i%2?0.8:-0.8;R.Bg.tick(0.05)}
+      const vu=R.Bg.G.vu;T.x=0;R.toMenu();
+      return{vu};
+    })()`);
+    if(!(bgChk.vu>2))issues.push(`Bg touch stride wiggle failed (vu=${bgChk.vu})`);
+    if(mobile){
+      const nmChk=await run(`(()=>{
+        const R=window.OSLO_RACE;
+        R.toMenu();R.Nm.start('sunday');
+        const fly=!!R.Nm.flying(),cv=document.getElementById('nmCanvas');
+        if(cv){const r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true}))}
+        R.toMenu();
+        return{fly,ok:!!cv};
+      })()`);
+      if(!nmChk.ok||!nmChk.fly)issues.push(`Nm portrait check failed (ok=${nmChk.ok}, fly=${nmChk.fly})`);
+    }
+    if(errors.length)issues.push(`track5-checks: error: ${errors[0]}`);
     if(issues.length)throw new Error(issues.join('\n  '));
     console.log(`ok: ${name} (${w}x${h}, nb): all ${MODES.length} games opened, ticked, torn down & hash-switched without errors`);
   }finally{ws?.close();const gone=new Promise(r=>p.once('exit',r));p.kill();await Promise.race([gone,wait(5000)]);try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch(e){}}

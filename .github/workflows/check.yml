@@ -16,9 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: The code can be read
-        run: for f in *.js server/src/*.js server/node/*.js tools/tests/transit.js tools/tests/house.js tools/tests/draws.js tools/tests/games.js tools/tests/treecheck.js tools/tests/invariants.js tools/city/islands.js; do node --check "$f"; done
+        run: for f in *.js server/src/*.js server/node/*.js server/test/check.test.js tools/tests/transit.js tools/tests/house.js tools/tests/draws.js tools/tests/games.js tools/tests/treecheck.js tools/tests/invariants.js tools/city/islands.js; do node --check "$f"; done
       - name: Invariants
         run: node tools/tests/invariants.js
+      - name: Anti-cheat checks
+        run: node --test server/test/check.test.js
       - name: Tram, metro, bus, ferry and train lines
         run: |
           node tools/tests/transit.js
@@ -77,7 +79,11 @@ jobs:
           node -e "const fs=require('fs'),v='$V';let h=fs.readFileSync('index.html','utf8');h=h.replace('name=\"oslo-ver\" content=\"\"','name=\"oslo-ver\" content=\"'+v+'\"').replace(/<script src=\"([^\"]+\.js)\"><\/script>/g,'<script src=\"\$1?v='+v+'\"></script>');fs.writeFileSync('index.html',h)"
       # the apps read this to fetch what is new. It needs the whole history
       - run: python3 tools/files.py files.txt
+      - name: Stage site files for GitHub Pages
+        run: |
+          mkdir -p _site
+          cp -a *.js index.html privacy.html manifest.webmanifest THIRD_PARTY.md thumb.jpg .nojekyll files.txt data fonts icons kollen _site/
       - uses: actions/upload-pages-artifact@v5
-        with: { path: . }
+        with: { path: _site }
       - id: pages
         uses: actions/deploy-pages@v5
