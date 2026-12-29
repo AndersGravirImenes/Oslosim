@@ -171,7 +171,7 @@ const gone=(o,ox,oy)=>{let x=0,y=0;const n=o.length/2;for(let i=0;i<n;i++){x+=o[
 function adapt(B,K,h,n0,k0,ox,oy){const u=B.u,f=B.f,hx=c=>{const v=parseInt(c.slice(1),16);return(v>>16|(v>>8&255)<<8|(v&255)<<16)>>>0},w=hx(h.keep[0]),r=hx(h.keep[1]);
   const near=i=>h.cut.some(([a,b,c,d])=>{const x=f[i*9]+ox-a,y=f[i*9+1]+oy-b,X=c-a,Y=d-b,l=Math.hypot(X,Y),t=(x*X+y*Y)/l;return t>-.4&&t<l+.4&&Math.abs(x*Y-y*X)/l<.4});
   let n=k0;for(let i=k0;i<K.length;i+=3){const a=K[i],b=K[i+1],c=K[i+2];const m=u[a*9+8]>>>24&63;if((m<9||m===23||m===31)&&near(a)&&near(b)&&near(c))continue;K[n++]=a;K[n++]=b;K[n++]=c}K.length=n;
-  for(let i=n0;i<B.n;i++){const k=i*9+8,m=u[k]>>>24;if(m<9)u[k]=(m<<24|w)>>>0;else if(m>=20&&m<=22||m===30)u[k]=(m<<24|r)>>>0}}
+  for(let i=n0;i<B.n;i++){const k=i*9+8,m=u[k]>>>24;if((m&63)<9)u[k]=(m<<24|w)>>>0;else if(m>=20&&m<=22||m===30)u[k]=(m<<24|r)>>>0}}
 function custom(M,I,h,ox,oy,G){
   let a=h.a*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x0=h.o[0]-ox,y0=h.o[1]-oy;const X=(u,v)=>x0+u*c-v*s,Y=(u,v)=>y0+u*s+v*c,col=h.pal.map(p=>[1,3,5].map(i=>parseInt(p.slice(i,i+2),16)));
   const face=(q,k,m)=>{const e=[1,2].map(i=>q[i].map((v,j)=>v-q[0][j]));let n=[e[0][1]*e[1][2]-e[0][2]*e[1][1],e[0][2]*e[1][0]-e[0][0]*e[1][2],e[0][0]*e[1][1]-e[0][1]*e[1][0]];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);

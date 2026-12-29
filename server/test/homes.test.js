@@ -105,9 +105,10 @@ test('serve.js ignores spoofed X-Forwarded-For without TRUST_PROXY=1', async () 
   const { tmpdir } = await import('node:os');
   const path = await import('node:path');
   const net = await import('node:net');
+  const { fileURLToPath } = await import('node:url');
   const dir = mkdtempSync(path.join(tmpdir(), 'oslo-xff-'));
   const port = await new Promise(ok => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
-  const srvUrl = new URL('../node/serve.js', import.meta.url).pathname;
+  const srvUrl = fileURLToPath(new URL('../node/serve.js', import.meta.url));
   const child = spawn(process.execPath, [srvUrl], {
     env: { ...process.env, PORT: String(port), PUBLIC_URL: `http://127.0.0.1:${port}`, DATABASE: path.join(dir, 'homes.db'), PAGES: PAGE, PER_MINUTE: '3', TRUST_PROXY: '0' },
     stdio: 'ignore',
@@ -125,8 +126,11 @@ test('serve.js ignores spoofed X-Forwarded-For without TRUST_PROXY=1', async () 
     assert.equal(await req('10.0.0.3'), 200);
     assert.equal(await req('10.0.0.4'), 429);
   } finally {
-    child.kill('SIGTERM');
-    await new Promise(r => child.once('exit', r));
-    rmSync(dir, { recursive: true, force: true });
+    if (child.exitCode === null && child.signalCode === null) {
+      const done = new Promise(r => child.once('exit', r));
+      child.kill('SIGTERM');
+      await done;
+    }
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   }
 });

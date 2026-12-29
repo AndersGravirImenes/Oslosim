@@ -7,9 +7,11 @@ Wants=network-online.target
 
 [Service]
 DynamicUser=yes
+# primary group of the reverse proxy (caddy, or www-data for nginx) so it can reach the 0660 socket
+Group=caddy
 StateDirectory=oslosim-hus
+StateDirectoryMode=0700
 RuntimeDirectory=oslosim-hus
-# set SupplementaryGroups=www-data (or your reverse-proxy group) so it can access the 0660 socket
 RuntimeDirectoryMode=0750
 WorkingDirectory=/opt/oslosim/server
 Environment=SOCKET=/run/oslosim-hus/http.sock NODE_OPTIONS=--max-old-space-size=160 DATABASE=/var/lib/oslosim-hus/homes.db PUBLIC_URL=https://hus.oslosim.no

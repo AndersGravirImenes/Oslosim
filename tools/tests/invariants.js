@@ -282,7 +282,7 @@ function walkFiles(dir,exts,out=[]){
 const cityFiles=walkFiles(path.join(ROOT,'tools/city'),new Set(['.py','.js','.sh'])).sort();
 const badPath=/\/(?:home|Users|mnt|var|opt)\/|['"]\/tmp\/|\.\.\/site3?\b/;
 for(const full of cityFiles){
-  const rel=path.relative(ROOT,full),ext=path.extname(full),raw=fs.readFileSync(full,'utf8');
+  const rel=path.relative(ROOT,full).replaceAll('\\','/'),ext=path.extname(full),raw=fs.readFileSync(full,'utf8');
   const code=ext==='.js'?stripComments(raw):stripHashComments(raw,ext==='.sh');
   const check=rel==='tools/city/pack3.py'?code.replace(`.replace("D='../site/data'",`,''):code;
   const m=badPath.exec(check);
