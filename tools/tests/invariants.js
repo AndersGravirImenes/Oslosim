@@ -1,0 +1,199 @@
+// Fast static invariants check for Oslo Simulator and .agents/ customizations.
+// Run: node tools/tests/invariants.js   (Node 22+, no packages)
+const fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'../..');
+const bad=[],notes=[];
+const fail=(area,msg)=>bad.push(`${area}: ${msg}`);
+const exists=rel=>fs.existsSync(path.join(ROOT,rel));
+const read=rel=>fs.readFileSync(path.join(ROOT,rel),'utf8');
+
+// Strip // and /* */ comments while keeping string and template literals intact.
+function stripComments(src){
+  let out='',i=0,n=src.length,q='';
+  while(i<n){
+    const c=src[i],d=src[i+1];
+    if(q){
+      out+=c;
+      if(c==='\\'&&i+1<n){out+=d;i+=2;continue}
+      if(c===q)q='';
+      i++;continue;
+    }
+    if(c==='/'&&d==='/'){i+=2;while(i<n&&src[i]!=='\n')i++;continue}
+    if(c==='/'&&d==='*'){i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))i++;i+=2;continue}
+    if(c==='\''||c==='"'||c==='`')q=c;
+    out+=c;i++;
+  }
+  return out;
+}
+
+function parseFrontmatter(text){
+  const m=/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+  if(!m)return null;
+  const fm={};
+  const lines=m[1].split(/\r?\n/);
+  let key=null,folded=false;
+  for(const raw of lines){
+    if(!raw.trim()||raw.trim().startsWith('#'))continue;
+    const item=/^\s+-\s*(.*)$/.exec(raw);
+    if(item&&key&&!folded){
+      if(!Array.isArray(fm[key]))fm[key]=[];
+      fm[key].push(item[1].trim().replace(/^["']|["']$/g,''));
+      continue;
+    }
+    if(folded&&key&&/^\s+/.test(raw)){
+      fm[key]=(fm[key]?fm[key]+' ':'')+raw.trim();
+      continue;
+    }
+    const kv=/^([A-Za-z0-9_-]+):\s*(.*)$/.exec(raw);
+    if(!kv)continue;
+    key=kv[1];folded=false;
+    const v=kv[2].trim();
+    if(v==='>-'||v==='>'||v==='|'){fm[key]='';folded=true;continue}
+    if(v===''){fm[key]='';continue}
+    if(v.startsWith('[')&&v.endsWith(']')){
+      fm[key]=v.slice(1,-1).split(',').map(s=>s.trim().replace(/^["']|["']$/g,'')).filter(Boolean);
+      continue;
+    }
+    fm[key]=v.replace(/^["']|["']$/g,'');
+  }
+  return fm;
+}
+
+// 1. index.html credit line and script load order
+if(!exists('index.html')){
+  fail('index.html','missing file');
+}else{
+  const html=read('index.html');
+  const cm=/<div[^>]*id=["']credit["'][^>]*>([\s\S]*?)<\/div>/i.exec(html);
+  if(!cm)fail('index.html','missing #credit element');
+  else{
+    if(!/OpenStreetMap/i.test(cm[1]))fail('index.html','#credit must mention OpenStreetMap');
+    if(!/Kartverket/i.test(cm[1]))fail('index.html','#credit must mention Kartverket');
+  }
+  const scripts=[...html.matchAll(/<script\s+src="([^"]+\.js)"\s*><\/script>/g)].map(m=>m[1]);
+  if(!scripts.length)fail('index.html','no <script src="..."> tags found');
+  for(const s of scripts){
+    if(!exists(s))fail('index.html',`missing script file: ${s}`);
+  }
+  const pos=new Map(scripts.map((s,i)=>[s,i]));
+  const before=(a,b)=>{
+    if(!pos.has(a))return fail('load-order',`missing ${a} in index.html`);
+    if(!pos.has(b))return fail('load-order',`missing ${b} in index.html`);
+    if(pos.get(a)>=pos.get(b))fail('load-order',`${a} must load before ${b}`);
+  };
+  for(const s of['gfx.js','sim.js','transit.js'])before('common.js',s);
+  for(const s of['skiordie.js','bislett.js','skate.js','calgames.js','tycoon.js','simcity.js','coaster.js','hospital.js','harbor.js','transport.js','manager.js','festival.js','nordmarka.js','biathlon.js'])before('retro.js',s);
+  before('race.js','main.js');
+  before('main.js','lang.js');
+  notes.push(`${scripts.length} scripts`);
+}
+
+// 2. worker bundle files
+const workerFiles=['common.js','earcut.js','extra.js','portals.js','worker.js'];
+for(const f of workerFiles)if(!exists(f))fail('worker-bundle',`missing ${f}`);
+
+// 3. transit.js determinism
+if(!exists('transit.js'))fail('transit.js','missing file');
+else{
+  const code=stripComments(read('transit.js'));
+  if(/\bMath\.random\s*\(/.test(code))fail('transit.js','Math.random() is forbidden (timetable must follow clock alone)');
+  if(/\bDate\.now\s*\(/.test(code))fail('transit.js','Date.now() is forbidden (no local time in transit.js)');
+  if(/\bnew\s+Date\b/.test(code))fail('transit.js','new Date is forbidden (no local time in transit.js)');
+}
+
+// 4. renderer purity (gfx.js, worker.js)
+for(const f of['gfx.js','worker.js']){
+  if(!exists(f)){fail(f,'missing file');continue}
+  const code=stripComments(read(f));
+  if(/\bfetch\s*\(/.test(code))fail(f,'fetch() is forbidden in renderer/worker code');
+}
+
+// 5. JSON syntax checks
+const jsonFiles=['data/meta.json','data/extra.json','data/holmenkollen.json','data/race.json','tools/city/fronts.json'];
+if(exists('.agents/hooks.json'))jsonFiles.push('.agents/hooks.json');
+for(const f of jsonFiles){
+  if(!exists(f)){fail('json',`missing ${f}`);continue}
+  try{JSON.parse(read(f))}catch(e){fail('json',`${f}: ${e.message}`)}
+}
+notes.push(`${jsonFiles.length} json`);
+
+// 6. .agents/ customization validation (when present)
+let ruleCount=0,skillCount=0,agentCount=0,hookCount=0;
+if(exists('.agents')){
+  const rulesDir=path.join(ROOT,'.agents/rules');
+  if(fs.existsSync(rulesDir)){
+    const validTriggers=new Set(['always_on','model_decision','glob','manual']);
+    for(const f of fs.readdirSync(rulesDir).filter(x=>x.endsWith('.md')).sort()){
+      ruleCount++;
+      const fm=parseFrontmatter(fs.readFileSync(path.join(rulesDir,f),'utf8'));
+      if(!fm){fail('agents/rules',`${f}: missing YAML frontmatter`);continue}
+      if(!validTriggers.has(fm.trigger))fail('agents/rules',`${f}: invalid trigger "${fm.trigger||''}"`);
+      if(fm.trigger==='glob'&&!(typeof fm.globs==='string'&&fm.globs.trim()))fail('agents/rules',`${f}: trigger: glob requires non-empty globs`);
+    }
+  }
+  const skillsDir=path.join(ROOT,'.agents/skills');
+  if(fs.existsSync(skillsDir)){
+    for(const d of fs.readdirSync(skillsDir,{withFileTypes:true}).filter(x=>x.isDirectory()).map(x=>x.name).sort()){
+      skillCount++;
+      const sf=path.join(skillsDir,d,'SKILL.md');
+      if(!fs.existsSync(sf)){fail('agents/skills',`${d}: missing SKILL.md`);continue}
+      const fm=parseFrontmatter(fs.readFileSync(sf,'utf8'));
+      if(!fm){fail('agents/skills',`${d}/SKILL.md: missing YAML frontmatter`);continue}
+      if(!fm.name)fail('agents/skills',`${d}/SKILL.md: missing name`);
+      if(!fm.description)fail('agents/skills',`${d}/SKILL.md: missing description`);
+    }
+  }
+  const agentsDir=path.join(ROOT,'.agents/agents');
+  if(fs.existsSync(agentsDir)){
+    const validModels=new Set(['inherit','flash','pro']);
+    const badTools=new Set(['view_file','write_to_file','replace_file_content']);
+    const knownTools=new Set(['read_file','edit_file','write_file','run_command','send_message']);
+    for(const f of fs.readdirSync(agentsDir).filter(x=>x.endsWith('.md')).sort()){
+      agentCount++;
+      const fm=parseFrontmatter(fs.readFileSync(path.join(agentsDir,f),'utf8'));
+      if(!fm){fail('agents/agents',`${f}: missing YAML frontmatter`);continue}
+      if(!fm.name)fail('agents/agents',`${f}: missing name`);
+      if(!fm.description)fail('agents/agents',`${f}: missing description`);
+      if(!validModels.has(fm.model))fail('agents/agents',`${f}: invalid model "${fm.model||''}" (expected inherit|flash|pro)`);
+      if(fm.tools!==undefined){
+        const list=Array.isArray(fm.tools)?fm.tools:[String(fm.tools)].filter(Boolean);
+        for(const t of list){
+          if(badTools.has(t)||!knownTools.has(t))fail('agents/agents',`${f}: invalid or unsupported tool name "${t}"`);
+        }
+      }
+    }
+  }
+  const hooksFile=path.join(ROOT,'.agents/hooks.json');
+  if(fs.existsSync(hooksFile)){
+    let cfg=null;
+    try{cfg=JSON.parse(fs.readFileSync(hooksFile,'utf8'))}catch(e){}
+    if(cfg&&(typeof cfg!=='object'||Array.isArray(cfg)))fail('agents/hooks','hooks.json must be a JSON object');
+    else if(cfg){
+      const checkHandler=h=>{
+        if(!h||typeof h.command!=='string')return fail('agents/hooks','handler missing command string');
+        hookCount++;
+        for(const m of h.command.matchAll(/\.\/hooks\/[\w./-]+/g)){
+          const target=path.join(ROOT,'.agents',m[0].slice(2));
+          if(!fs.existsSync(target))fail('agents/hooks',`missing hook script: ${m[0]}`);
+        }
+      };
+      for(const[name,spec]of Object.entries(cfg)){
+        if(!spec||typeof spec!=='object')continue;
+        for(const ev of['PreToolUse','PostToolUse']){
+          for(const grp of spec[ev]||[])for(const h of grp.hooks||[])checkHandler(h);
+        }
+        for(const ev of['SessionStart','PreInvocation','PostInvocation','Stop']){
+          for(const h of spec[ev]||[])checkHandler(h);
+        }
+        if(spec.enabled===false)notes.push(`hook ${name} disabled`);
+      }
+    }
+  }
+  notes.push(`.agents: ${ruleCount} rules, ${skillCount} skills, ${agentCount} agents, ${hookCount} hook handlers`);
+}
+
+if(bad.length){
+  for(const line of bad)console.error('FAILED',line);
+  process.exit(1);
+}
+console.log(`ok: invariants passed (${notes.join(', ')})`);
