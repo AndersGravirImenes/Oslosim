@@ -82,7 +82,7 @@ jobs:
       - name: Stage site files for GitHub Pages
         run: |
           mkdir -p _site
-          cp -a *.js index.html privacy.html manifest.webmanifest THIRD_PARTY.md thumb.jpg .nojekyll files.txt data fonts icons kollen _site/
+          cp -a *.js index.html privacy.html delete.html manifest.webmanifest THIRD_PARTY.md thumb.jpg .nojekyll files.txt data fonts icons kollen _site/
       - uses: actions/upload-pages-artifact@v5
         with: { path: _site }
       - id: pages

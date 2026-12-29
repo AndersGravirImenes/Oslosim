@@ -244,7 +244,7 @@ if(exists('.github/workflows/check.yml')){
     if(!stage)fail('pages','publish job missing cp -a ... _site/ staging command');
     else{
       const tokens=new Set(stage[1].trim().split(/\s+/));
-      for(const req of['*.js','index.html','privacy.html','manifest.webmanifest','THIRD_PARTY.md','thumb.jpg','.nojekyll','files.txt','data','fonts','icons','kollen']){
+      for(const req of['*.js','index.html','privacy.html','delete.html','manifest.webmanifest','THIRD_PARTY.md','thumb.jpg','.nojekyll','files.txt','data','fonts','icons','kollen']){
         if(!tokens.has(req))fail('pages',`publish staging missing required entry: ${req}`);
       }
       notes.push('pages staging ok');
