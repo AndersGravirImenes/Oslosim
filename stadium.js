@@ -204,4 +204,4 @@ function key(k){
   return false}
 if($('bSprint'))$('bSprint').onclick=e=>{e.currentTarget.blur();spBrief()};
 if($('bPenalty'))$('bPenalty').onclick=e=>{e.currentTarget.blur();pkBrief()};
-return{BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,air,hud,hint,word,use,key,stop(){}}}
+return{G,BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,air,hud,hint,word,use,key,stop(){}}}

@@ -140,7 +140,7 @@ function tick(dt){
         else{self.Sound?.buzz?.();flashMsg(tr('MISS!'),700)}}}
     else if(G.phase==='wait'){G.endT-=dt;if(G.endT<=0){if(G.ball>=10)finishEvent(G.made+'/10 '+tr('made'));else{G.phase='aim';G.hb=null}}}}
   else{
-    G.meV=clamp(G.meV+sx*15*dt,-7.2,7.2);
+    G.meV=clamp(G.meV-sx*15*dt,-7.2,7.2);
     G.aiV+=clamp((G.pv-G.aiV)*5.5,-7.5,7.5)*dt;G.aiV=clamp(G.aiV,-7.2,7.2);
     G.pu+=G.pvu*dt;G.pv+=G.pvv*dt;
     if(Math.abs(G.pv)>8.5){G.pv=Math.sign(G.pv)*8.5;G.pvv*=-1;self.Sound?.tap?.()}

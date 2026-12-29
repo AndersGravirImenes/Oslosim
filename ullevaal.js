@@ -138,7 +138,7 @@ function tick(dt){
   if(G.msgT>0)G.msgT-=dt;if(S.mode!=='ulplay')return;
   const sx=steerX();
   if(G.ev==='freekick'||G.ev==='corners'){
-    if(G.phase==='aim'){G.aim=clamp(G.aim+sx*2.1*dt,-1,1);if(!sx)G.aim=clamp(Math.sin(S.t*2.1)*.92,-1,1)}
+    if(G.phase==='aim'){G.aim=clamp(G.aim-sx*2.1*dt,-1,1);if(!sx)G.aim=clamp(Math.sin(S.t*2.1)*.92,-1,1)}
     else if(G.phase==='fly'){
       const b=G.ball;b.u+=b.vu*dt;b.v+=b.vv*dt;b.vz-=8.2*dt;b.z=Math.max(.22,b.z+b.vz*dt);
       G.gkV+=(G.gkTgt-G.gkV)*Math.min(1,dt*8);
@@ -147,13 +147,13 @@ function tick(dt){
         else{const dist=hyp(b.v-G.tgtV,b.z-G.tgtZ);if(dist<1.3){G.pts+=250;self.Sound?.cheer?.();flashMsg(tr('BULLSEYE!')+' (+250)',1000)}else{G.pts+=50;self.Sound?.tap?.();flashMsg(tr('Close!')+' (+50)',900)}}}}
     else{G.endT-=dt;if(G.endT<=0){if(G.shot>=5)finishEvent(G.shot+'/5 '+tr('shots'));else{G.phase='aim';G.gkV=0;G.ball={u:G.ev==='freekick'?31:38,v:0,z:.22,vu:0,vv:0,vz:0};G.tgtV=(Math.random()<.5?-1:1)*2.5;G.tgtZ=1.6+Math.random()*.7}}}}
   else if(G.ev==='keeper'){
-    G.gkV=clamp(G.gkV+sx*11*dt,-3.2,3.2);
+    G.gkV=clamp(G.gkV-sx*11*dt,-3.2,3.2);
     if(G.phase==='ready'){G.endT-=dt;if(G.endT<=0){G.shot++;G.phase='fly';const tv=(Math.random()-.5)*5.8;G.ball={u:36,v:0,z:.25,vu:22,vv:tv*(22/16),vz:2.4+Math.random()*1.2};self.Sound?.crack?.()}}
     else if(G.phase==='fly'){const b=G.ball;b.u+=b.vu*dt;b.v+=b.vv*dt;b.vz-=8.5*dt;b.z=Math.max(.22,b.z+b.vz*dt);
       if(b.u>=51.5){G.phase='wait';G.endT=1.0;const saved=Math.abs(b.v-G.gkV)<1.35;if(saved){G.pts+=200;self.Sound?.cheer?.();flashMsg(tr('WHAT A SAVE!')+' (+200)',900)}else{self.Sound?.buzz?.();flashMsg(tr('GOAL!'),900)}}}
     else{G.endT-=dt;if(G.endT<=0){if(G.shot>=5)finishEvent(G.shot+'/5 '+tr('shots'));else{G.phase='ready';G.endT=.9;G.ball={u:36,v:0,z:.22,vu:0,vv:0,vz:0}}}}}
   else{
-    G.pu=clamp(G.pu+sx*8.5*dt,-5.5,5.5);G.ball.v+=G.ball.vv*dt;G.ball.vz-=7.2*dt;G.ball.z+=G.ball.vz*dt;
+    G.pu=clamp(G.pu-sx*8.5*dt,-5.5,5.5);G.ball.v+=G.ball.vv*dt;G.ball.vz-=7.2*dt;G.ball.z+=G.ball.vz*dt;
     if(Math.abs(G.ball.v)>5.5){G.ball.v=Math.sign(G.ball.v)*5.5;G.ball.vv*=-.85}
     if(G.ball.z<=.22){G.drops++;G.combo=0;self.Sound?.buzz?.();flashMsg(tr('DROP!')+' ('+G.drops+'/3)',800);
       if(G.drops>=3){finishEvent(G.drops+' '+tr('drops'));return}
@@ -164,8 +164,7 @@ function air(dt){
   const fl=ulFloor();let tx,ty,th,tyaw,ttilt=.78;
   if(S.mode==='ulmenu'){tx=UL_O.x;ty=UL_O.y;th=115;tyaw=UL_A+.2+Math.sin(S.t*.15)*.2;ttilt=.74}
   else if(G.ev==='keepie'){tx=UL_O.x;ty=UL_O.y;th=19;tyaw=UL_A;ttilt=.82}
-  else if(G.ev==='keeper'){const p=ulW(46,0);tx=p.x;ty=p.y;th=24;tyaw=UL_A+Math.PI;ttilt=.80}
-  else{const p=ulW(44,0);tx=p.x;ty=p.y;th=25;tyaw=UL_A;ttilt=.78}
+  else{const p=ulW(44,0);tx=p.x;ty=p.y;th=25;tyaw=UL_A;ttilt=.78} // also for the keeper: from behind, the goal hides whoever stands in it
   const k=G.camSnap?1:1-Math.exp(-dt*6);G.camSnap=false;
   G.cx+=(tx-G.cx)*k;G.cy+=(ty-G.cy)*k;G.cz+=(fl+1.5-G.cz)*k;G.ch+=(th-G.ch)*k;G.cyaw=wrap(G.cyaw+wrap(tyaw-G.cyaw)*k);G.ctilt+=(ttilt-G.ctilt)*k;
   return{x:G.cx,y:G.cy,h:G.ch,zc:G.cz,yaw:G.cyaw,tilt:G.ctilt,low:80}}
