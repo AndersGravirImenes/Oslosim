@@ -252,6 +252,64 @@ if(exists('.github/workflows/check.yml')){
   }
 }
 
+// 8. tools/city portability and generator exec() string-slice anchors
+function stripHashComments(src,isSh){
+  let out='',i=0,n=src.length,q='';
+  while(i<n){
+    const c=src[i];
+    if(q){
+      out+=c;
+      if(c==='\\'&&i+1<n){out+=src[i+1];i+=2;continue}
+      if(src.startsWith(q,i)){out+=q.slice(1);i+=q.length;q='';continue}
+      i++;continue;
+    }
+    if(c==='#'&&(!isSh||i===0||/\s/.test(src[i-1]))){while(i<n&&src[i]!=='\n')i++;continue}
+    if(!isSh&&(c==='\''||c==='"')&&src[i+1]===c&&src[i+2]===c){q=c+c+c;out+=q;i+=3;continue}
+    if(c==='\''||c==='"'){q=c;out+=c;i++;continue}
+    out+=c;i++;
+  }
+  return out;
+}
+function walkFiles(dir,exts,out=[]){
+  if(!fs.existsSync(dir))return out;
+  for(const ent of fs.readdirSync(dir,{withFileTypes:true})){
+    const full=path.join(dir,ent.name);
+    if(ent.isDirectory()){if(ent.name!=='__pycache__')walkFiles(full,exts,out)}
+    else if(exts.has(path.extname(ent.name)))out.push(full);
+  }
+  return out;
+}
+const cityFiles=walkFiles(path.join(ROOT,'tools/city'),new Set(['.py','.js','.sh'])).sort();
+const badPath=/\/(?:home|Users|mnt|var|opt)\/|['"]\/tmp\/|\.\.\/site3?\b/;
+for(const full of cityFiles){
+  const rel=path.relative(ROOT,full),ext=path.extname(full),raw=fs.readFileSync(full,'utf8');
+  const code=ext==='.js'?stripComments(raw):stripHashComments(raw,ext==='.sh');
+  const check=rel==='tools/city/pack3.py'?code.replace(`.replace("D='../site/data'",`,''):code;
+  const m=badPath.exec(check);
+  if(m)fail('city-portability',`${rel}: hardcoded path "${m[0]}"`);
+}
+const anchors=[
+  ['tools/extract/pack.py',["D='../site/data'","STY=lambda o:o['s']"]],
+  ['tools/extract/rd.py',["X0,Y0,NX","names=[''];"]],
+  ['tools/extract/ex1.py',["LB="]],
+  ['tools/extract/pt2.py',["def assemble","kidx="]],
+  ['tools/city/shops.py',["FOOD="]],
+  ['tools/city/unigen.py',["random.seed(7)"]],
+  ['tools/city/ntgen.py',["MU=21.6"]],
+  ['tools/city/stgen.py',["from stground import OUT,INN,zroad,zup,f as interp","S_,E_,W_="]],
+  ['tools/city/dkgen.py',["from base import ground,X0,Y0","# ---- everything together"]]
+];
+let anchorCount=0;
+for(const[rel,subs]of anchors){
+  if(!exists(rel)){fail('city-anchors',`missing ${rel}`);continue}
+  const raw=read(rel);
+  for(const sub of subs){
+    anchorCount++;
+    if(!raw.includes(sub))fail('city-anchors',`${rel}: missing anchor ${JSON.stringify(sub)}`);
+  }
+}
+notes.push(`${cityFiles.length} city scripts, ${anchorCount} anchors`);
+
 if(bad.length){
   for(const line of bad)console.error('FAILED',line);
   process.exit(1);

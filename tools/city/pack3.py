@@ -4,14 +4,14 @@ from shapely.geometry import box,LineString,Point,Polygon
 from shapely.geometry.polygon import orient
 from scipy.ndimage import maximum_filter,gaussian_filter,label,uniform_filter
 import landmarks
-src=open('/home/claude/build/pack.py').read()
-src=src.replace("for f in glob.glob(D+'/*'):os.remove(f)","").replace("'raw.pkl'","'/home/claude/build/raw.pkl'").replace("'mid.pkl'","'/home/claude/build/mid.pkl'").replace("'roads.pkl'","'roads2.pkl'").replace("'skout.jsonl'","'/home/claude/build/skout.jsonl'").replace("D='../site/data'","D='/home/claude/site3/data'")
+from base import ground,mm,W as WID,H as HEI,CITY,DATA,EXTRACT,BUILD
+src=open(EXTRACT/'pack.py').read()
+src=src.replace("for f in glob.glob(D+'/*'):os.remove(f)","").replace("'raw.pkl'",repr(str(BUILD/'raw.pkl'))).replace("'mid.pkl'",repr(str(BUILD/'mid.pkl'))).replace("'roads.pkl'",repr(str(BUILD/'roads2.pkl'))).replace("'skout.jsonl'",repr(str(BUILD/'skout.jsonl'))).replace("D='../site/data'",'D='+repr(str(DATA)))
 head,tail=src.split("STY=lambda o:o['s']")
 head=head.replace("p=o['p'];c=p.representative_point()","o['_k']=k;p=o['p'];c=p.representative_point()");exec(head)
-from base import ground,mm,W as WID,H as HEI
 X0,Y0,NX,NY=-7000,-8000,19,16
-roofs=pickle.load(open('roofs.pkl','rb'));dom=mm('dom_l');dtm=mm('dtm_l');AX0,AY0,AX1,AY1=X0,Y0,X0+WID,Y0+HEI;print('roofs',len(roofs))
-GONE,CUT,NEW=pickle.load(open('cut.pkl','rb'));roofs.update(CUT)
+roofs=pickle.load(open(BUILD/'roofs.pkl','rb'));dom=mm('dom_l');dtm=mm('dtm_l');AX0,AY0,AX1,AY1=X0,Y0,X0+WID,Y0+HEI;print('roofs',len(roofs))
+GONE,CUT,NEW=pickle.load(open(BUILD/'cut.pkl','rb'));roofs.update(CUT)
 for k in NEW|GONE:roofs.pop(k,None)
 for a_ in range(NX):
     for b_ in range(NY):tiles[a_][b_]['b']=[q_ for q_ in tiles[a_][b_]['b'] if q_[0]['_k'] not in GONE]
@@ -19,8 +19,8 @@ print('measured',len(roofs),'left out',len(GONE),'newer than the survey',len(NEW
 IN=box(AX0+4,AY0+4,AX1-4,AY1-4)
 # ---- looks: which kind of front and roof each building has
 import random
-names=pickle.load(open('names.pkl','rb'));raw=pickle.load(open('/home/claude/build/raw.pkl','rb'));shops=pickle.load(open('shops.pkl','rb'))
-pal0=[c.lower() for c in json.load(open('meta0.json'))['pal']][:246];used=np.zeros(246)
+names=pickle.load(open(BUILD/'names.pkl','rb'));raw=pickle.load(open(BUILD/'raw.pkl','rb'));shops=pickle.load(open(BUILD/'shops.pkl','rb'))
+pal0=[c.lower() for c in json.load(open(CITY/'meta0.json'))['pal']][:246];used=np.zeros(246)
 for o in mid['out']:used[o['w']]+=1;used[o['r']]+=1
 # close shades of the first palette are joined, to make room for the measured city's own colours
 rgb=np.array([[int(c[k:k+2],16) for k in(1,3,5)] for c in pal0],float);to=np.arange(246);live=list(range(246))
@@ -168,7 +168,7 @@ def deckz(c):
     ea,eb=end(P[0],A[0],g[0]),end(P[-1],A[-1],g[-1]);ea,eb=(ea if ea is not None else eb if eb is not None else A[0]),(eb if eb is not None else ea if ea is not None else A[-1]);Ln=max(l.length,.1);lin=ea+(eb-ea)*S/Ln
     h=np.clip(A,lin-.3,lin+1.+.06*Ln);m=min(6,Ln/2);h=h+np.interp(S,[0,m,Ln-m,Ln],[ea-h[0],0,0,eb-h[-1]]);return P,np.clip(h-g,0,20)
 ns=collections.Counter();chg=[]
-LEV=pickle.load(open('lev.pkl','rb'));WAT=[g for pr,m,g in mid['G'] if m==9 for g in polys(g)];WT=shapely.STRtree(WAT);WL_={}
+LEV=pickle.load(open(BUILD/'lev.pkl','rb'));WAT=[g for pr,m,g in mid['G'] if m==9 for g in polys(g)];WT=shapely.STRtree(WAT);WL_={}
 for x,y,ar,L in LEV:
     for k in WT.query(Point(x,y),'intersects'):WL_[k]=L
 def wlev(p):
@@ -270,4 +270,4 @@ print('largest file MB',mxs/1e6)
 exec("# roads"+tail.split("# roads")[1].split("pl=[[t['name']")[0])
 os.system(f'ls -la {D}; du -sh {D}')
 
-mt=json.load(open('meta0.json'));mt['pal']=[c if c!='-' else '#808080' for c in pal];json.dump(mt,open(D+'/meta.json','w'),ensure_ascii=False,separators=(',',':'))
+mt=json.load(open(CITY/'meta0.json'));mt['pal']=[c if c!='-' else '#808080' for c in pal];json.dump(mt,open(D+'/meta.json','w'),ensure_ascii=False,separators=(',',':'))

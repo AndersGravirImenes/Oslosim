@@ -1,6 +1,6 @@
 # Nationaltheatret, measured in seventeen photos and in the height scan. u from the left as seen from the front, v from the front to the back, z above the sea
 import json,math,random,pickle,numpy as np
-src=open('/home/claude/city/unigen.py').read();exec(src[:src.index("random.seed(7)")])
+import base as _b;src=open(_b.CITY/'unigen.py').read();exec(src[:src.index("random.seed(7)")])
 C.update(yel='#c2956c',yel2='#b68961',redb='#ae7b5f',lite='#b0aba0',lite2='#bbb5a9',gran='#8d8982',dgran='#6a6762',mould='#777269',slate='#5a636a',zinc='#707c84',wood='#6b4022',curt='#7a2230',tower='#6d7780',orn2='#8f8a80',ink='#1e1f21',lampg='#ffc766',post1='#7fb2c9',post2='#2f4632',post3='#b9c43c')
 PAL=list(C);ci=PAL.index
 # q: origin and direction of the front, metres in the model's grid
@@ -307,7 +307,7 @@ def poet(u,v,back):
     else:T.lathe('verd',u,v+.05,[[.5,z+3.7],[.44,z+5.0],[.46,z+5.8],[.3,z+6.0]],12,23,.7)
 poet(9.8,-8.6,False);poet(32.2,-8.7,True)
 # ---- everything together
-mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out'];F='/home/claude/site3/data/homes.json';H=[h for h in json.load(open(F)) if h.get('n')!='nt']
+mid=pickle.load(open(_b.BUILD/'mid.pkl','rb'))['out'];F=_b.DATA/'homes.json';H=[h for h in json.load(open(F)) if h.get('n')!='nt']
 cen=lambda i:[round(float(v),2) for v in np.array(mid[i]['p'].exterior.coords)[:-1].mean(0)]
 # paving: under the house and its porches, a walk along the park side, and the square behind the house
 C['pave']='#a8a59d';PAL=list(C);ci=PAL.index

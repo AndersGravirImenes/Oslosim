@@ -1,11 +1,13 @@
 # builds the train lines: shape, height, tunnels, stops and speeds
 import pickle,json,math,re,collections,numpy as np,shapely,shapely.ops
 from shapely import STRtree,LineString,Point
-rel,nd,ways,ent,sta,plat=pickle.load(open('tog.pkl','rb'))
-src=open('/home/claude/build/pt2.py').read();exec('def assemble'+src.split('def assemble')[1].split('kidx=')[0])
+import sys as _s;from pathlib import Path as _P;_s.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import EXTRACT,BUILD,bfile
+rel,nd,ways,ent,sta,plat=pickle.load(open(bfile('tog.pkl'),'rb'))
+src=open(EXTRACT/'pt2.py').read();exec('def assemble'+src.split('def assemble')[1].split('kidx=')[0])
 PICK=[('L1',2571327,2571329),('L2',2568856,2568857),('FLY1',3124686,3124687),('FLY2',5742127,5742128),('R12',3126472,3126473),('R13',3123396,3123397),('R14',3178904,3178905),('RE10',3604219,3604220),('RE11',4247281,4247282),('F4',9531102,9531101),('F5',9526738,9526737),
 ('R21',3061372,2584423),('R22',3067034,3067035),('R23',14987160,14987161),('RE20',2438823,3121884),('F6',8854645,8854197),('RE30',3806041,3806042),('R31',3793872,3793873)]
-RD=json.load(open('rail.json'));ed=[(f,np.array(p).reshape(-1,3)) for f,w,p in RD];T=STRtree([LineString(p[:,:2]) for f,p in ed]);CS=[np.r_[0,np.cumsum(np.hypot(*np.diff(p[:,:2],axis=0).T))] for f,p in ed]
+RD=json.load(open(bfile('rail.json')));ed=[(f,np.array(p).reshape(-1,3)) for f,w,p in RD];T=STRtree([LineString(p[:,:2]) for f,p in ed]);CS=[np.r_[0,np.cumsum(np.hypot(*np.diff(p[:,:2],axis=0).T))] for f,p in ed]
 X0,Y0,X1,Y1=-7000,-8000,12000,8000;EXT=1200;BY={r[0]:r for r in rel}
 def info(q,d):
     P=Point(q);ix=T.query(P,'dwithin',distance=4)
@@ -59,4 +61,4 @@ if __name__=='__main__':
     for ref,a,b in PICK:
         for x in(a,b):
             l=build(ref,x);out.append(l);print(ref,'->',l['to'],'km',round(l['L']/1000,1),'gaps',l['gap'],'off track',l['miss'],'tunnel %',round(100*np.mean(l['u'])),'z max',round(max(l['z']),1),[(n or '|') for s,n in l['st']],[round(v*3.6) for v in l['V']],'jump',round(max(np.hypot(*np.diff(l['c'],axis=0).T))))
-    pickle.dump(out,open('lines.pkl','wb'))
+    pickle.dump(out,open(BUILD/'lines.pkl','wb'))

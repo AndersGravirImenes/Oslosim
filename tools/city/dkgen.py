@@ -2,7 +2,7 @@
 import json,math,random,pickle,numpy as np
 from shapely.geometry import Polygon,box as sbox
 from base import ground,X0,Y0
-src=open('/home/claude/city/stgen.py').read();exec(src[:src.index("S_,E_,W_=")].replace("from stground import OUT,INN,zroad,zup,f as interp",""))
+import base as _b;src=open(_b.CITY/'stgen.py').read();exec(src[:src.index("S_,E_,W_=")].replace("from stground import OUT,INN,zroad,zup,f as interp",""))
 C=dict(frost='#bccaca',frost2='#aabbbd',win='#7f9299',win2='#687a82',dark='#3a454b',line='#7d8b8f',sof='#a9adad',sof2='#a3a7a8',roof='#a9acab',roof2='#a3a6a5',glass='#27323a',warm='#9a7f57',warm2='#c2ae93',alu='#a3abad',mull='#8c9598',panel='#a8979a',grey='#5b5f63',conc='#a7a49c',ink='#f4f6f4',sign='#4a585c',iron='#17191b',deck='#8b7a68',yel='#d9b23c',haze='#b5ac9b')
 PAL=list(C);ci=PAL.index
 T=House((138.8,-169.5),-25.970012546);random.seed(3)
@@ -150,7 +150,7 @@ for i in range(22):x=-48.6+i*.2;T.box('mull',x,x+.05,45.36,45.4,g,g+3.1);T.box('
 for i in range(16):T.box('mull',-48.63,-44.37,45.35,47.75,g+.1+i*.19,g+.13+i*.19)
 T.solid([(-48.6,45.4),(-44.4,45.4),(-44.4,47.7),(-48.6,47.7)])
 # ---- everything together
-mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out'];F='/home/claude/site3/data/homes.json';H=[h for h in json.load(open(F)) if h.get('n')!='dk']
+mid=pickle.load(open(_b.BUILD/'mid.pkl','rb'))['out'];F=_b.DATA/'homes.json';H=[h for h in json.load(open(F)) if h.get('n')!='dk']
 cen=lambda i:[round(float(v),2) for v in np.array(mid[i]['p'].exterior.coords)[:-1].mean(0)]
 def finish(T,H,n,host,gone_,tile,**kw):
     used=[]

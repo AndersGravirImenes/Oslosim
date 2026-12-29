@@ -157,3 +157,136 @@ test('validators for shifts, arcade scores, names, and transport modes', () => {
   assert.equal(okName('!!!'), false);
   assert.equal(cleanVia('Bike + Teleport + Public transport'), 'Bike + Public transport');
 });
+
+test('checkLeg enforces per-mode speed caps while keeping cars and rivals valid', () => {
+  const mkModeRoute = (mode, v) => {
+    const { s, e } = LEGS[0], dx = e[0] - s[0], dy = e[1] - s[1], L = Math.hypot(dx, dy);
+    const ux = dx / L, uy = dy / L, p = [Math.round(s[0] * 10), Math.round(s[1] * 10), 0, 0];
+    let d = Math.min(L, v * 2);
+    // first step transitions from start (mode 0) so use a valid step with target mode
+    if (mode !== 0) { p.push(Math.round((s[0] + ux * 10) * 10), Math.round((s[1] + uy * 10) * 10), 0, mode); d = 10 + v * 2; }
+    while (d < L) {
+      p.push(Math.round((s[0] + ux * d) * 10), Math.round((s[1] + uy * d) * 10), 0, mode);
+      d += v * 2;
+    }
+    p.push(Math.round(e[0] * 10), Math.round(e[1] * 10), 0, mode);
+    const t = Math.round((p.length / 4 - 1) * 2 * 10) / 10;
+    return { t, p };
+  };
+  const footFast = mkModeRoute(0, 20);
+  assert.equal(checkLeg(0, footFast.t, footFast.p), 'jumps through the city');
+  const bikeFast = mkModeRoute(1, 30);
+  assert.equal(checkLeg(0, bikeFast.t, bikeFast.p), 'jumps through the city');
+  const scootFast = mkModeRoute(2, 25);
+  assert.equal(checkLeg(0, scootFast.t, scootFast.p), 'jumps through the city');
+  const carOk = mkModeRoute(3, 45);
+  assert.equal(checkLeg(0, carOk.t, carOk.p), '');
+});
+
+test('Homes and City security invariants (flow FIFO, IP limit, LRU shots, MCP renders, WS caps)', async () => {
+  const { registerHooks } = await import('node:module');
+  const { DatabaseSync } = await import('node:sqlite');
+  const { createHash, randomBytes } = await import('node:crypto');
+  registerHooks({ resolve: (name, ctx, next) => name === 'cloudflare:workers' ? { url: new URL('../node/cloudflare.js', import.meta.url).href, shortCircuit: true } : next(name, ctx) });
+  const { Homes } = await import('../src/homes.js');
+  const { City } = await import('../src/index.js');
+
+  const mkSql = () => {
+    const db = new DatabaseSync(':memory:'), cache = new Map();
+    return {
+      db,
+      exec(q, ...a) {
+        if (/^\s*(CREATE|PRAGMA)/.test(q)) { db.exec(q); return { toArray: () => [] }; }
+        let s = cache.get(q); if (!s) cache.set(q, s = db.prepare(q));
+        const r = s.all(...a);
+        return { toArray: () => r };
+      },
+    };
+  };
+
+  // 1. flow 5000-row cap FIFO eviction + 2. per-IP login limit
+  const hSql = mkSql();
+  const hEnv = { PAGES: 'https://oslosim.no', GOOGLE_ID: 'gid', GOOGLE_SECRET: 'gs', GOOGLE_AUTH: 'https://auth.example/a', LOGIN_PER_MINUTE: '3', PER_MINUTE: '1000', GAME: 'https://oslosim.no/' };
+  const homes = new Homes({ storage: { sql: hSql } }, hEnv);
+  const now = Date.now(), ins = hSql.db.prepare('INSERT INTO flow VALUES(?,?,?,?,?,?)');
+  hSql.db.exec('BEGIN');
+  for (let i = 0; i < 5000; i++) ins.run('s' + i.toString(16).padStart(63, '0'), 'google', 'n', 'c', 'https://oslosim.no/', now - 10000 + i);
+  hSql.db.exec('COMMIT');
+  const loginReq = (ip, ch = 'a'.repeat(64)) => homes.fetch(new Request(`https://hus.oslosim.no/login/google?back=${encodeURIComponent('https://oslosim.no/')}&challenge=${ch}`, { headers: { 'CF-Connecting-IP': ip } }));
+  assert.equal((await loginReq('1.2.3.4')).status, 302);
+  const cnt = hSql.db.prepare('SELECT count(*) c FROM flow').get().c;
+  assert.ok(cnt <= 4501, `expected FIFO eviction to <=4501 rows, got ${cnt}`);
+  assert.equal((await loginReq('1.2.3.4')).status, 302);
+  assert.equal((await loginReq('1.2.3.4')).status, 302);
+  assert.equal((await loginReq('1.2.3.4')).status, 429);
+  assert.equal((await loginReq('5.6.7.8')).status, 302);
+
+  // 3. shots LRU eviction (201 entries evicts #2 after touching #1)
+  const sampleDesign = { style: 'wood', floors: 2, w: 8, d: 8, u: 0, v: 12, roof: 'gable', top: 'none', wall: '#ffffff', roofColour: '#112233', trim: 'none', fence: 'none', yard: 'keep', items: [] };
+  const sampleJson = JSON.stringify({ v: 1, id: 'x', origin: [0, 0], u: [1, 0], level: 5, size: [20, 28], hide: [[0, 12]], near: [], design: sampleDesign });
+  const ids = Array.from({ length: 201 }, (_, i) => i.toString(16).padStart(16, '0'));
+  const insHome = hSql.db.prepare('INSERT INTO home(id,user,json,at,hidden) VALUES(?,?,?,?,0)');
+  for (let i = 0; i < ids.length; i++) insHome.run(ids[i], 'u' + i, sampleJson, now);
+  homes.shots.clear();
+  for (let i = 0; i < 200; i++) homes.shots.set(ids[i], { json: sampleJson, png: new Uint8Array([1]) });
+  assert.equal((await homes.fetch(new Request(`https://hus.oslosim.no/h/${ids[0]}.png`))).status, 200);
+  assert.equal((await homes.fetch(new Request(`https://hus.oslosim.no/h/${ids[200]}.png`))).status, 200);
+  assert.equal(homes.shots.size, 200);
+  assert.equal(homes.shots.has(ids[0]), true);
+  assert.equal(homes.shots.has(ids[1]), false);
+  assert.equal(homes.shots.has(ids[200]), true);
+
+  // 4. MCP render budget (RENDERS = 30 rejects 31st tools/call before CALLS = 60)
+  const key = randomBytes(24).toString('hex');
+  const keyHash = createHash('sha256').update(key).digest('hex');
+  hSql.db.prepare('INSERT INTO key VALUES(?,?)').run('u0', keyHash);
+  const rpc = (method, params) => homes.fetch(new Request(`https://hus.oslosim.no/mcp/${key}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }));
+  let status;
+  for (let i = 0; i < 30; i++) {
+    status = (await rpc('tools/call', { name: 'undo', arguments: {} })).status;
+    assert.equal(status, 200, `call ${i + 1}`);
+  }
+  assert.equal((await rpc('tools/call', { name: 'undo', arguments: {} })).status, 429);
+  assert.equal((await rpc('ping', {})).status, 200);
+
+  // 5. City per-IP WebSocket connection cap & invalid ghost ID short-circuit
+  const sockets = [], sent = [];
+  const origPair = globalThis.WebSocketPair, origResp = globalThis.Response, origReqResp = globalThis.WebSocketRequestResponsePair;
+  globalThis.WebSocketRequestResponsePair = class { constructor(a, b) { this.req = a; this.res = b; } };
+  globalThis.WebSocketPair = function() {
+    const mk = () => { let att = null; return { accept() {}, send(m) { sent.push(JSON.parse(m)); }, close() {}, serializeAttachment(v) { att = v; }, deserializeAttachment() { return att; } }; };
+    return { 0: mk(), 1: mk() };
+  };
+  globalThis.Response = class MockResp { constructor(body, init) { this.body = body; this.status = init?.status ?? 200; this.webSocket = init?.webSocket; } };
+  try {
+    const cSql = mkSql();
+    let queries = 0;
+    const wrappedSql = { exec(q, ...a) { if (/SELECT t,p FROM leg/.test(q)) queries++; return cSql.exec(q, ...a); } };
+    const ctx = {
+      storage: { sql: wrappedSql, transactionSync: fn => fn() },
+      setWebSocketAutoResponse() {},
+      acceptWebSocket(ws) { sockets.push(ws); },
+      getWebSockets() { return sockets; },
+    };
+    const city = new City(ctx, { PER_IP_WS: '3', MAX_WS: '10' });
+    const wsReq = ip => city.fetch(new Request('https://oslosim.example/live', { headers: { 'CF-Connecting-IP': ip } }));
+    assert.equal((await wsReq('9.9.9.9')).status, 101);
+    assert.equal((await wsReq('9.9.9.9')).status, 101);
+    assert.equal((await wsReq('9.9.9.9')).status, 101);
+    assert.equal((await wsReq('9.9.9.9')).status, 429);
+    assert.equal((await wsReq('8.8.8.8')).status, 101);
+    const ws0 = sockets[0];
+    await city.webSocketMessage(ws0, JSON.stringify({ hi: 'b'.repeat(32) }));
+    queries = 0; sent.length = 0;
+    await city.webSocketMessage(ws0, JSON.stringify({ ghost: { id: 'bad-id', i: 0, q: 1 } }));
+    assert.equal(queries, 0);
+    assert.deepEqual(sent[0], { ghost: 1, t: 0, p: null });
+    await city.webSocketMessage(ws0, JSON.stringify({ ghost: { id: 'a'.repeat(20), i: 99, q: 2 } }));
+    assert.equal(queries, 0);
+    assert.deepEqual(sent[1], { ghost: 2, t: 0, p: null });
+  } finally {
+    globalThis.WebSocketPair = origPair;
+    globalThis.Response = origResp;
+    globalThis.WebSocketRequestResponsePair = origReqResp;
+  }
+});

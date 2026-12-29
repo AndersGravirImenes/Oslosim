@@ -6,10 +6,10 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import median_filter,gaussian_filter
 from PIL import Image
 from base import *
-mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out']
+mid=pickle.load(open(BUILD/'mid.pkl','rb'))['out']
 PC=dict(F=136437,T=136065,R=135530,U=135421,H=135420,NE=135422,SE=136061,MID=136062,CRT=136063,YARD=136064,TW=135424,ST=135423,X1=75621,X2=75622,BAY=136066)
 P={k:mid[i]['p'] for k,i in PC.items()};WALK='FTRUH'
-_b=(15,-395,290,-160);_d=np.array(np.load('dom_l.npy',mmap_mode='r')[int(_b[1]-Y0):int(_b[3]-Y0),int(_b[0]-X0):int(_b[2]-X0)],float)/20;_d=median_filter(_d,3)
+_b=(15,-395,290,-160);_d=np.array(np.load(BUILD/'dom_l.npy',mmap_mode='r')[int(_b[1]-Y0):int(_b[3]-Y0),int(_b[0]-X0):int(_b[2]-X0)],float)/20;_d=median_filter(_d,3)
 _x,_y=np.meshgrid(np.arange(_b[0],_b[2])+.5,np.arange(_b[1],_b[3])+.5)
 PROM=Polygon([(172,-338),(78,-293),(70,-312),(168,-356)])
 S={}
@@ -40,11 +40,12 @@ PQ=[Polygon([(62.8,-164.7),(86.4,-176.4),(92.1,-179.3),(146.7,-206.3),(157.7,-20
 CAN=[LineString([on(A_,WN,-.02),WN,(86.3,-197.1),(80,-195.1),(61,-188.6)])]
 EDG=LineString([(219.9,-243.5),A_]).buffer(1.3).union(LineString([S3,(192.6,-350.8),(214.1,-361.1)]).buffer(1.3))
 if __name__=='__main__':
-    g=np.load('grid.npy',mmap_mode='r+');i0,i1=int((20-X0)/SP),int((275-X0)/SP);j0,j1=int((-380-Y0)/SP),int((-180-Y0)/SP)
+    g=np.load(BUILD/'grid.npy',mmap_mode='r+');i0,i1=int((20-X0)/SP),int((275-X0)/SP);j0,j1=int((-380-Y0)/SP),int((-180-Y0)/SP)
     jn=int((-146-Y0)/SP)
-    if not os.path.exists('op_grid0.npy'):np.save('op_grid0.npy',np.array(g[j0:j1,i0:i1]))
-    if not os.path.exists('op_grid1.npy'):np.save('op_grid1.npy',np.vstack([np.load('op_grid0.npy'),np.array(g[j1:jn,i0:i1])]))
-    j1=jn;old=np.load('op_grid1.npy');h=old/25.-20;y,x=np.meshgrid(Y0+np.arange(j0,j1)*SP,X0+np.arange(i0,i1)*SP,indexing='ij');n=h.copy();lit=np.zeros(h.shape,bool)
+    g0=BUILD/'op_grid0.npy';g1=BUILD/'op_grid1.npy'
+    if not g0.exists():np.save(g0,np.array(g[j0:j1,i0:i1]))
+    if not g1.exists():np.save(g1,np.vstack([np.load(g0),np.array(g[j1:jn,i0:i1])]))
+    j1=jn;old=np.load(g1);h=old/25.-20;y,x=np.meshgrid(Y0+np.arange(j0,j1)*SP,X0+np.arange(i0,i1)*SP,indexing='ij');n=h.copy();lit=np.zeros(h.shape,bool)
     s=np.linspace(-SP,SP,9);du,dv=np.meshgrid(s,s);du,dv=du.ravel(),dv.ravel()
     allp=P['F'].union(P['T']).union(P['R']).union(P['U']).union(P['H']).buffer(.05);allq=allp.difference(EDG);blocks={k:P[k] for k in('NE','SE','MID','CRT','YARD','X1','X2')}
     for a,b in zip(*np.nonzero(contains_xy(allp.buffer(3),x,y))):
@@ -62,10 +63,10 @@ if __name__=='__main__':
         q_=np.array([x[a,b],y[a,b]])-A_;e_=np.array([-65.8,22.6])/69.57;s_=float(q_@e_);n[a,b]=np.clip(1.83-.284*(s_-11.8),-.7,2.3);lit[a,b]=True
     fine=contains_xy(PQ[0].union(PQ[1]).buffer(5),x,y)|(abs(n-h)>.05)
     q=np.clip(np.round((n+20)*25),0,65535).astype('u2');g[j0:j1,i0:i1]=q;g.flush();print('changed',int((abs(n-h)>.05).sum()),'nodes, up to',round(float((n-h).max()),1),'m')
-    F='/home/claude/site3/data/h2_2.webp';I=np.array(Image.open(F).convert('RGB'));r,c=j0-2*1536,i0-2*1536;I[r:r+j1-j0,c:c+i1-i0,0]=q>>8;I[r:r+j1-j0,c:c+i1-i0,1]=q&255;I[r:r+j1-j0,c:c+i1-i0,2][lit|fine]=255;Image.fromarray(I).save(F,lossless=True,quality=80,method=5,exact=True)
+    F=DATA/'h2_2.webp';I=np.array(Image.open(F).convert('RGB'));r,c=j0-2*1536,i0-2*1536;I[r:r+j1-j0,c:c+i1-i0,0]=q>>8;I[r:r+j1-j0,c:c+i1-i0,1]=q&255;I[r:r+j1-j0,c:c+i1-i0,2][lit|fine]=255;Image.fromarray(I).save(F,lossless=True,quality=80,method=5,exact=True)
     # open sky: the roof lies in the open, a little darker close to the glass hall and the towers
-    s_=np.load('sky.npy',mmap_mode='r');y0=x0=2*1536;k=np.array(s_[y0:y0+1537,x0:x0+1537]);hall=P['H'];v=k[r:r+j1-j0,c:c+i1-i0].copy()
+    s_=np.load(BUILD/'sky.npy',mmap_mode='r');y0=x0=2*1536;k=np.array(s_[y0:y0+1537,x0:x0+1537]);hall=P['H'];v=k[r:r+j1-j0,c:c+i1-i0].copy()
     for a,b in zip(*np.nonzero(lit)):
         pt=Point(x[a,b],y[a,b]);d=min([P['ST'].distance(pt),P['TW'].distance(pt)+3]+([hall.distance(pt)] if not hall.contains(pt) else []));v[a,b]=int(np.clip(150+d*8,150,248))
-    k[r:r+j1-j0,c:c+i1-i0]=v;Image.fromarray(k).convert('RGB').save('/home/claude/site3/data/s2_2.webp',quality=82,method=5)
-    for f in('h2_2','s2_2'):print(f,os.path.getsize(f'/home/claude/site3/data/{f}.webp'))
+    k[r:r+j1-j0,c:c+i1-i0]=v;Image.fromarray(k).convert('RGB').save(DATA/'s2_2.webp',quality=82,method=5)
+    for f in('h2_2','s2_2'):print(f,os.path.getsize(DATA/f'{f}.webp'))

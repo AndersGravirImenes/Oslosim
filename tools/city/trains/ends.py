@@ -2,7 +2,9 @@
 import pickle,json,sys,numpy as np
 from shapely.geometry import LineString,Point
 from shapely import STRtree
-F=sys.argv[1];d=json.load(open(F));ways=pickle.load(open('tog.pkl','rb'))[2]
+import sys as _s;from pathlib import Path as _P;_s.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import bfile
+F=sys.argv[1];d=json.load(open(F));ways=pickle.load(open(bfile('tog.pkl'),'rb'))[2]
 W=[(LineString(c),t.get('tunnel') not in(None,'no')) for r,c,t in ways.values() if len(c)>1];T=STRtree([w[0] for w in W])
 DIP=[] # now done by under.py
 def tun(P,v):

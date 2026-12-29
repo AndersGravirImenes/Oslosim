@@ -1,10 +1,12 @@
 # car tunnels: which level each piece lies on, and which pieces lie over or beside each other without being joined
-# reads the OpenStreetMap tags (/tmp/tun.pkl from tags.py) and the streets of the game (/tmp/te.json from streets.js), writes data/tunnels.json
+# reads the OpenStreetMap tags (tun.pkl from tags.py) and the streets of the game (te.json from streets.js), writes data/tunnels.json
 import json,pickle,heapq,collections,sys,numpy as np
+from pathlib import Path as _P;sys.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import TMP,DATA
 from shapely.geometry import LineString,Point
 from shapely import STRtree
-W=[(LineString(c),float(t.get('layer') or -1),t.get('name','')) for i,c,r,t in pickle.load(open('/tmp/tun.pkl','rb'))];WT=STRtree([w[0] for w in W])
-E={e['i']:e for e in json.load(open('/tmp/te.json'))};T=[e for e in E.values() if e['p']]
+W=[(LineString(c),float(t.get('layer') or -1),t.get('name','')) for i,c,r,t in pickle.load(open(TMP/'tun.pkl','rb'))];WT=STRtree([w[0] for w in W])
+E={e['i']:e for e in json.load(open(TMP/'te.json'))};T=[e for e in E.values() if e['p']]
 for e in T:
     p=np.array(e['p']).reshape(-1,3)[:,:2];e['g']=g=LineString(p);v=collections.Counter()
     for f in(.1,.3,.5,.7,.9):
@@ -42,4 +44,4 @@ for i,e in enumerate(T):
         if hit:X.append([e['i'],f['i']]);C.append((round(P.x),round(P.y),e['n'][:34],e['y'],f['n'][:34],f['y'],cross,round(min(b,9999))))
 print(len(T),'pieces',collections.Counter(e['y'] for e in T),'apart',len(X))
 for c in C:print(c)
-json.dump({'level':{str(e['i']):e['y'] for e in T if e['y']!=-1},'apart':X},open(sys.argv[1],'w'),separators=(',',':'))
+json.dump({'level':{str(e['i']):e['y'] for e in T if e['y']!=-1},'apart':X},open(sys.argv[1] if len(sys.argv)>1 else DATA/'tunnels.json','w'),separators=(',',':'))

@@ -3,7 +3,7 @@
 import LEGS from './legs.json' with { type: 'json' };
 import FLIGHTS from './flights.json' with { type: 'json' };
 export const N = LEGS.length;
-const TOP = 55, JUMP = 600; // m/s, a little over the fastest car; metres between a platform and the street
+const TOP = 55, JUMP = 600, MODE_TOP = [10, 19, 15, TOP, TOP, TOP]; // m/s per mode (foot, bike, scooter, car/PT/tunnel); metres between a platform and the street
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const inBox = (x, y) => x >= -75000 && x <= 125000 && y >= -85000 && y <= 85000; // data/meta.json grid in dm + 500 m margin
 
@@ -35,7 +35,8 @@ export function checkLeg(i, t, p) {
   let lastJump = -9;
   for (let k = 1; k < n; k++) {
     const a = (k - 1) * 4, b = k * 4, d = Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1]) / 10, ride = (p[a + 3] === 4) !== (p[b + 3] === 4);
-    if (d > TOP * 2) {
+    const top = Math.max(MODE_TOP[p[a + 3]], MODE_TOP[p[b + 3]]);
+    if (d > top * 2) {
       if (!ride || d > JUMP || k - lastJump < 3) return 'jumps through the city';
       lastJump = k;
     }

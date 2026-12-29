@@ -35,7 +35,12 @@ run_syntax() {
     tools/tests/games.js \
     tools/tests/treecheck.js \
     tools/tests/invariants.js \
-    tools/city/islands.js; do
+    tools/city/islands.js \
+    tools/city/ferries.js \
+    tools/city/router.js \
+    tools/city/bridges/feet.js \
+    tools/city/trains/near.js \
+    tools/city/tunnels/streets.js; do
     [ -f "$f" ] && files+=("$f")
   done
   if [ -d .agents/hooks ]; then
