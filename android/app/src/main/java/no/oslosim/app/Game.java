@@ -61,6 +61,8 @@ public class Game extends Activity {
 
     private void open(String at) {
         web = new WebView(this); web.setBackgroundColor(getColor(R.color.ground));
+        // the field for the player's name made phones offer payment cards; nothing in the game is for autofill, and login is in the browser
+        web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(true);
         web.setWebViewClient(new Files());
         web.setWebChromeClient(new Chrome());
