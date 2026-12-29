@@ -34,7 +34,7 @@ if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
 android {
     namespace 'no.oslosim.app'
     compileSdk 36; buildToolsVersion '36.0.0'
-    defaultConfig { applicationId 'no.oslosim.app'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0' }
+    defaultConfig { applicationId 'no.oslosim.app'; minSdk 26; targetSdk 36; versionCode 2; versionName '1.1' }
     if (keyFile.exists()) {
         signingConfigs { release { storeFile file(key.storeFile); storeType 'PKCS12'; storePassword key.storePassword; keyAlias key.keyAlias; keyPassword key.storePassword } }
         buildTypes { release { signingConfig signingConfigs.release } }
