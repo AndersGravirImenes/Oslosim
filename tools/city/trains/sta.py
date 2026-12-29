@@ -1,7 +1,9 @@
 # where one enters and leaves each train station: known entrances, else the nearest walkable street or path on both sides
-import sys,json,pickle,math,time,collections;sys.path.insert(0,'/home/claude/city')
+import sys,json,pickle,math,time,collections
+from pathlib import Path as _P;sys.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import DATA,BUILD,bfile
 from rt import *
-_,_,_,ent,_,_=pickle.load(open('tog.pkl','rb'));T=json.load(open('/home/claude/site3/data/transit.json'))
+_,_,_,ent,_,_=pickle.load(open(bfile('tog.pkl'),'rb'));T=json.load(open(DATA/'transit.json'))
 with sync_playwright() as p:
     b,pg,L=start(p,700,500);pg.evaluate("()=>{OSLO_RACE.setName('T');OSLO.begin();OSLO_RACE.S.mode='free';OSLO.st.hold=true}")
     S=pg.evaluate("()=>{const o={};for(const l of OSLO.bus.L)if(l.m==='r')for(const s of l.st)if(s.n){const L=l.M.gap*l.M.cars;(o[s.n]=o[s.n]||[]).push([0,.5,1].map(f=>{const q=l.at(Math.max(0,s.s-L*f));return[q.x,q.y,q.u?1:0]}))}return o}")
@@ -19,4 +21,4 @@ with sync_playwright() as p:
           c.sort((a,b)=>a[0]-b[0]);const k=[...c];for(const s of[-1,1]){for(const q of k)if(q[3]===s&&out.length<6&&!out.some(o=>Math.hypot(o[0]-q[1],o[1]-q[2])<55)){out.push([q[1],q[2]])}}
           return[out.map(o=>o.map(v=>Math.round(v*10)/10)),c.length?Math.round(c[0][0]):null]}""",[Q,E])
         out[n]=r[0][:6 if n in('Oslo S','Nationaltheatret') else 4];print(n,'under' if un else '','platforms',len(Q),(round(cx),round(cy)),r,flush=True)
-    b.close();json.dump(out,open('sta.json','w'),ensure_ascii=False)
+    b.close();json.dump(out,open(BUILD/'sta.json','w'),ensure_ascii=False)

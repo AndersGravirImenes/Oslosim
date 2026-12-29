@@ -1,7 +1,8 @@
 # What the air does over Oslo: thermals and gentle lift or sink, worked out from the city map and the heights
-import numpy as np, json
+import numpy as np, json, os
 from PIL import Image
-D='/home/claude/site3/data/';X0,Y0,W,Hh=-7000,-8000,19000,16000
+from base import DATA
+D=str(DATA)+os.sep;X0,Y0,W,Hh=-7000,-8000,19000,16000
 im=np.asarray(Image.open(D+'map.webp').convert('RGB')).astype(int);H,Wd,_=im.shape
 q=np.asarray(Image.open(D+'rough.webp').convert('RGB')).astype(int);h=(q[:,:,0]*256+q[:,:,1])/25-20 # row 0 = south
 r,g,b=im[...,0],im[...,1],im[...,2]

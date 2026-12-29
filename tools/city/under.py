@@ -1,8 +1,8 @@
 import pickle,numpy as np,math,shapely,collections
 from shapely.geometry import LineString,Point,box
 from base import *
-out=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out'];R=pickle.load(open('roads2.pkl','rb'));roofs=pickle.load(open('roofs.pkl','rb'));dom=mm('dom_l')
-raw=pickle.load(open('/home/claude/build/raw.pkl','rb'))
+out=pickle.load(open(BUILD/'mid.pkl','rb'))['out'];R=pickle.load(open(BUILD/'roads2.pkl','rb'));roofs=pickle.load(open(BUILD/'roofs.pkl','rb'));dom=mm('dom_l')
+raw=pickle.load(open(BUILD/'raw.pkl','rb'))
 P=[o['p'] for o in out];T=shapely.STRtree(P);gr=lambda x,y:float(ground(x,y));B=box(X0+30,Y0+30,X0+W-30,Y0+H-30)
 hit=collections.defaultdict(list)
 for e in R['E']:
@@ -34,5 +34,5 @@ for k,L in hit.items():
             clr.append(h-(g+z));zz.append(z)
         m=float(np.median(clr));z=max(zz);rows.append((k,'through',a,e,m));c[('raised' if z>1 else 'ground',e['k']<=6,bool(e['f']&8),'below deck' if m<-1 else 'level' if m<2.6 else 'low' if m<4 else 'over')]+=1
 for q,n in sorted(c.items(),key=str):print(q,n)
-pickle.dump([(k,t,a,e['k'],e['f'],e['w'],m,P[k].representative_point().coords[0],P[k].area,raw and out[k].get('e'),out[k].get('m')) for k,t,a,e,m in rows],open('under.pkl','wb'))
+pickle.dump([(k,t,a,e['k'],e['f'],e['w'],m,P[k].representative_point().coords[0],P[k].area,raw and out[k].get('e'),out[k].get('m')) for k,t,a,e,m in rows],open(BUILD/'under.pkl','wb'))
 for r in sorted([r for r in rows if r[4] is not None and r[4]<2.6 and r[3]['k']<=6],key=lambda r:-r[2])[:25]:p=P[r[0]].representative_point();print(round(p.x),round(p.y),'k',r[3]['k'],'f',r[3]['f'],'overlap',round(r[2]),'area',round(P[r[0]].area),'clear',round(r[4],1),'zmax',round(max(r[3]['z']),1),out[r[0]]['e'],out[r[0]]['m'])

@@ -33,8 +33,10 @@ function spBrief(){
     go.append(el('kbd','','Enter'),el('span','',tr('Start sprint')));go.onclick=spStart;me.onclick=toMenu;B.append(go,me);c.append(B);
     return k=>{if(k==='Enter'||k==='Space'){spStart();return true}}})}
 
+let cdT=0,shotT=0;
 function spStart(){
   if(!st.ready)return;
+  clearTimeout(cdT);clearTimeout(shotT);cdT=shotT=0;
   card(null);S.mode='sprint';st.hold=false;
   Object.assign(G,{mode:'sprint',t:0,leg:0,cd:2.6,pos:-26,spd:0});
   pl.reset();pl.x=BI_S.x;pl.y=BI_S.y;pl.a=Math.atan2(BI.b,BI.a);pl.z=biZ(BI_S);pl.jump=true;
@@ -73,6 +75,7 @@ function pkBrief(){
 
 function pkStart(){
   if(!st.ready)return;
+  clearTimeout(cdT);clearTimeout(shotT);cdT=shotT=0;
   card(null);S.mode='penalty';st.hold=true;
   Object.assign(G,{mode:'penalty',shot:0,goals:0,aim:0,phase:'aim',ball:{u:41,v:0,z:.22,vu:0,vv:0,vz:0},gk:{v:0,tgt:0,dir:1}});
   pl.reset();pl.x=UL_SPOT.x-UL.a*1.8;pl.y=UL_SPOT.y-UL.b*1.8;pl.a=Math.atan2(UL.b,UL.a);pl.z=.35;pl.jump=true;
@@ -108,7 +111,7 @@ function tick(dt){
       const prev=Math.ceil(G.cd);G.cd-=dt;const n=Math.ceil(G.cd);
       if(n!==prev&&n>0)self.Sound?.tap?.();
       $('count').textContent=n>0?n:tr('Go!');$('count').style.opacity=1;
-      if(G.cd<=0){self.Sound?.crack?.();setTimeout(()=>$('count').style.opacity=0,500)}
+      if(G.cd<=0){self.Sound?.crack?.();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;$('count').style.opacity=0},500)}
       return}
     G.t+=dt;
     // Allow holding W / sprint OR rapid Space taps
@@ -121,7 +124,7 @@ function tick(dt){
     return}
   if(S.mode==='penalty'){
     if(G.phase==='aim'){
-      const dir=behind()?(O.touch.x<-.08?1:O.touch.x>.08?-1:0):O.inp.right-O.inp.left;
+      const dir=behind()?(O.touch.x<-.08?1:O.touch.x>.08?-1:0):O.inp.left-O.inp.right;
       if(dir)G.aim=Math.max(-1,Math.min(1,G.aim+dir*dt*2.1));
       else G.aim+=(Math.sin(S.t*2.4)*.95-G.aim)*Math.min(1,dt*1.2);
       G.gk.v+=(Math.sin(S.t*3.2)*1.2-G.gk.v)*Math.min(1,dt*4)}
@@ -133,7 +136,7 @@ function tick(dt){
         const saved=Math.abs(b.v-G.gk.v)<1.2;
         if(saved){self.Sound?.buzz?.();say('🧤 '+tr('Saved by goalie!'),1400)}
         else{G.goals++;self.Sound?.cheer?.();say('⚽ '+tr('GOAL!')+' ('+G.goals+'/'+G.shot+')',1600)}
-        setTimeout(()=>{
+        clearTimeout(shotT);shotT=setTimeout(()=>{shotT=0;
           if(S.mode!=='penalty')return;
           if(G.shot>=5){pkEnd();return}
           G.phase='aim';G.ball={u:41,v:0,z:.22,vu:0,vv:0,vz:0};G.gk.v=0},1250)}}}
@@ -169,7 +172,7 @@ function hud(){
     $('rh').style.display='';
     $('rhLeg').textContent='Bislett · '+(G.leg===0?tr('To the cone'):tr('Back to finish'));
     $('rhT').textContent=fmtT(G.t);
-    $('rhS').textContent=Math.round(G.spd*3.6)+' km/t · '+tr('Tap Space!');
+    $('rhS').textContent=Math.round(G.spd*3.6)+' '+tr('km/h')+' · '+tr('Tap Space!');
     return true}
   if(S.mode==='penalty'){
     $('rh').style.display='';
@@ -204,4 +207,4 @@ function key(k){
   return false}
 if($('bSprint'))$('bSprint').onclick=e=>{e.currentTarget.blur();spBrief()};
 if($('bPenalty'))$('bPenalty').onclick=e=>{e.currentTarget.blur();pkBrief()};
-return{G,BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,air,hud,hint,word,use,key,stop(){}}}
+return{G,BI_S,UL_SPOT,active,spBrief,pkBrief,tick,frame,air,hud,hint,word,use,key,stop(){clearTimeout(cdT);clearTimeout(shotT);cdT=shotT=0;$('count').style.opacity=0}}}

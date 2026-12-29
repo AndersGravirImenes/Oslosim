@@ -7,6 +7,7 @@ from PIL import Image
 from shapely.geometry import LineString,Polygon,Point
 from shapely.ops import unary_union
 from shapely import contains_xy
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]));from base import TMP
 S,O=[os.path.abspath(p)+'/data/' for p in sys.argv[1:3]];M=json.load(open(S+'meta.json'));X0,Y0,NX,NY,T=M['grid'];SP=T/512
 class Rd:
     def __init__(s,b):s.b=b;s.i=s.x=s.y=0
@@ -166,7 +167,7 @@ for l in t['lines']:
         if u:l['u']=u
 old=open(S+'transit.json').read();open(O+'transit.json','w').write(json.dumps(t,ensure_ascii=False,separators=(',',':') if '", "' not in old[:4000] and ', ' not in old[:300] else (', ',': ')))
 # ---- footbridges, platforms on the bridge, and buildings and roofs over the pit
-sq=sorted({f"{int((x-X0)//T)}_{int((y-Y0)//T)}" for P in PLACES for x,y in P['reg'].buffer(45).envelope.exterior.coords});here=os.path.dirname(os.path.abspath(__file__));subprocess.run(['node',here+'/feet.js',S+'..','/tmp/feet.json',*sq],check=True);F=json.load(open('/tmp/feet.json'))
+sq=sorted({f"{int((x-X0)//T)}_{int((y-Y0)//T)}" for P in PLACES for x,y in P['reg'].buffer(45).envelope.exterior.coords});here=os.path.dirname(os.path.abspath(__file__));ft=str(TMP/'feet.json');subprocess.run(['node',os.path.join(here,'feet.js'),S+'..',ft,*sq],check=True);F=json.load(open(ft))
 DONE=set();num=lambda v:(lambda w:(w.u(v),bytes(w.b))[1])(Wr())
 for k,rec in F.items():
     i,j=map(int,k.split('_'));f=f'b{i//3}_{j//3}.json';raw=open(O+f if (O+f) in DONE else S+f).read();tl=json.loads(raw);n=[a for a,_ in tl].index(k);b=bytearray(base64.b64decode(tl[n][1]));ox,oy=X0+i*T,Y0+j*T;ch=[]   # changes: from, to, new bytes

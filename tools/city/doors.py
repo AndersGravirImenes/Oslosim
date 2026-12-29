@@ -1,6 +1,7 @@
+from base import BUILD,DATA
 from rt import *
 import pickle,random,re
-random.seed(7);A,S=pickle.load(open('addr.pkl','rb'))
+random.seed(7);A,S=pickle.load(open(BUILD/'addr.pkl','rb'))
 import numpy as np
 from scipy.spatial import cKDTree
 A=[(float(a[0]),float(a[1]),a[2],a[3]) for a in A if re.match(r'^\d+ ?[A-Za-z]?$',a[3])];T=cKDTree([(a[0],a[1]) for a in A])
@@ -48,4 +49,4 @@ with sync_playwright() as p:
     b.close()
 import collections
 print(len(R[0]),len(R[1]),collections.Counter(r[4] for r in R[0]))
-json.dump({'p':R[0],'d':[r[:4] for r in R[1]]},open('/home/claude/site3/data/courier.json','w'),ensure_ascii=False,separators=(',',':'))
+json.dump({'p':R[0],'d':[r[:4] for r in R[1]]},open(DATA/'courier.json','w'),ensure_ascii=False,separators=(',',':'))

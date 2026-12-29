@@ -1,4 +1,4 @@
-import sys;sys.path.insert(0,'/home/claude/city')
+import base,sys
 from rt import *
 x,y=map(int,sys.argv[1:3])
 with sync_playwright() as p:

@@ -541,7 +541,7 @@ function tick(dt){
     const prev=Math.ceil(G.cd);G.cd-=dt;const n=Math.ceil(G.cd);
     if(n!==prev&&n>0)self.Sound?.tap?.();
     const ct=$('count');if(ct){ct.textContent=n>0?n:tr('Go!');ct.style.opacity=1}
-    if(G.cd<=0){self.Sound?.crack?.();setTimeout(()=>{const ct=$('count');if(ct)ct.style.opacity=0},450)}
+    if(G.cd<=0){self.Sound?.crack?.();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;const ct=$('count');if(ct)ct.style.opacity=0},450)}
     return}
   if(G.ev==='acro')tickAcro(dt);
   else if(G.ev==='pipe')tickPipe(dt);
@@ -716,4 +716,5 @@ function key(k){
   return false}
 
 if($('bSkiDie'))$('bSkiDie').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},onClick,use,key,stop(){G.actHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}
+let cdT=0;
+return{G,ENTRY,active,flying,menu,brief,startEvent,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},onClick,use,key,stop(){clearTimeout(cdT);cdT=0;G.actHeld=false;G.tour=false;G.fx=[];restoreWeather()}}}

@@ -88,7 +88,7 @@ function setupEvent(ev){
   G.pu=0;G.drops=0;G.combo=0;G.tgtV=(Math.random()<.5?-1:1)*2.5;G.tgtZ=1.8;
   const fl=ulFloor();
   if(ev==='freekick'||ev==='corners'){G.ball={u:ev==='freekick'?31:38,v:0,z:.22,vu:0,vv:0,vz:0};const p=ulW(G.ball.u,0);snapCam(p.x+UL_UX*10,p.y+UL_UY*10,fl+1.5,24,UL_A,.78)}
-  else if(ev==='keeper'){G.ball={u:36,v:0,z:.22,vu:0,vv:0,vz:0};G.endT=1.2;G.phase='ready';const p=ulW(48,0);snapCam(p.x,p.y,fl+1.5,24,UL_A+Math.PI,.80)}
+  else if(ev==='keeper'){G.ball={u:36,v:0,z:.22,vu:0,vv:0,vz:0};G.endT=1.2;G.phase='ready';const p=ulW(44,0);snapCam(p.x,p.y,fl+1.5,25,UL_A,.78)}
   else{G.ball={u:0,v:0,z:2.8,vu:0,vv:.5,vz:2.2};snapCam(UL_O.x,UL_O.y,fl+1.5,19,UL_A,.82)}}
 
 function startEvent(ev){if(!st.ready)return;card(null);G.ev=ev;ensureSummer();S.mode='ulplay';st.hold=true;setupEvent(ev);self.Sound?.whistle?self.Sound.whistle():self.Sound?.tap?.()}
@@ -128,7 +128,7 @@ function action(){
     G.phase='fly';G.shot++;const u0=G.ball.u,tv=G.aim*3.15;
     G.ball={u:u0,v:0,z:.22,vu:24,vv:tv*(24/(52-u0)),vz:G.ev==='freekick'?4.9:3.4};
     G.gkTgt=(Math.random()<.35?G.aim:[-1,0,1][Math.floor(Math.random()*3)])*2.6;self.Sound?.crack?.();return true}
-  else if(G.ev==='keeper'){G.gkV=clamp(G.gkV+steerX()*1.8,-3.1,3.1);self.Sound?.tap?.();return true}
+  else if(G.ev==='keeper'){G.gkV=clamp(G.gkV-steerX()*1.8,-3.1,3.1);self.Sound?.tap?.();return true}
   else{
     if(G.ball.z<=2.4&&Math.abs(G.ball.v-G.pu)<2.2){G.ball.vz=5.6+Math.random()*.8;G.ball.vv=(G.ball.v-G.pu)*2+(Math.random()-.5)*1.4;
       G.combo++;const g=40*Math.min(6,G.combo);G.pts+=g;self.Sound?.safe?.();flashMsg(tr('KEEP UP!')+' ×'+G.combo+' (+'+g+')',600);return true}}

@@ -1,5 +1,6 @@
-import re
-D='/home/claude/site3/'
+import os,re
+from base import ROOT
+D=str(ROOT)+os.sep
 def edit(f,L):
     s=open(D+f).read()
     for a,b,*n in L:

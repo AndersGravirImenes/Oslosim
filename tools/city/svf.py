@@ -4,7 +4,7 @@ import pickle,cv2,shapely,time
 from numba import njit
 from scipy.ndimage import distance_transform_edt,gaussian_filter
 from multiprocessing import Pool
-mid=pickle.load(open('/home/claude/build/mid.pkl','rb'));BP=[o['p'] for o in mid['out'] if o['s']!=7 and o['m']<3];BT=shapely.STRtree(BP);dom=mm('dom_l');grid=mm('grid')
+mid=pickle.load(open(BUILD/'mid.pkl','rb'));BP=[o['p'] for o in mid['out'] if o['s']!=7 and o['m']<3];BT=shapely.STRtree(BP);dom=mm('dom_l');grid=mm('grid')
 M=96
 @njit(cache=True)
 def run(S,G,M,SP):

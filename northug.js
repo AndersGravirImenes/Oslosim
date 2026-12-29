@@ -170,7 +170,7 @@ function tick(dt){
     const prev=Math.ceil(G.cd);G.cd-=dt;const n=Math.ceil(G.cd);
     if(n!==prev&&n>0)self.Sound?.tap?.();
     const ct=$('count');if(ct){ct.textContent=n>0?n:tr('Go!');ct.style.opacity=1}
-    if(G.cd<=0){(self.Sound?.gun||self.Sound?.crack)?.();setTimeout(()=>{const c=$('count');if(c)c.style.opacity=0},450)}
+    if(G.cd<=0){(self.Sound?.gun||self.Sound?.crack)?.();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;const c=$('count');if(c)c.style.opacity=0},450)}
     return}
   G.t+=dt;
   const sx=steerX(),sy=steerY();
@@ -352,4 +352,5 @@ addEventListener('keydown',e=>{
   if(S.mode==='ntplay'&&!e.repeat&&(e.code==='KeyA'||e.code==='KeyD'||e.code==='ArrowLeft'||e.code==='ArrowRight'))onPoleKey(e.code)});
 addEventListener('keyup',e=>{if(e.code==='Space')G.spaceHeld=false});
 if($('bNorthug'))$('bNorthug').onclick=e=>{e.currentTarget.blur();menu()};
-return{G,ENTRY,active,flying,menu,start,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},use,key,stop(){G.actHeld=false;G.spaceHeld=false;G.fx=[];restoreWeather()}}}
+let cdT=0;
+return{G,ENTRY,active,flying,menu,start,air,tick,frame,hud,mini,map,hint,word,actLabel,setAct:v=>{G.actHeld=!!v},use,key,stop(){clearTimeout(cdT);cdT=0;G.actHeld=false;G.spaceHeld=false;G.fx=[];restoreWeather()}}}

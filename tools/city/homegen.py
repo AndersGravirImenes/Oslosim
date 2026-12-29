@@ -1,5 +1,6 @@
 # The recipe for a house: simple parts in the house's own axes. u along the street front from the left corner, v into the plot, z above the sea
 import json
+from base import DATA
 C=dict(wall='#ad7269',low='#a4675f',trim='#b0766d',dark='#6e403b',frame='#e4e6e6',glass='#2a3238',slate='#7f8785',green='#66806a',black='#1d1d1f',orn='#a9adb4',brick='#9a7568',chim='#7d6d6a',metal='#7e8589',iron='#17171a',door='#46627d',stone='#6b6763',gdoor='#b9b5ab',lamp='#ffc873',ridge='#6b4f49',plain='#97a09d')
 PAL=list(C);P=[];ci=lambda c:PAL.index(c);r=lambda v:round(v,3)
 def box(c,u0,u1,v0,v1,z0,z1,m=23):P.append([ci(c),m,r(u0),r(u1),r(v0),r(v1),r(z0),r(z1)])
@@ -128,4 +129,4 @@ P2=P;P=[]
 box('wall',-2.7,.6,16.45,21.6,49.8,54.55);box('metal',-2.85,.75,16.3,21.75,54.5,54.66);box('gdoor',-2.3,.2,16.38,16.5,51.6,53.95)
 for k in range(5):box('stone',-2.3,.2,16.37,16.4,52.0+k*.4,52.03+k*.4)
 H.append({'t':'6_9','c':[-761.3,1896.7],'o':[-751,1880.6],'a':29.85,'pal':[C[k] for k in PAL],'parts':P})
-json.dump(H,open('/home/claude/site3/data/homes.json','w'),separators=(',',':'));print(len(P2),'parts',len(open('/home/claude/site3/data/homes.json').read()))
+F=DATA/'homes.json';json.dump(H,open(F,'w'),separators=(',',':'));print(len(P2),'parts',len(open(F).read()))

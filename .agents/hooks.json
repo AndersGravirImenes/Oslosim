@@ -1,0 +1,30 @@
+{
+  "oslo-safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "oslo-js-syntax-check": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/syntax-check.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

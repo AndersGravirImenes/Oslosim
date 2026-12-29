@@ -1,10 +1,12 @@
-import sys;sys.argv=['x']
-exec(open('legs.py').read().split("if __name__")[0])
+import os,sys;from pathlib import Path as _P;sys.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import BUILD,DATA,bfile
+sys.argv=['x']
+exec(open(_P(__file__).with_name('legs.py')).read().split("if __name__")[0])
 import shapely
 from shapely import STRtree,Point
 CH=['opera','palace','mono','maj','ull','hans','olaf','bot','eke','munch','hall']
 NM=dict(opera='Opera House',palace='Royal Palace',mono='the Monolith',maj='Majorstuen',ull='Ullevaal Stadion',hans='St. Hanshaugen',olaf='Olaf Ryes plass',bot='Botanical Garden',eke='Ekebergparken',munch='Munch Museum',hall='City Hall')
-mid=pickle.load(open('mid.pkl','rb'));bt=STRtree([o['p'] for o in mid['out']])
+mid=pickle.load(open(bfile('mid.pkl'),'rb'));bt=STRtree([o['p'] for o in mid['out']])
 es=[e for e in RD['E'] if e['k']<=8 and not e['f']&4];zt_=STRtree([LineString(e['c']) for e in es])
 def zat(x,y):
     P=Point(x,y);ix=zt_.query(P,'dwithin',distance=1.5);b=0
@@ -55,7 +57,7 @@ for a,b in zip(CH[:-1],CH[1:]):
     for m in('foot','skate','bike','car','pt','pts'):tot[m]+=r[m][0]
     tot['best']+=min(r[m][0] for m in('bike','car','pt','pts'))
 print({k:round(v/60,1) for k,v in tot.items()},'km',sum(l['km'] for l in legs))
-D='/home/claude/site3/data/'
+D=str(DATA)+os.sep
 json.dump(dict(legs=legs),open(D+'race.json','w'),ensure_ascii=False,separators=(',',':'))
 o=[]
 for l in lines:

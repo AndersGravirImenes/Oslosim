@@ -22,8 +22,8 @@ $('bApp').onclick=()=>{if(IOS){if(M.firstChild)M.textContent='';else tell('Tap S
   if(!/Android/.test(UA)||file&&!ask)return load();if(ask)return install();if(wait)return;
   at=performance.now();tell('The browser is getting ready to install. It can take half a minute …');wait=setTimeout(()=>{wait=0;file=true;tell(NOT)},45000)};
 show();
-// in the apps (ios/, android/) the whole city is there already, and the log-in cannot find its way back yet
-if(self.OSLO_APP){$('account').style.display='none';return}
+// in the apps (ios/, android/) the whole city is there already; older app builds without the bridge keep log-in off
+if(self.OSLO_APP){if(!self.OSLO_APP_BRIDGE)$('account').style.display='none';return}
 const gone=()=>self.OSLO?.say('No network. The parts of the city you have been to still work',4200);addEventListener('offline',gone);
 // not while working on the game on one's own computer, unless the address ends with ?app
 const own=/^(localhost|127\.|\[::1\])/.test(location.hostname)&&!/[?&]app\b/.test(location.search);

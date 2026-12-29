@@ -2,7 +2,7 @@
 from base import *
 from PIL import Image
 import glob,os
-D='/home/claude/site3/data';g=np.load('grid.npy');im=np.load('imp.npy');s=np.load('sky.npy')
+D=str(DATA);g=np.load(BUILD/'grid.npy');im=np.load(BUILD/'imp.npy');s=np.load(BUILD/'sky.npy')
 for f in glob.glob(D+'/h*.webp')+glob.glob(D+'/s*.webp'):os.remove(f)
 A=B=0
 for I in range(7):

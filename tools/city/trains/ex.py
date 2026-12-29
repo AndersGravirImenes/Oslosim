@@ -1,7 +1,9 @@
 # train routes, their tracks and station entrances from the OpenStreetMap extract
 import osmium,pickle,collections,numpy as np
-exec(open('/home/claude/build/ex1.py').read().split("LB=")[0].replace('import osmium,','import '))
-F='/home/claude/osm/Oslo.osm.pbf';rel=[];need=set();wn=set()
+import sys as _s;from pathlib import Path as _P;_s.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import EXTRACT,OSM_PBF,BUILD
+exec(open(EXTRACT/'ex1.py').read().split("LB=")[0].replace('import osmium,','import '))
+F=str(OSM_PBF);rel=[];need=set();wn=set()
 class R(osmium.SimpleHandler):
     def relation(s,r):
         t={k.k:k.v for k in r.tags}
@@ -23,7 +25,7 @@ class H(osmium.SimpleHandler):
         if w.id in wn and 'railway' in t and t['railway']!='platform':ways[w.id]=([n.ref for n in w.nodes],c,t)
         if t.get('railway')=='platform' and t.get('subway')!='yes' and t.get('tram')!='yes':plat.append((c,t))
 H().apply_file(F,locations=True);P=lambda c:proj(np.array(c))
-pickle.dump((rel,{k:(tuple(P([v[0]])[0]),v[1]) for k,v in nodes.items()},{k:(v[0],P(v[1]),v[2]) for k,v in ways.items()},[(tuple(P([e[0]])[0]),e[1]) for e in ent],[(tuple(P([e[0]])[0]),e[1]) for e in sta],[(P(c),t) for c,t in plat]),open('tog.pkl','wb'))
+pickle.dump((rel,{k:(tuple(P([v[0]])[0]),v[1]) for k,v in nodes.items()},{k:(v[0],P(v[1]),v[2]) for k,v in ways.items()},[(tuple(P([e[0]])[0]),e[1]) for e in ent],[(tuple(P([e[0]])[0]),e[1]) for e in sta],[(P(c),t) for c,t in plat]),open(BUILD/'tog.pkl','wb'))
 I=lambda p:-7000<p[0]<12000 and -8000<p[1]<8000
 for q,t in sorted(((P([e[0]])[0],e[1]) for e in sta),key=lambda e:e[1].get('name','')):
     if I(q):print(t.get('name'),q.round(),t.get('railway'))

@@ -58,6 +58,6 @@ export async function mcp(req, home) {
   const ok = result => out({ jsonrpc: '2.0', id: q.id, result });
   if (q.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(q.params?.protocolVersion) ? q.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'oslo-simulator-house', title: 'Oslo Simulator: your house', version: '1.0.0' }, instructions: HELP });
   if (q.method === 'ping') return ok({}); if (q.method === 'tools/list') return ok({ tools: TOOLS });
-  if (q.method === 'tools/call') { if (!TOOLS.some(v => v.name === q.params?.name)) return wrong(q.id, -32602, 'No such tool'); return ok(await run(q.params.name, q.params.arguments, home)); }
+  if (q.method === 'tools/call') { if (!TOOLS.some(v => v.name === q.params?.name)) return wrong(q.id, -32602, 'No such tool'); if (home.render && !home.render()) return refuse(429, 'Too fast. Wait a minute'); return ok(await run(q.params.name, q.params.arguments, home)); }
   return wrong(q.id, -32601, 'Not found');
 }

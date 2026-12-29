@@ -8,5 +8,5 @@
   "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "City" }, { "name": "HOMES", "class_name": "Homes" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["City"] }, { "tag": "v2", "new_sqlite_classes": ["Homes"] }],
   // The only web pages that may use the shared records
-  "vars": { "PAGES": "https://akselfridstrom-dotcom.github.io https://oslosim.no https://www.oslosim.no", "GAME": "https://akselfridstrom-dotcom.github.io/Oslosim/" }
+  "vars": { "PAGES": "https://akselfridstrom-dotcom.github.io https://oslosim.no https://www.oslosim.no oslo://app https://appassets.androidplatform.net", "GAME": "https://akselfridstrom-dotcom.github.io/Oslosim/" }
 }

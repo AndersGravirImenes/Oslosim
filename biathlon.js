@@ -19,7 +19,9 @@ const G={uiEl:null,cv:null,ctx:null,ev:EVENTS[0],phase:'ski',lap:1,dist:0,lapLen
 function store(){if(!mem.biathlon)mem.biathlon={best:0,runs:0};return mem.biathlon}
 function slopeAt(d){return Math.sin(d/lapRatio()*Math.PI*2)*0.7+Math.sin(d/lapRatio()*Math.PI*4)*0.3}
 const lapRatio=()=>G.lapLen;
+let shotT=0;
 function setupEvent(id){
+  clearTimeout(shotT);shotT=0;
   const ev=EVENTS.find(e=>e.id===id)||EVENTS[0];
   Object.assign(G,{ev,phase:'ski',lap:1,dist:0,lapLen:100,t:0,penTime:0,speed:5,stamina:100,bpm:94,tuck:false,poleSide:0,poleCd:0,
     shotsLeft:5,targets:[0,0,0,0,0],hits:0,misses:0,aimX:0.5,aimY:0.5,hold:false,wind:(Math.random()-.5)*2.2,shootIdx:0,msg:'',msgT:0,score:0});
@@ -53,7 +55,7 @@ function fireShot(){
   if(hit>=0){G.targets[hit]=1;G.hits++;G.msg=tr('Hit!');G.msgT=0.7;self.Sound?.safe?.()}
   else{G.misses++;G.penTime+=G.ev.penSec;G.msg=tr('Miss!')+' +'+G.ev.penSec+' s';G.msgT=0.9;self.Sound?.gun?.()}
   if(G.shotsLeft<=0){
-    setTimeout(()=>{
+    clearTimeout(shotT);shotT=setTimeout(()=>{shotT=0;
       if(S.mode!=='biplay')return;
       if(G.lap>=G.ev.laps)finishGame();
       else{G.lap++;G.dist=0;G.phase='ski';G.bpm=Math.max(92,G.bpm-14);renderHud()}
@@ -281,4 +283,5 @@ function key(k){
   return false;
 }
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30)return;c.fillStyle='#1d4ed8';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
-return{G,ENTRY,active:()=>/^bi(menu|play|done)$/.test(S.mode),flying:()=>false,air:()=>null,menu,openHash,start:startEvent,tick,frame:()=>{},hud:()=>S.mode==='biplay',mini:()=>{},map,hint:()=>'',word:()=>'',actLabel:()=>'',setAct:()=>{},use:()=>false,key,stop(){if(G.uiEl)G.uiEl.style.display='none';G.hold=false;G.tuck=false}}}
+const active=()=>/^bi(menu|play|done)$/.test(S.mode),flying=()=>active();
+return{G,ENTRY,active,flying,air:()=>null,menu,openHash,start:startEvent,tick,frame:()=>{},hud:()=>S.mode==='biplay',mini:()=>{},map,hint:()=>'',word:()=>'',actLabel:()=>'',setAct:()=>{},use:()=>false,key,stop(){clearTimeout(shotT);shotT=0;if(G.uiEl)G.uiEl.style.display='none';G.hold=false;G.tuck=false}}}

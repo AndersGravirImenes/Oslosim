@@ -1,9 +1,10 @@
 # Call addresses for the Ambulance game: beside a street that cars can use, checked in the running game
+from base import BUILD,DATA
 from rt import *
 import pickle,random,re,math
-random.seed(11);A,S=pickle.load(open('addr.pkl','rb'))
+random.seed(11);A,S=pickle.load(open(BUILD/'addr.pkl','rb'))
 HO=[(-740,2947),(-1918,4306),(2355,3231),(-168,2611),(-2533,2957)]
-m=json.load(open('/home/claude/site3/data/meta.json'));X0,Y0,NX,NY,T=m['grid']
+m=json.load(open(DATA/'meta.json'));X0,Y0,NX,NY,T=m['grid']
 A=[(float(a[0]),float(a[1]),a[2],a[3]) for a in A if re.match(r'^\d+ ?[A-Za-z]?$',a[3])]
 A=[a for a in A if min(math.hypot(a[0]-h[0],a[1]-h[1]) for h in HO)<3000 and X0+60<a[0]<X0+NX*T-60 and Y0+60<a[1]<Y0+NY*T-60]
 random.shuffle(A)
@@ -33,6 +34,6 @@ with sync_playwright() as p:
             if pg.evaluate(f"()=>{{OSLO.tick(.01);return[-499,0,499].every(a=>[-499,0,499].every(b=>OSLO.world.ready({X}+a,{Y}+b)))}}"):break
             time.sleep(.05)
         o,n=pg.evaluate(JS,G[(tx,ty)]);R+=o;no.update(n);print(round(time.time()-T0),tx,ty,len(G[(tx,ty)]),len(o),flush=True)
-        json.dump(R,open('amb/doors.json','w'),ensure_ascii=False)
+        (BUILD/'amb').mkdir(exist_ok=True);json.dump(R,open(BUILD/'amb'/'doors.json','w'),ensure_ascii=False)
     b.close()
 print('done',len(R),dict(no),L[:3])

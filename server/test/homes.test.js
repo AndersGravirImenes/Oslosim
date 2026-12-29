@@ -34,6 +34,9 @@ test('login', { skip }, async () => {
   const nv = rnd(), na = await begin('google', nv, 'oslosim://login'); assert.ok(na instanceof URL, String(na)); nonce = na.searchParams.get('nonce');
   const nto = await finish('google', 'kari', na.searchParams.get('state')); assert.ok(String(nto).startsWith('oslosim://login#login='), String(nto));
   assert.match((await call('POST', '/login/done', '', { code: nto.split('=')[1], verifier: nv })).token, /^[0-9a-f]{64}$/);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'oslo://app')).s, 200);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'https://appassets.androidplatform.net')).s, 200);
+  assert.equal((await call('GET', '/me', k.token, undefined, 'https://evil.example')).s, 403);
   // the code is worth nothing without the page's own secret, and works once
   const v = rnd(), a = await begin('google', v); nonce = a.searchParams.get('nonce'); const st = a.searchParams.get('state'), code = (await finish('google', 'kari', st)).split('=')[1]; assert.equal(await finish('google', 'kari', st), 400);
   assert.equal((await call('POST', '/login/done', '', { code, verifier: rnd() })).s, 403); assert.equal((await call('POST', '/login/done', '', { code, verifier: v })).s, 403);
@@ -123,4 +126,39 @@ test('deleting the account', { skip }, async () => {
   // the same person can come back, with nothing left. Logging out forgets the token, and an Apple that does not answer stops nothing
   const again = (await enter('liv', 'apple')).token; assert.equal((await call('GET', '/me', again)).home, null); deaf = true; ended = []; assert.equal((await call('DELETE', '/me', again)).s, 200); deaf = false; assert.equal(ended.length, 1); assert.equal((await call('GET', '/me', again)).s, 401);
   ended = []; assert.equal((await call('DELETE', '/me', p)).s, 200); assert.equal(ended.length, 0); assert.equal((await call('GET', '/homes')).homes.length, 0);
+});
+test('serve.js ignores spoofed X-Forwarded-For without TRUST_PROXY=1', async () => {
+  const { spawn } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const net = await import('node:net');
+  const { fileURLToPath } = await import('node:url');
+  const dir = mkdtempSync(path.join(tmpdir(), 'oslo-xff-'));
+  const port = await new Promise(ok => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
+  const srvUrl = fileURLToPath(new URL('../node/serve.js', import.meta.url));
+  const child = spawn(process.execPath, [srvUrl], {
+    env: { ...process.env, PORT: String(port), PUBLIC_URL: `http://127.0.0.1:${port}`, DATABASE: path.join(dir, 'homes.db'), PAGES: PAGE, PER_MINUTE: '3', TRUST_PROXY: '0' },
+    stdio: 'ignore',
+  });
+  try {
+    let up = false;
+    for (let i = 0; i < 40; i++) {
+      if (await fetch(`http://127.0.0.1:${port}/status`).then(r => r.ok, () => false)) { up = true; break; }
+      await new Promise(r => setTimeout(r, 100));
+    }
+    assert.ok(up, 'serve.js failed to start');
+    const req = ip => fetch(`http://127.0.0.1:${port}/homes`, { headers: { Origin: PAGE, 'X-Forwarded-For': ip } }).then(r => r.status);
+    assert.equal(await req('10.0.0.1'), 200);
+    assert.equal(await req('10.0.0.2'), 200);
+    assert.equal(await req('10.0.0.3'), 200);
+    assert.equal(await req('10.0.0.4'), 429);
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      const done = new Promise(r => child.once('exit', r));
+      child.kill('SIGTERM');
+      await done;
+    }
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
 });
