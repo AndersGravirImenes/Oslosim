@@ -1,10 +1,12 @@
 // The game as an Android app: one web view, and the whole city inside the app (see build.gradle). The game itself is the same files as on oslosim.no.
 package no.oslosim.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
@@ -37,14 +39,13 @@ import java.util.Map;
 public class Game extends Activity {
     // an address Google keeps free for files inside apps. It is never looked up on the network
     private static final String HOST = "appassets.androidplatform.net", START = "https://" + HOST + "/";
-    private static final int PICK_FILE = 4102;
+    private static final int PICK_FILE = 4102, ASK_PLACE = 4103;
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "json", "application/json", "webmanifest", "application/manifest+json",
         "webp", "image/webp", "png", "image/png", "jpg", "image/jpeg", "woff2", "font/woff2", "woff", "font/woff", "ttf", "font/ttf");
     private static Update update; // one for the whole app, also when the window is made again
     private WebView web;
     private ValueCallback<Uri[]> filePick;
-    private Uri camOut;
-    private File camFile;
+    private GeolocationPermissions.Callback place; private String placeFor; // waits for the answer from the player
 
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
@@ -56,70 +57,73 @@ public class Game extends Activity {
             ConnectivityManager net = getSystemService(ConnectivityManager.class); Update u = update;
             new Thread(() -> { try { Log.i("OsloSim", "new version ready: " + u.fetch("https://oslosim.no/", net::isActiveNetworkMetered)); } catch (IOException | RuntimeException e) { Log.i("OsloSim", "no new version: " + e); } }).start();
         } catch (IOException e) { Log.w("OsloSim", "only the game that came with the app", e); }
-        open();
-        handleLogin(getIntent());
+        open(login(getIntent()));
     }
 
-    private void open() {
+    private void open(String at) {
         web = new WebView(this); web.setBackgroundColor(getColor(R.color.ground));
+        // the field for the player's name made phones offer payment cards; nothing in the game is for autofill, and login is in the browser
+        web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(true);
         web.setWebViewClient(new Files());
         web.setWebChromeClient(new Chrome());
-        setContentView(web); web.loadUrl(START);
+        setContentView(web); web.loadUrl(START + at);
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        handleLogin(intent);
+        String at = login(intent); if (at.isEmpty()) return;
+        // the game reads the code when it starts, and a new # alone does not start it again
+        WebView was = web; open(at); was.destroy();
     }
 
-    private void handleLogin(Intent intent) {
-        if (intent == null || web == null) return;
-        Uri d = intent.getData();
-        if (d != null && "oslosim".equals(d.getScheme()) && "login".equals(d.getHost())) {
-            String q = d.getEncodedQuery(), f = d.getEncodedFragment();
-            String url = START + (q != null && !q.isEmpty() ? "?" + q : "") + (f != null && !f.isEmpty() ? "#" + f : "");
-            web.loadUrl(url);
-        }
+    // the code from oslosim://login#login=…, or nothing
+    private static String login(Intent intent) {
+        Uri d = intent == null ? null : intent.getData(); if (d == null || !"oslosim".equals(d.getScheme()) || !"login".equals(d.getHost())) return "";
+        String f = String.valueOf(d.getEncodedFragment()); return f.matches("login=([0-9a-f]{64}|no)") ? "#" + f : "";
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (req == PICK_FILE && filePick != null) {
             Uri[] out = res == RESULT_OK ? WebChromeClient.FileChooserParams.parseResult(res, data) : null;
-            if (res == RESULT_OK && (out == null || out.length == 0) && camOut != null && camFile != null && camFile.length() > 0) {
-                out = new Uri[] { camOut };
-            }
+            // the camera app puts the photo in our file and often answers with nothing
+            if (res == RESULT_OK && (out == null || out.length == 0 || out[0] == null)) out = Shot.file(this).length() > 0 ? new Uri[] { Shot.AT } : null;
             filePick.onReceiveValue(out);
             filePick = null;
-            camOut = null;
-            camFile = null;
             return;
         }
         super.onActivityResult(req, res, data);
     }
 
+    private boolean may(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+    private boolean mayPlace() { return may(Manifest.permission.ACCESS_FINE_LOCATION) || may(Manifest.permission.ACCESS_COARSE_LOCATION); }
+    private void answerPlace(boolean yes) { GeolocationPermissions.Callback cb = place; place = null; if (cb != null) cb.invoke(placeFor, yes, false); }
+    @Override public void onRequestPermissionsResult(int req, String[] what, int[] got) {
+        super.onRequestPermissionsResult(req, what, got); if (req == ASK_PLACE) answerPlace(mayPlace());
+    }
+
     private final class Chrome extends WebChromeClient {
         @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
-            cb.invoke(origin, origin != null && origin.startsWith(START), false);
+            boolean ours = origin != null && HOST.equals(Uri.parse(origin).getHost()); if (!ours || mayPlace()) { cb.invoke(origin, ours, false); return; }
+            answerPlace(false); place = cb; placeFor = origin; // from Android 12 both must be asked for together
+            requestPermissions(new String[] { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, ASK_PLACE);
         }
+        @Override public void onGeolocationPermissionsHidePrompt() { place = null; }
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
             if (filePick != null) filePick.onReceiveValue(null);
             filePick = cb;
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
             pick.setType("image/*");
-            camFile = new File(getCacheDir(), "capture.jpg");
-            if (camFile.exists()) camFile.delete();
-            camOut = Uri.parse("content://no.oslosim.app.photo/capture.jpg");
-            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            cam.putExtra(MediaStore.EXTRA_OUTPUT, camOut);
-            cam.setClipData(ClipData.newRawUri("", camOut));
-            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Shot.file(Game.this).delete();
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, Shot.AT).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            cam.setClipData(ClipData.newRawUri("", Shot.AT));
+            if (params.isCaptureEnabled()) try { startActivityForResult(cam, PICK_FILE); return true; } catch (ActivityNotFoundException e) { /* no camera app: pick a photo instead */ }
             Intent chooser = Intent.createChooser(pick, "Choose photo");
             chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { cam });
             try { startActivityForResult(chooser, PICK_FILE); return true; }
-            catch (ActivityNotFoundException e) { filePick = null; camOut = null; camFile = null; cb.onReceiveValue(null); return false; }
+            catch (ActivityNotFoundException e) { filePick = null; cb.onReceiveValue(null); return false; }
         }
     }
 
@@ -145,7 +149,7 @@ public class Game extends Activity {
         }
 
         // the phone may close the page to free memory while the app is in the background
-        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { open(); v.destroy(); return true; }
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { open(""); v.destroy(); return true; }
     }
 
     private static WebResourceResponse answer(int code, String why, String type, InputStream in) {
@@ -172,7 +176,8 @@ public class Game extends Activity {
 
     // back leaves the privacy page. In the game it puts the app away, and the city is still there on return
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    // a paused page does not hear the answer about the position, and asks again
+    @Override protected void onPause() { if (place == null) web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @Override protected void onDestroy() { super.onDestroy(); ((android.view.ViewGroup) web.getParent()).removeView(web); web.destroy(); }
 }

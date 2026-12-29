@@ -8,7 +8,7 @@ A browser game set in a true-scale model of Oslo, seen from above. Walk, cycle, 
 - **Ambulance:** ten minutes to bring patients from real street addresses to Oslo's hospitals, with traffic that gives way to the siren.
 - **Fire service:** ten minutes in the fire engine to put out fires across Oslo with the roof water cannon, refilling at the city's five fire stations.
 - **Paraglider:** take off from Holmenkollen, find rising air and land on a mark.
-- **Build your home:** pick a house in the city, change it and fill the garden. Houses are saved in your own browser; you only log in with Google when you want to claim one and show it to everyone.
+- **Build your home:** pick a house in the city, change it and fill the garden. Houses are saved in your own browser; you only log in when you want to claim one and show it to everyone.
 
 ## Run it
 
@@ -38,11 +38,13 @@ Players type a name to begin. Each name's best results are saved in the player's
 
 `server/src/homes.js` keeps the houses that people show to everyone, in a Durable Object of its own (`Homes`).
 
-- Anyone who logs in with Google may take one free house, their own or not. First come, first served.
+- Anyone who logs in may take one free house, their own or not. First come, first served.
 - Only a hash of the account and the house itself are stored. No name, e-mail or address is asked for.
 - `house.js` holds the rules for a design. The page and the server use the same file.
 - `server/src/mcp.js` lets an AI build: the owner gets an address under `/mcp/` in the builder and adds it to their AI as an MCP server. It can look, try a design, save it and undo, for that one house. With the style `custom` it builds a real house from photos, part by part; the photos stay with the AI. `picture.js` draws what the AI sees, from the same shapes as the game.
 - Secrets, set with `wrangler secret put`: `GOOGLE_ID`, `GOOGLE_SECRET`, `ID_SALT`, `ADMIN_KEY`. Facebook login is written too, and is off until `FACEBOOK_ID` and `FACEBOOK_SECRET` are set; then one person can take a house with each, and `privacy.html` must mention it. A login without its secrets is not offered. In Google Cloud, make an OAuth client of the type Web application with the return address `https://<the server>/login/google/svar`. Only the scope `openid` is used.
+- Apple login is off until `APPLE_ID` (a Services ID), `APPLE_TEAM`, `APPLE_KEY_ID` and `APPLE_KEY` are set. They need a paid Apple developer account: make an App ID with Sign in with Apple, a Services ID with the return address `https://<the server>/login/apple/svar`, and a key for it. `APPLE_KEY` is the text of the `.p8` file on one line, without the first and last line. Here too one person can take a house with each login. The App Store asks for a choice like this beside Google.
+- "Delete my account" (`DELETE /me`) removes the house, the photos and approved fronts, the AI address, the reports and every login of that account, and asks Apple to end the connection. Put the server out before the page when this changes.
 - Houses that three people report are hidden. `POST /admin` with `Authorization: Bearer <ADMIN_KEY>` and `{"do":"list"}`, or `show`, `hide` or `remove` with an `id`, handles them.
 - The houses can also run on an ordinary Linux server, without Cloudflare: `server/node/serve.js`, with `server/node/oslosim-hus.service` as an example. That is what runs at `hus.oslosim.no`, the address `build.js` uses; `OSLO_HOMES` in the page overrides it.
 - Tests: in `server/`, run `node dev/homes.js` (or `node dev/homes.js --node` for the Linux version), and `node --test test/homes.test.js` in another terminal.

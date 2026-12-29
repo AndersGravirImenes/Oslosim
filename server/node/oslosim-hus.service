@@ -16,7 +16,7 @@ RuntimeDirectoryMode=0750
 WorkingDirectory=/opt/oslosim/server
 Environment=SOCKET=/run/oslosim-hus/http.sock NODE_OPTIONS=--max-old-space-size=160 DATABASE=/var/lib/oslosim-hus/homes.db PUBLIC_URL=https://hus.oslosim.no
 Environment="PAGES=https://oslosim.no https://www.oslosim.no https://akselfridstrom-dotcom.github.io oslo://app https://appassets.androidplatform.net"
-# GOOGLE_ID, GOOGLE_SECRET, ID_SALT and ADMIN_KEY, one on each line, and WORK_KEY to let players send photos of buildings. Readable by root only
+# GOOGLE_ID, GOOGLE_SECRET, ID_SALT and ADMIN_KEY, one on each line, APPLE_ID, APPLE_TEAM, APPLE_KEY_ID and APPLE_KEY to offer Apple too, and WORK_KEY to let players send photos of buildings. Readable by root only
 EnvironmentFile=/etc/oslosim-hus.env
 ExecStart=/usr/local/bin/node --disable-warning=ExperimentalWarning node/serve.js
 Restart=on-failure

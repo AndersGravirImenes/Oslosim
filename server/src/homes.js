@@ -1,5 +1,5 @@
 // Houses that people have built in the city, seen by everyone. Separate from the records: its own Durable Object, its own tables.
-// Anyone who logs in with Google (or Facebook, when its secrets are set) may take one free house, their own or not: first come, first served.
+// Anyone who logs in with Google (or Apple or Facebook, when their secrets are set) may take one free house, their own or not: first come, first served.
 // The login only tells accounts apart. No name, e-mail or address is asked for or kept: only a hash of the account.
 import { DurableObject } from 'cloudflare:workers';
 import House from '../../house.js';
@@ -12,6 +12,7 @@ const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')
 const hash = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 const secret = (n = 32) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const pages = env => env.PAGES.split(/[\s,]+/);
 const ipOf = req => req.headers.get('CF-Connecting-IP') || '';
 const esc = s => String(s).replace(/[&"<>\x00]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', '\x00': '' }[c]));
@@ -36,22 +37,43 @@ function sound(h) {
 
 // ---------- the services outside. Each address can be changed, so the tests can bring their own
 const ask = async (url, o = {}) => { let r; try { r = await fetch(url, { ...o, signal: AbortSignal.timeout(8000) }); } catch { throw new No(502, 'A service we need did not answer. Try again'); } return r; };
+// Google and Apple answer with a signed note about who it is
+async function signed(name, token, keysAt, aud, iss, nonce) {
+  const no = () => new No(403, name + ' did not confirm the login'), [h, b, s] = String(token || '').split('.'); if (!s) throw no();
+  const txt = v => JSON.parse(new TextDecoder().decode(b64(v))), head = txt(h), c = txt(b);
+  let cached = jwks.get(keysAt), jwk = cached && Date.now() - cached.at < 5 * MIN ? cached.keys.find(k => k.kid === head.kid) : null;
+  if (!jwk) { const keys = (await (await ask(keysAt)).json()).keys; if (Array.isArray(keys)) { jwks.set(keysAt, { at: Date.now(), keys }); jwk = keys.find(k => k.kid === head.kid); } }
+  if (!jwk || head.alg !== 'RS256') throw no();
+  const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), new TextEncoder().encode(h + '.' + b));
+  if (!ok || c.aud !== aud || !iss.includes(c.iss) || !(c.exp * 1000 > Date.now() - 30e3) || c.nonce !== nonce || !c.sub) throw no();
+  return c.sub;
+}
+// Apple has no fixed secret: we sign a short-lived one with the key from the developer account. APPLE_KEY is the .p8 file, also as one line without its first and last
+async function appleSecret(e) {
+  const u = v => b64url(new TextEncoder().encode(JSON.stringify(v))), now = Math.floor(Date.now() / 1000), t = u({ alg: 'ES256', kid: e.APPLE_KEY_ID }) + '.' + u({ iss: e.APPLE_TEAM, iat: now, exp: now + 300, aud: 'https://appleid.apple.com', sub: e.APPLE_ID });
+  const key = await crypto.subtle.importKey('pkcs8', b64(e.APPLE_KEY.replace(/-----[^-]+-----|\\n|\s/g, '')), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return t + '.' + b64url(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(t)));
+}
+// who() gives the ID of the account, and for Apple also a token, which is needed to end the connection when the account is deleted
 const LOGIN = {
   google: {
     on: e => e.GOOGLE_ID && e.GOOGLE_SECRET,
     url: (e, back, state, nonce) => (e.GOOGLE_AUTH || 'https://accounts.google.com/o/oauth2/v2/auth') + '?' + new URLSearchParams({ client_id: e.GOOGLE_ID, redirect_uri: back, response_type: 'code', scope: 'openid', state, nonce, prompt: 'select_account' }),
     async who(e, code, back, nonce) {
       const r = await ask(e.GOOGLE_TOKEN || 'https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code, client_id: e.GOOGLE_ID, client_secret: e.GOOGLE_SECRET, redirect_uri: back, grant_type: 'authorization_code' }) });
-      const [h, b, s] = ((r.ok && (await r.json()).id_token) || '').split('.'); if (!s) throw new No(403, 'Google did not confirm the login');
-      const txt = v => JSON.parse(new TextDecoder().decode(b64(v))), head = txt(h), c = txt(b), keysUrl = e.GOOGLE_KEYS || 'https://www.googleapis.com/oauth2/v3/certs';
-      let cached = jwks.get(keysUrl), jwk = cached && Date.now() - cached.at < 5 * MIN ? cached.keys.find(k => k.kid === head.kid) : null;
-      if (!jwk) { const keys = (await (await ask(keysUrl)).json()).keys; if (Array.isArray(keys)) { jwks.set(keysUrl, { at: Date.now(), keys }); jwk = keys.find(k => k.kid === head.kid); } }
-      if (!jwk || head.alg !== 'RS256') throw new No(403, 'Google did not confirm the login');
-      const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-      const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), new TextEncoder().encode(h + '.' + b));
-      if (!ok || c.aud !== e.GOOGLE_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || !(c.exp * 1000 > Date.now() - 30e3) || c.nonce !== nonce || !c.sub) throw new No(403, 'Google did not confirm the login');
-      return c.sub;
+      return { sub: await signed('Google', r.ok && (await r.json()).id_token, e.GOOGLE_KEYS || 'https://www.googleapis.com/oauth2/v3/certs', e.GOOGLE_ID, ['accounts.google.com', 'https://accounts.google.com'], nonce) };
     },
+  },
+  // without a scope Apple gives neither name nor e-mail, and answers with an ordinary address like the others
+  apple: {
+    on: e => e.APPLE_ID && e.APPLE_TEAM && e.APPLE_KEY_ID && e.APPLE_KEY,
+    url: (e, back, state, nonce) => (e.APPLE_AUTH || 'https://appleid.apple.com/auth/authorize') + '?' + new URLSearchParams({ client_id: e.APPLE_ID, redirect_uri: back, response_type: 'code', state, nonce }),
+    async who(e, code, back, nonce) {
+      const r = await ask(e.APPLE_TOKEN || 'https://appleid.apple.com/auth/token', { method: 'POST', body: new URLSearchParams({ code, client_id: e.APPLE_ID, client_secret: await appleSecret(e), redirect_uri: back, grant_type: 'authorization_code' }) }), q = r.ok ? await r.json() : {};
+      return { sub: await signed('Apple', q.id_token, e.APPLE_KEYS || 'https://appleid.apple.com/auth/keys', e.APPLE_ID, ['https://appleid.apple.com'], nonce), token: q.refresh_token };
+    },
+    async end(e, token) { const r = await ask(e.APPLE_REVOKE || 'https://appleid.apple.com/auth/revoke', { method: 'POST', body: new URLSearchParams({ client_id: e.APPLE_ID, client_secret: await appleSecret(e), token, token_type_hint: 'refresh_token' }) }); if (!r.ok) throw Error('Apple did not end the connection: ' + r.status); },
   },
   facebook: {
     on: e => e.FACEBOOK_ID && e.FACEBOOK_SECRET,
@@ -61,7 +83,7 @@ const LOGIN = {
       const t = r.ok && (await r.json()).access_token; if (!t) throw new No(403, 'Facebook did not confirm the login');
       const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(e.FACEBOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), proof = hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(t)));
       const m = await ask(g + '/me?' + new URLSearchParams({ fields: 'id', access_token: t, appsecret_proof: proof })), v = m.ok ? await m.json() : {}; if (!v.id) throw new No(403, 'Facebook did not confirm the login');
-      return String(v.id);
+      return { sub: String(v.id) };
     },
   },
 };
@@ -76,11 +98,12 @@ export class Homes extends DurableObject {
       CREATE TABLE IF NOT EXISTS session(token TEXT PRIMARY KEY, user TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS home(id TEXT PRIMARY KEY, user TEXT UNIQUE, json TEXT, at INTEGER, hidden INTEGER DEFAULT 0, prev TEXT);
       CREATE TABLE IF NOT EXISTS key(user TEXT PRIMARY KEY, key TEXT UNIQUE);
-      CREATE TABLE IF NOT EXISTS report(home TEXT, user TEXT, at INTEGER, PRIMARY KEY(home,user));`);
+      CREATE TABLE IF NOT EXISTS report(home TEXT, user TEXT, at INTEGER, PRIMARY KEY(home,user));
+      CREATE TABLE IF NOT EXISTS apple(user TEXT PRIMARY KEY, token TEXT, at INTEGER);`);
     this.photos = new Photos(this.sql, No, secret);
   }
   rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
-  sweep(now) { for (const [t, l] of [['flow', 10 * MIN], ['done', 2 * MIN], ['session', LIFE]]) this.sql.exec(`DELETE FROM ${t} WHERE at<?`, now - l); this.photos.sweep(now); }
+  sweep(now) { for (const [t, l] of [['flow', 10 * MIN], ['done', 2 * MIN], ['session', LIFE], ['apple', LIFE]]) this.sql.exec(`DELETE FROM ${t} WHERE at<?`, now - l); this.photos.sweep(now); }
   limit(m, k, max, cap = 4096, win = MIN) {
     const now = Date.now(), c = m.get(k);
     if (!c || now - c.at > win) { if (c) m.delete(k); else if (m.size >= cap) m.delete(m.keys().next().value); m.set(k, { at: now, n: 1 }); return true; }
@@ -118,8 +141,8 @@ export class Homes extends DurableObject {
     if (step !== 'svar') throw new No(404, 'Not found');
     const f = this.rows('DELETE FROM flow WHERE state=? AND who=? RETURNING *', url.searchParams.get('state') || '', who)[0]; if (!f) throw new No(400, 'That login has run out. Start again from the game');
     const to = h => new Response(null, { status: 302, headers: { location: f.back + '#' + h, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } }), code = url.searchParams.get('code'); if (!code) return to('login=no');
-    let sub; try { sub = await P.who(this.env, code, here, f.nonce); } catch (e) { if (!(e instanceof No)) console.error(e); return to('login=no'); }
-    const once = secret(); this.sql.exec('INSERT INTO done VALUES(?,?,?,?)', await hash(once), f.challenge, await hash(who + ':' + sub + ':' + (this.env.ID_SALT || '')), now); return to('login=' + once);
+    let q; try { q = await P.who(this.env, code, here, f.nonce); } catch (e) { if (!(e instanceof No)) console.error(e); return to('login=no'); }
+    const once = secret(), user = await hash(who + ':' + q.sub + ':' + (this.env.ID_SALT || '')); if (q.token) this.sql.exec('INSERT OR REPLACE INTO apple VALUES(?,?,?)', user, q.token, now); this.sql.exec('INSERT INTO done VALUES(?,?,?,?)', await hash(once), f.challenge, user, now); return to('login=' + once);
   }
   async user(req) { const t = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || '')?.[1], s = t && this.rows('SELECT * FROM session WHERE token=?', await hash(t))[0]; if (!s) throw new No(401, 'Log in first'); return s; }
   mine(user) { const h = this.rows('SELECT id,json,hidden FROM home WHERE user=?', user)[0]; return h ? { ...JSON.parse(h.json), id: h.id, hidden: !!h.hidden } : null; }
@@ -136,7 +159,8 @@ export class Homes extends DurableObject {
     if (req.method !== 'GET' && path !== '/me/out' && !this.limit(this.writes, s.user, CALLS)) throw new No(429, 'Too fast. Wait a minute');
     if (photoPath(path)) { if (!this.env.WORK_KEY) throw new No(404, 'Photos are not read here yet'); const res = await this.photos.call(req, path, s.user, max => this.body(req, max)); if (path === '/front' && (req.method === 'POST' || req.method === 'DELETE')) this.listCache = null; return res; }
     if (m === 'GET /me') return { home: this.mine(s.user) };
-    if (m === 'POST /me/out') { this.sql.exec('DELETE FROM session WHERE token=?', s.token); return { ok: true }; }
+    if (m === 'POST /me/out') { this.sql.exec('DELETE FROM session WHERE token=?', s.token); this.sql.exec('DELETE FROM apple WHERE user=? AND NOT EXISTS(SELECT 1 FROM session WHERE user=?)', s.user, s.user); return { ok: true }; }
+    if (m === 'DELETE /me') { await this.forget(s.user); return { ok: true }; }
     if (m === 'POST /home') {
       const h = sound((await this.body(req)).house); if (this.mine(s.user)) throw new No(409, 'You already have a house. Remove it first');
       const R = this.rows('SELECT json FROM home'); if (R.length >= HOUSES) throw new No(429, 'The city is full'); if (R.some(r => meet(h, JSON.parse(r.json)))) throw new No(409, 'Somebody has already moved in here');
@@ -154,6 +178,12 @@ export class Homes extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO report VALUES(?,?,?)', id, s.user, now); if (this.rows('SELECT count(*) c FROM report WHERE home=?', id)[0].c >= REPORTS) { this.sql.exec('UPDATE home SET hidden=1 WHERE id=?', id); this.listCache = null; } return { ok: true };
     }
     throw new No(404, 'Not found');
+  }
+  // the whole account: everything that is kept about it, on every device. What Apple says does not stop it
+  async forget(user) {
+    const t = this.rows('SELECT token FROM apple WHERE user=?', user)[0]?.token; this.sql.exec('DELETE FROM report WHERE user=? OR home IN(SELECT id FROM home WHERE user=?)', user, user);
+    for (const k of ['home', 'key', 'session', 'done', 'apple']) this.sql.exec(`DELETE FROM ${k} WHERE user=?`, user); this.photos.forget(user); this.calls.delete(user); this.writes.delete(user); this.listCache = null;
+    if (t && LOGIN.apple.on(this.env)) try { await LOGIN.apple.end(this.env, t); } catch (e) { console.error(e); }
   }
   // the link people share: a page with a picture for the chat it is pasted in, which sends everybody else on to the house in the game
   async card(url) {

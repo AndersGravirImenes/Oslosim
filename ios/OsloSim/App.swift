@@ -58,10 +58,9 @@ final class Guide: NSObject, WKNavigationDelegate, WKUIDelegate, ASWebAuthentica
         done(.cancel)
         if login(u) {
             let s = ASWebAuthenticationSession(url: u, callbackURLScheme: "oslosim") { [weak v] callback, _ in
-                guard let v, let callback, var comps = URLComponents(url: Files.start, resolvingAgainstBaseURL: false) else { return }
-                let back = URLComponents(url: callback, resolvingAgainstBaseURL: false)
-                comps.query = back?.query; comps.fragment = back?.fragment
-                if let next = comps.url { Task { @MainActor in v.load(URLRequest(url: next)) } }
+                guard let v, let at = callback?.fragment, at.wholeMatch(of: /login=([0-9a-f]{64}|no)/) != nil else { return }
+                // the game reads the code when it starts, and a new # alone does not start it again
+                Task { @MainActor in v.evaluateJavaScript("history.replaceState(null,'','#\(at)');location.reload()", completionHandler: nil) }
             }
             s.presentationContextProvider = self; s.prefersEphemeralWebBrowserSession = false; auth = s; s.start()
         } else { UIApplication.shared.open(u) }

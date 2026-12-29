@@ -1,5 +1,5 @@
 // The house builder: pick a house in the city, shape it, put things in the garden. The rules and the drawing are in house.js and extra.js.
-// Anyone can build right away; houses are kept in this browser, and logging in with Google claims one house to show to everyone, through server/src/homes.js.
+// Anyone can build right away; houses are kept in this browser, and logging in claims one house to show to everyone, through server/src/homes.js.
 const Homes=(()=>{
 const KEY='oslo-simulator-houses',$=i=>document.getElementById(i),TS=1000;let base=[],mine=[],O=null,cur=null,sel=-1,tool=null,past=[],on=false,hover=null,busyPick=false,note='';
 try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(a))mine=a.filter(h=>{const p=House.valid(h);if(p.length)console.warn('house left out',p);return!p.length})}catch(e){}
@@ -18,7 +18,7 @@ const all=()=>real?base.filter(b=>!b.claim):[...base.filter(b=>![...mine,...show
 const HOST=self.OSLO_HOMES||'hus.oslosim.no',API=(/^localhost:/.test(HOST)?'http://':'https://')+HOST,LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const urlKid=/[?&]kids=([01])/.exec(location.search),savedKid=LS.get('oslo-build-kid');
 let kid=urlKid?urlKid[1]==='1':savedKid!==null?savedKid==='1':self.OSLO_APP==='android',ktab='house',drag=null,ghost=null;
-let theirs=[],logins=[],token=LS.get('oslo-home-token'),me=null,my=null,ai='',told='',busy=false,resume=null,other=null,going=null,visiting=null;
+let theirs=[],logins=[],token=LS.get('oslo-home-token'),me=null,my=null,ai='',told='',busy=false,resume=null,other=null,going=null,visiting=null,sure=0;
 async function api(m,p,b){let r;try{r=await fetch(API+p,{method:m,headers:token?{Authorization:'Bearer '+token}:{},body:b&&JSON.stringify(b),signal:AbortSignal.timeout(20000)})}catch(e){throw new Error('No contact with the server. Try again')}const q=await r.json().catch(()=>({}));if(r.status===401&&token){token=me=my=null;LS.set('oslo-home-token',null)}if(!r.ok)throw new Error(q.error||'The server said no');return q}
 const same=(a,b)=>{const s=d=>JSON.stringify(Object.entries(d).sort((x,y)=>x[0]<y[0]?-1:1));return s(a)===s(b)},sound=h=>h&&!House.valid(h).length;
 // my own shared house also belongs in this browser's list, on every device where I log in
@@ -44,23 +44,31 @@ async function load(){{const v=/^#hus=([0-9a-f]{16})$/.exec(location.hash);if(v)
   else if(token)try{me=await api('GET','/me');owned(me.home)}catch(e){}
   const k=new Set();for(const t of[...shown(),...mine.filter(h=>h.shared)])for(const q of tilesOf(t))k.add(q);O.setExtra(all(),[...k]);door();if(on)panel()}
 async function login(who,claim=false,from){const v=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join(''),c=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,'0')).join('');LS.set('oslo-home-login',JSON.stringify({verifier:v,id:from||cur?.id||'new',claim:!!claim}));location.href=API+'/login/'+who+'?'+new URLSearchParams({back:self.OSLO_APP_BRIDGE?'oslosim://login':location.origin+location.pathname,challenge:c})}
-// the account on the start page: only shown once logged in (to jump to your claimed house or log out), or if a login message needs showing
-function door(){const A=$('account');if(!A)return;const l=$('bLogin'),o=$('bLogout'),m=$('loginMsg'),v=$('bVisit'),nh=shown().length+mine.length,logged=!!(token&&me);
-  A.style.display=logged||(!O?.st.playing&&told)?'':'none';l.style.display=logged?'':'none';l.textContent=my?'Go to my house':'Find my house';o.style.display=logged?'':'none';m.textContent=O?.st.playing?'':told;
+// deleting the account asks once more, and a double click does not count as a yes. The houses stay in this browser, seen by nobody else
+const GONE='This deletes your account from the server at once: the house you show, your photos of buildings and the address for your AI. It cannot be undone. Houses in this browser stay here.';
+const really=()=>performance.now()-sure>700;
+async function erase(){await api('DELETE','/me');const id=my?.id;token=me=my=null;ai='';sure=0;LS.set('oslo-home-token',null);for(const h of mine){delete h.shared;delete h.sent}keep();theirs=theirs.filter(t=>t.id!==id);
+  try{const q=await api('GET','/homes');if(typeof Photo!=='undefined')Photo.set(q.fronts,q.photos)}catch(e){}return'Your account is deleted.'}
+// the account on the start page: only shown once logged in (to jump to your claimed house, log out or delete the account), or if a login message needs showing
+function door(){const A=$('account');if(!A)return;const l=$('bLogin'),o=$('bLogout'),x=$('bErase'),m=$('loginMsg'),v=$('bVisit'),nh=shown().length+mine.length,logged=!!(token&&me);
+  A.style.display=logged||(!O?.st.playing&&told)?'':'none';l.style.display=logged?'':'none';l.textContent=my?'Go to my house':'Find my house';o.style.display=x.style.display=logged?'':'none';if(!logged)sure=0;if(sure)l.style.display='none';o.textContent=sure?'Keep my account':'Log out';x.textContent=sure?'Yes, delete my account':'Delete my account';m.textContent=O?.st.playing?'':sure?GONE:told;
   if(v){v.style.display=nh?'':'none';v.textContent=shown().length?`Visit a shared house (${shown().length})`:'Visit your house';v.onclick=()=>tour()}
   const t2=$('bTour2')?.querySelector('b');if(t2)t2.textContent=shown().length?`Visit a shared house (${shown().length})`:'Visit a shared house';
   l.onclick=()=>{if(!token)return;resume=my?mine.find(h=>h.shared===my.id)?.id||'new':'new';if(!O?.st.ready)$('loginMsg').textContent='The city is loading. You go in by yourself in a moment.';else if(O?.st.ready){const h=mine.find(q=>q.id===resume);resume=null;if(!O.st.playing){O.hooks.free?.();O.begin()}open();if(on&&h)choose({own:h})}};
-  o.onclick=async()=>{try{await api('POST','/me/out')}catch(e){}token=me=my=null;ai='';told='';LS.set('oslo-home-token',null);door()}}
+  x.onclick=async()=>{if(!sure){sure=performance.now();told='';door();return}if(!really()||busy)return;busy=true;m.textContent='One moment …';try{told=await erase()}catch(e){told=e.message;sure=0}busy=false;door()};
+  o.onclick=async()=>{if(sure){if(!busy){sure=0;door()}return}try{await api('POST','/me/out')}catch(e){}token=me=my=null;ai='';told='';LS.set('oslo-home-token',null);door()}}
 const doing=async f=>{if(busy)return;busy=true;told='One moment …';panel();try{told=await f()||''}catch(e){told=e.message}busy=false;if(on)panel()};
 const wire=h=>({...(h.map?{map:h.map}:{}),v:1,id:'x',origin:h.origin,u:h.u,level:h.level,size:h.size,hide:h.hide,near:h.near||[],design:h.design});
-function share(B){if(!logins.length)return;const claimed=!!(my&&cur.shared===my.id),w=el('div','bset bshare');w.append(el('h3','',claimed?'Show it to everyone':'Claim this house'));const say=t=>w.append(el('p','dim',t)),row=(...b)=>{const r=el('div','bopts');b.forEach(x=>{x.disabled=x.disabled||busy;r.append(x)});w.append(r)},ins=()=>row(...logins.map(k=>btn('Claim with '+k[0].toUpperCase()+k.slice(1),()=>login(k,true),'bx'))),out=btn('Log out',()=>doing(async()=>{try{await api('POST','/me/out')}finally{token=me=my=null;ai='';LS.set('oslo-home-token',null);door()}}));
+function share(B){if(!logins.length)return;const claimed=!!(my&&cur.shared===my.id),w=el('div','bset bshare');w.append(el('h3','',sure&&token&&me?'Delete my account':claimed?'Show it to everyone':'Claim this house'));const say=t=>w.append(el('p','dim',t)),row=(...b)=>{const r=el('div','bopts');b.forEach(x=>{x.disabled=x.disabled||busy;r.append(x)});w.append(r)},ins=()=>row(...logins.map(k=>btn('Claim with '+k[0].toUpperCase()+k.slice(1),()=>login(k,true),'bx'))),out=btn('Log out',()=>doing(async()=>{try{await api('POST','/me/out')}finally{token=me=my=null;ai='';LS.set('oslo-home-token',null);door()}}));
   if(told){const p=el('p','',told);p.setAttribute('role','status');w.append(p)}
+  if(sure&&token&&me){say(GONE);row(btn('Yes, delete my account',()=>{if(really())doing(async()=>{try{return await erase()}finally{sure=0;door()}})}),btn('Keep my account',()=>{sure=0;panel()}));B.append(w);return}
+  const del=btn('Delete my account',()=>{sure=performance.now();told='';panel()});
   if(!token||!me){say('This house is saved in your browser. Log in to claim it and show it to everyone. We keep no name or e-mail.');const a=el('a','','Privacy');a.href='privacy.html';a.target='_blank';w.lastChild.append(' ',a);ins()}
   else if(claimed){say(my.hidden?'This house was reported and is hidden until somebody has looked at it.':'Everyone sees this house.');const s=btn(same(cur.design,my.design)?'Up to date':'Show my changes',()=>doing(async()=>{my=(await api('PUT','/home',{design:cur.design})).home;cur.sent=my.design;keep();return'Your changes are out.'}));s.disabled=same(cur.design,my.design);
     row(btn('Share my house',()=>give(my.id,true)),btn('Copy the link',()=>copy(linkTo(my.id),'Link copied. Send it to anyone')));
-    row(s,btn('Stop showing it',()=>doing(async()=>{await api('DELETE','/home');delete cur.shared;my=null;ai='';keep();return'Only you see the house now.'})),out)}
-  else if(my){say('You already show another house. Stop showing that one first.');row(out)}
-  else row(btn('Claim this house',()=>doing(async()=>{const h=cur;my=(await api('POST','/home',{house:wire(h)})).home;h.shared=my.id;h.sent=my.design;keep();door();return'Welcome home! Everyone sees your house now.'}),'bx'),out);
+    row(s,btn('Stop showing it',()=>doing(async()=>{await api('DELETE','/home');delete cur.shared;my=null;ai='';keep();return'Only you see the house now.'})),out,del)}
+  else if(my){say('You already show another house. Stop showing that one first.');row(out,del)}
+  else row(btn('Claim this house',()=>doing(async()=>{const h=cur;my=(await api('POST','/home',{house:wire(h)})).home;h.shared=my.id;h.sent=my.design;keep();door();return'Welcome home! Everyone sees your house now.'}),'bx'),out,del);
   B.append(w)}
 // ---------- where the player and their photos are. Everything is read here in the browser; no position and no photo is sent anywhere
 // the globe to the city's metres: x and y from 59.91 N, 10.75 E

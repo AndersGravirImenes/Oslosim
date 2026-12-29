@@ -1,15 +1,20 @@
-// Homes, with stand-ins for Google and Facebook. Start the server with `node dev/homes.js` first; without it these tests are skipped
+// Homes, with stand-ins for Google, Apple and Facebook. Start the server with `node dev/homes.js` first; without it these tests are skipped
 import test, { before, after } from 'node:test'; import assert from 'node:assert'; import http from 'node:http';
 import { generateKeyPairSync, createSign, createHash, randomBytes } from 'node:crypto';
 import { FAKE, PORT, PAGE } from '../dev/homes.js';
 const HOST = 'http://localhost:' + PORT, sha = s => createHash('sha256').update(s).digest('hex'), rnd = () => randomBytes(32).toString('hex');
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, u = v => Buffer.from(JSON.stringify(v)).toString('base64url');
 const skip = await fetch(HOST + '/status').then(() => false, () => 'the homes server is not running');
-const PEOPLE = { kari: ['g1', 'Kari', 'Nordmann'], ola: ['g2', 'Ola', 'Nordmann'], per: ['g3', 'Per', 'Hansen'], una: ['g4', 'Una', 'Lie'], ida: ['g5', 'Ida', 'Berg'] }; let twist = {}, nonce = '', key = privateKey, srv;
+const PEOPLE = { kari: ['g1', 'Kari', 'Nordmann'], ola: ['g2', 'Ola', 'Nordmann'], per: ['g3', 'Per', 'Hansen'], una: ['g4', 'Una', 'Lie'], ida: ['g5', 'Ida', 'Berg'] }; let twist = {}, nonce = '', key = privateKey, srv, ended = [], deaf = false;
 before(() => skip || new Promise(ok => { srv = http.createServer(async (q, r) => {
   let b = ''; for await (const c of q) b += c; const p = new URL(q.url, FAKE), f = new URLSearchParams(b), out = o => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(o)); };
   if (p.pathname === '/keys') return out({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k' }] });
   if (p.pathname === '/token') { const w = PEOPLE[f.get('code')]; if (!w || f.get('client_secret') !== 'gs') { r.statusCode = 400; return out({}); } const t = u({ alg: 'RS256', kid: 'k' }) + '.' + u({ iss: 'https://accounts.google.com', aud: 'gid', exp: Date.now() / 1000 + 600, nonce, sub: w[0], ...twist }); return out({ id_token: t + '.' + createSign('RSA-SHA256').update(t).sign(key).toString('base64url') }); }
+  if (p.pathname === '/atoken' || p.pathname === '/arevoke') {
+    const [h, c, s] = f.get('client_secret').split('.'), J = v => JSON.parse(Buffer.from(v, 'base64url')); assert.deepEqual(J(h), { alg: 'ES256', kid: 'kid' }); const q = J(c); assert.deepEqual([q.iss, q.sub, q.aud, f.get('client_id')], ['team', 'aid', 'https://appleid.apple.com', 'aid']); assert.ok(q.exp - q.iat <= 600); assert.equal(Buffer.from(s, 'base64url').length, 64);
+    if (p.pathname === '/arevoke') { ended.push(f.get('token')); if (deaf) r.statusCode = 400; return out({}); }
+    const t = u({ alg: 'RS256', kid: 'k' }) + '.' + u({ iss: 'https://appleid.apple.com', aud: 'aid', exp: Date.now() / 1000 + 600, nonce, sub: 'a-' + f.get('code'), ...twist }); return out({ refresh_token: 'R-' + f.get('code'), id_token: t + '.' + createSign('RSA-SHA256').update(t).sign(key).toString('base64url') });
+  }
   if (p.pathname === '/fb/oauth/access_token') return out({ access_token: 'T' + f.get('code') });
   if (p.pathname === '/fb/me') return out(p.searchParams.get('appsecret_proof') ? { id: '77' } : {});
   r.statusCode = 404; r.end();
@@ -99,6 +104,29 @@ test('photos of buildings', { skip }, async () => {
   const d = await call('POST', '/photo', p, { at, jpeg, taken: { lat: '59.9', lon: 10.7, dir: 900, time: 5 } }); assert.equal(d.s, 200); await work(''); await work('/' + d.id, { style: 'wood', wall: '#8b3a3a' }); await call('POST', '/front', p, { photo: d.id }); const G = (await admin({ do: 'fronts' })).fronts.find(f => f.wall === '#8b3a3a'); assert.deepEqual([G.lat, G.lon, G.dir, G.time], [null, null, null, null]); await admin({ do: 'remove-front', at }); assert.ok(!(await fronts()).includes(spot));
 });
 
+test('Apple', { skip }, async () => {
+  assert.ok((await call('GET', '/homes')).login.includes('apple')); const a = await begin('apple', rnd()); assert.equal(a.searchParams.get('scope'), null); assert.ok(a.searchParams.get('redirect_uri').endsWith('/login/apple/svar'));
+  const k = await enter('liv', 'apple'); assert.match(k.token, /^[0-9a-f]{64}$/); assert.equal((await call('GET', '/me', k.token)).s, 200);
+  for (const t of [{ aud: 'gid' }, { iss: 'https://accounts.google.com' }, { exp: 1 }, { nonce: 'old' }]) { twist = t; const b = await begin('apple', rnd()); nonce = b.searchParams.get('nonce'); assert.equal(await finish('apple', 'liv', b.searchParams.get('state')), PAGE + '/#login=no'); } twist = {};
+  // an answer that was started with one of them does not count with the other
+  const g = await begin('google', rnd()); assert.equal(await finish('apple', 'liv', g.searchParams.get('state')), 400);
+});
+test('deleting the account', { skip }, async () => {
+  const one = (await enter('liv', 'apple')).token, two = (await enter('liv', 'apple')).token, p = (await enter('per')).token, at = [-1900, 2000], jpeg = '/9j/' + 'A'.repeat(2000), work = (path, b = {}) => fetch(HOST + '/work' + path, { method: 'POST', headers: { Authorization: 'Bearer work' }, body: JSON.stringify(b) }).then(r => r.json());
+  assert.equal((await call('DELETE', '/me')).s, 401); await call('DELETE', '/home', p); const his = (await call('POST', '/home', p, { house: house(100) })).home; assert.ok(his);
+  assert.equal((await call('POST', '/home', one, { house: house(600) })).s, 200); const { key: ai } = await call('POST', '/key', one); await call('POST', '/report', one, { id: his.id });
+  const f = await call('POST', '/photo', one, { at, jpeg }); await work(''); await work('/' + f.id, { style: 'wood', wall: '#8b3a3a' }); assert.equal((await call('POST', '/front', one, { photo: f.id })).s, 200); const wait = await call('POST', '/photo', one, { at, jpeg }); assert.equal(wait.s, 200);
+  const before = await call('GET', '/homes'); assert.equal(before.homes.length, 2); assert.ok(before.fronts.some(q => q[0] === at[0]));
+  // a code that is on its way in is worth nothing afterwards
+  const v = rnd(), b = await begin('apple', v); nonce = b.searchParams.get('nonce'); const code = (await finish('apple', 'liv', b.searchParams.get('state'))).split('=')[1];
+  ended = []; assert.deepEqual(await call('DELETE', '/me', one), { s: 200, ok: true }); assert.deepEqual(ended, ['R-liv']);
+  for (const t of [one, two]) assert.equal((await call('GET', '/me', t)).s, 401); assert.equal((await call('POST', '/login/done', '', { code, verifier: v })).s, 403); assert.equal((await fetch(HOST + '/mcp/' + ai, { method: 'POST', body: '{}' })).status, 404); assert.deepEqual(await work(''), {}, 'the photo that waited is gone');
+  const now = await call('GET', '/homes'); assert.deepEqual(now.homes.map(h => h.id), [his.id]); assert.ok(!now.fronts.some(q => q[0] === at[0]));
+  const L = await fetch(HOST + '/admin', { method: 'POST', headers: { Authorization: 'Bearer admin' }, body: '{"do":"list"}' }).then(r => r.json()); assert.equal(L.homes.find(h => h.id === his.id).reports, 0);
+  // the same person can come back, with nothing left. Logging out forgets the token, and an Apple that does not answer stops nothing
+  const again = (await enter('liv', 'apple')).token; assert.equal((await call('GET', '/me', again)).home, null); deaf = true; ended = []; assert.equal((await call('DELETE', '/me', again)).s, 200); deaf = false; assert.equal(ended.length, 1); assert.equal((await call('GET', '/me', again)).s, 401);
+  ended = []; assert.equal((await call('DELETE', '/me', p)).s, 200); assert.equal(ended.length, 0); assert.equal((await call('GET', '/homes')).homes.length, 0);
+});
 test('serve.js ignores spoofed X-Forwarded-For without TRUST_PROXY=1', async () => {
   const { spawn } = await import('node:child_process');
   const { mkdtempSync, rmSync } = await import('node:fs');
