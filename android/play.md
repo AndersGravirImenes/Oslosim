@@ -16,12 +16,15 @@ Keep `versionCode` higher than the last one on GitHub too, so that either can up
 
 ## Not ready yet
 
-Google asks for this when players share something that others see ([user-generated content](https://support.google.com/googleplay/android-developer/answer/9876937)). It has to be in place before production, and should be before the closed test:
+Pictures are missing: at least two screenshots from a phone, and a feature graphic of 1024 × 500. The icon is `icons/512.png`.
 
-- a way to block a player or hide what they share. Reporting a house is there
-- rules the player says yes to before the first house, photo or result is shared
+## What players share
 
-Pictures are missing too: at least two screenshots from a phone, and a feature graphic of 1024 × 500. The icon is `icons/512.png`.
+Google asks for rules, reporting and blocking when players share something that others see ([user-generated content](https://support.google.com/googleplay/android-developer/answer/9876937)). All are in `rules.js`, `race.js` and `build.js`:
+
+- **Rules:** nothing is shared before the player has pressed "I accept the rules". They can be read again under "Rules" on the start page
+- **Blocking:** "Hide players" on the start page, "Hide player" on an invitation, and "Hide this house" at a house. It is kept on the device. A hidden player can still see the one who hid them
+- **Reporting:** a house is reported in the builder. A name is reported on GitHub, which needs an account there. Google may want this inside the app
 
 ## Store listing
 
@@ -102,6 +105,8 @@ Play Console explains what counts as collecting and as sharing. Read it when fil
 
 ## Notes for the review
 
-> The game needs no account. Type any name on the start page and press the yellow button to play.
+> The game needs no account. Type any name on the start page and press the yellow button to play. The rules for sharing come up the first time; "Play without sharing" works too.
+>
+> "Hide players" on the start page hides another player, and a shared house has "Hide this house". Houses are reported in the builder.
 >
 > The app shows the game in a web view, and all of it is in the package. It fetches changed game files (HTML, JavaScript and map data) from our own site, oslosim.no, over HTTPS, each checked against its checksum. It never downloads native code.

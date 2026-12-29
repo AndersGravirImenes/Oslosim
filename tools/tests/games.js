@@ -60,7 +60,7 @@ async function runProfile(name,w,h,mobile){
     if(mobile)await send('Emulation.setTouchEmulationEnabled',{enabled:true});
     await send('Page.navigate',{url:`http://localhost:${web.address().port}/`});
     await until('the city to load',"!!(window.OSLO&&OSLO.st.ready&&window.OSLO_RACE)",100);
-    await run(`localStorage.setItem('oslo-lang','nb');OSLO_LANG?.set?.('nb');try{OSLO_RACE.setName?.('Test')}catch(e){}`);
+    await run(`localStorage.setItem('oslo-lang','nb');OSLO_LANG?.set?.('nb');OSLO_RULES?.set(false);try{OSLO_RACE.setName?.('Test')}catch(e){}`);
     await wait(200);
     await run(`OSLO.begin()`);
     await wait(150);

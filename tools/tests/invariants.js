@@ -85,6 +85,7 @@ if(!exists('index.html')){
   for(const s of['gfx.js','sim.js','transit.js'])before('common.js',s);
   for(const s of['skiordie.js','bislett.js','skate.js','calgames.js','cannon.js','paperboy.js','ullevaal.js','osloarcade.js','northug.js','tycoon.js','simtower.js','simcity.js','kollenhopp.js','coaster.js','hospital.js','harbor.js','transport.js','manager.js','festival.js','nordmarka.js','biathlon.js'])before('retro.js',s);
   for(const s of['online.js','house.js'])before(s,'build.js');
+  for(const s of['build.js','photo.js','race.js'])before('rules.js',s);
   before('race.js','main.js');
   before('main.js','lang.js');
   before('lang.js','app.js');

@@ -62,7 +62,7 @@ Texts to paste into App Store Connect, and what to do in which order. Contact na
 >
 > Log-in with Google or Apple is only for showing a house to other players and for sending a photo of a building. Any Google or Apple account works, and we ask only for its ID, not name or e-mail. "Delete my account" is on the start page and in the builder, and removes everything stored for the account.
 >
-> Players can report a shared house in the builder.
+> Players accept the rules before anything is shared. They can report a shared house in the builder and hide it, and hide another player under "Hide players" on the start page.
 >
 > The camera is used to take a photo of a building, so that it gets the right colour in the game. The position is used to show where you are and to find the building in the photo. Both are asked for when the player chooses them.
 >
@@ -88,5 +88,5 @@ The same answers as `OsloSim/PrivacyInfo.xcprivacy`. No tracking. All of it is l
 TestFlight comes first. The App Store also asks for:
 
 - Apple login beside Google (guideline 4.8), and deleting the account in the app (5.1.1). Both are written.
-- For what players share (1.2): a filter, a way to report, a way to block a player, and contact information. Reporting is there. Hiding everything from one player is not.
+- For what players share (1.2): a filter, a way to report, a way to block a player, and contact information. Rules, hiding a player or a house, and reporting a house are there. A name is reported on GitHub, not in the app. Contact information is the GitHub page.
 - Screenshots for iPhone and iPad, and an age rating.

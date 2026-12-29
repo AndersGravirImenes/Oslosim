@@ -91,7 +91,7 @@ const off=()=>{const g=goal();return g?H(g.e[0]-G.x,g.e[1]-G.y):0};
 function save(i,v){
   const b=best(i),r=rec(i),nb=better(i,v,b),nr=!r||better(i,v,r.t);if(nb){mem.fly=[0,1,2,3,4].map(k=>k===i?v:best(k));keep()}
   if(nb&&i!==3){const o={t:v,p:[...G.trace,Math.round(G.x*10),Math.round(G.y*10),Math.round(G.z*10),0]};try{localStorage.setItem(gkey(i),JSON.stringify(o))}catch(e){}
-    if(i<3&&Net.db&&Net.id&&Net.write!==false&&!Net.all().some(q=>q.id===Net.id&&!q.me&&q.fl?.[i]&&q.fl[i]<v))Net.db.doc('ghosts/'+Net.id+'/legs/f1-'+(i+1)).set(o).catch(()=>{})}
+    if(i<3&&self.OSLO_RULES.yes&&Net.db&&Net.id&&Net.write!==false&&!Net.all().some(q=>q.id===Net.id&&!q.me&&q.fl?.[i]&&q.fl[i]<v))Net.db.doc('ghosts/'+Net.id+'/legs/f1-'+(i+1)).set(o).catch(()=>{})}
   if(nb)Net.save(); // after the route is stored, because the result is sent together with it
   return(nr?(r?'New record! ':'The first result here. '):'')+(!b?'Your first landing on this one.':nb?'Better than your best, '+unit(i,b)+'.':v===b?'The same as your best.':'Your best is '+unit(i,b)+'.')+(nr&&i<3&&Net.db?' Others will fly against your ghost.':'')}
 const soft=()=>G.imp<1.3?'A very soft landing':G.imp<2.9?'A good landing':G.imp<4.2?'A firm landing':'A hard landing';
