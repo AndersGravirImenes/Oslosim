@@ -5,8 +5,8 @@ import json,zlib,base64,os,sys,numpy as np
 from collections import defaultdict
 from shapely.geometry import Polygon,LineString;from shapely.ops import unary_union,linemerge
 from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
-sys.path.insert(0,'/home/claude/city');from base import ground # heights of the city, see tools/city/base.py
-R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../')
+from base import ground,ROOT # heights of the city, see tools/city/base.py
+R=str(ROOT)+os.sep
 OX,OY,A,LV=-4684.709,6071.768,-.5307075,373.598;C,S=np.cos(A),np.sin(A) # the edge of the take-off, the way down, metres above the sea
 W=lambda u,v:(OX+C*u-S*v,OY+S*u+C*v)
 SPLIT=6000;U2=170 # the border between the two squares, and where the lower part has its origin

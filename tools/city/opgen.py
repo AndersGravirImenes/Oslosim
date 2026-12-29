@@ -1,6 +1,6 @@
 # The Opera House, measured in twenty photos and in the height scan. All parts are given straight in the model's grid (metres), z above the sea
 import json,math,random,numpy as np
-src=open('/home/claude/city/dkgen.py').read();a_=src.index("C=dict(");exec(src[:a_].replace("from base import ground,X0,Y0","from base import ground"))
+import base as _b;src=open(_b.CITY/'dkgen.py').read();a_=src.index("C=dict(");exec(src[:a_].replace("from base import ground,X0,Y0","from base import ground"))
 import opground as og
 from shapely.geometry import Polygon,Point,LineString
 C=dict(marb='#a5abad',marb2='#a2a8aa',marb3='#a3a9ab',joint='#8a9193',gran='#9a9e9e',gran2='#8c9191',grj='#aeb3b3',alu='#aab3b8',alu2='#9da6aa',alul='#7f898e',dark='#20282d',win='#2d3a42',win2='#3d4d57',teal='#4f6b75',teal2='#668089',teal3='#486570',mull='#39444a',wood='#5b4030',wood2='#674836',wood3='#4d3628',band='#e48a35',lite='#e3c48c',lite2='#cfae78',col='#d5d0c2',lou='#4b4742',lou2='#9b8f7c',perf='#6d777d',perf2='#8b959a',sof='#8f8a80',sofd='#59544e',warm='#94805c',stage='#b4bcc0',stagel='#98a2a7',door='#a9b2b6',ink='#e9ecec',black='#15191b')
@@ -339,7 +339,7 @@ for a,b in((( 218.6,-279.5),B_),((217.2,-305.5),(218.6,-279.5)),(tuple(pt(wall(S
 line(A_,A_)
 # ---------- together with the rest
 if __name__=='__main__':
-    F='/home/claude/site3/data/homes.json';src2=open('/home/claude/city/dkgen.py').read();i=src2.index("# ---- everything together");exec(src2[i:src2.index("if __name__")].replace("!='dk'","!='op'"))
+    F=_b.DATA/'homes.json';src2=open(_b.CITY/'dkgen.py').read();i=src2.index("# ---- everything together");exec(src2[i:src2.index("if __name__")].replace("!='dk'","!='op'"))
     I=og.PC;ids=[v for k,v in I.items() if k!='ST'];LAND=[[v for p in(QE+[(157.7,-206.8),(161,-198),(97,-167),(90,-163.6),(66.5,-152.5)]) for v in p]];print('centres',cen(I['ST']),[cen(i) for i in ids])
     T.P=[p for p in T.P if not(p[0]=='S' and p[1][0]==p[1][1])]
     cir=lambda P,r,st=5:[[round(float(a[0]+(b[0]-a[0])*t),1),round(float(a[1]+(b[1]-a[1])*t),1),r] for a,b in zip(P,P[1:]) for t in np.arange(0,1,st/dist(a,b))]

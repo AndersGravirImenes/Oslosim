@@ -60,8 +60,9 @@ function ready(){
   snapSt();st.hold=true;st.free=null;st.zoom=1;pl.reset();Object.assign(pl,{puff:1,road:null});city.clear();O.restock();bus.t=0;bus.D.clear();bus.N.clear();
   const h=ST[0],n=city.near(h.x,h.y,50,e=>e.k<=6&&!(e.f&68)),d=n&&!(n.e.f&1)&&city.at(n.e,n.s).dx>0?-1:1,q=n?city.lane(n.e,d,d>0?n.s:n.e.L-n.s,-.9):{x:h.x,y:h.y,dx:1,dy:0};
   Object.assign(pl,{x:q.x,y:q.y,z:0,a:Math.atan2(q.dy,q.dx),vx:0,vy:0,om:0,jump:true,car:{ty:0,c:[.05,.18,.48],br:0,police:true},tough:knock});city.siren=true;city.hitPed=hitPed}
+let cdT=0;
 function start(){if(S.mode!=='pbrief')return;if(!D){say('Loading the addresses');get().then(start,()=>say('The addresses did not load. Try again',4000));return}
-  if(!pl.car?.police)ready();card(null);last=[];hitT=-9;hitD=0;Object.assign(G,{t:SHIFT,pts:0,calls:[],suspect:null,done:[],body:100,on:true,gen:3,warn:0,cd:3.2,go:false,still:true,open:true,load:0,why:'',late:0});S.mode='pcount';for(let i=0;i<CALLS;i++)G.calls.push(call());board()}
+  clearTimeout(cdT);cdT=0;if(!pl.car?.police)ready();card(null);last=[];hitT=-9;hitD=0;Object.assign(G,{t:SHIFT,pts:0,calls:[],suspect:null,done:[],body:100,on:true,gen:3,warn:0,cd:3.2,go:false,still:true,open:true,load:0,why:'',late:0});S.mode='pcount';for(let i=0;i<CALLS;i++)G.calls.push(call());board()}
 function off(){pl.tough=null;city.siren=false;city.sz=null;city.hitPed=null}
 function end(){
   S.mode='pdone';G.on=false;off();st.hold=true;if(st.map)O.act.map(false);pl.vx=pl.vy=pl.om=0;$('jobs').style.display=$('jstrip').style.display='none';const T=G.pts,old=mem.police?.best||0,best=T>old,t0=performance.now(),n=G.done.length;
@@ -79,7 +80,7 @@ function knock(j,what){
 function hitPed(v){if(S.mode!=='police'||pl.hurt)return;G.why='You hit a pedestrian';pl.injure(G.why,v*3.6)}
 
 function tick(dt,real){
-  if(S.mode==='pcount'){G.cd-=real;updateRoute(real);const n=Math.ceil(G.cd-.2);$('count').textContent=n>0?n:'Go';$('count').style.opacity=1;if(G.cd<=.2){S.mode='police';st.hold=false;board();setTimeout(()=>$('count').style.opacity=0,500)}return}
+  if(S.mode==='pcount'){G.cd-=real;updateRoute(real);const n=Math.ceil(G.cd-.2);$('count').textContent=n>0?n:'Go';$('count').style.opacity=1;if(G.cd<=.2){S.mode='police';st.hold=false;board();clearTimeout(cdT);cdT=setTimeout(()=>{cdT=0;$('count').style.opacity=0},500)}return}
   if(S.mode!=='police')return;updateRoute(real);const v=speed();
   if(pl.hurt){if(!G.why)G.why=pl.hurt.wet?'The patrol car drove into deep water and sank':pl.hurt.why;if(pl.down>1.7&&!(pl.wet&&pl.wet.t<3.2))end();return}
   if(!G.go&&v>1)G.go=true;if(G.open&&G.still&&v>1.6){G.open=false;board()}if(!G.go)return;
@@ -129,4 +130,4 @@ function hud(){const on=shown();if(!self.OSLO_RACE?.Fi?.active()&&!self.OSLO_RAC
   $('rh').style.display='';$('rhLeg').textContent=(n===1?'1 call handled':n+' calls handled')+(G.suspect?' · suspect aboard':'');$('rhT').textContent=clock(G.t);$('rhS').textContent=pts(G.pts)+' · patrol car '+Math.ceil(G.body)+' %';return true}
 function key(k){if(S.mode!=='police')return false;if(k==='KeyO'){flip();return true}return false}
 if($('bPolice'))$('bPolice').onclick=e=>{e.currentTarget.blur();brief()};
-return{G,active,brief,start,tick,frame,mini,map,view,hud,key,end,hint,call,worth,flip,stop(){G.on=false;G.suspect=null;off();document.body.classList.remove('amb')},get ST(){return ST||STATIONS},get D(){return D}}}
+return{G,active,brief,start,tick,frame,mini,map,view,hud,key,end,hint,call,worth,flip,stop(){clearTimeout(cdT);cdT=0;$('count').style.opacity=0;G.on=false;G.suspect=null;off();document.body.classList.remove('amb')},get ST(){return ST||STATIONS},get D(){return D}}}

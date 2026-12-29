@@ -1,6 +1,8 @@
 import pickle,math,heapq,collections,sys,json,numpy as np
+from pathlib import Path as _P;sys.path.insert(0,str(_P(__file__).resolve().parents[1]))
+from base import BUILD,bfile,ground as _gr
 from scipy.spatial import cKDTree
-A,W,N=pickle.load(open('raw.pkl','rb'));lines,ent,bikes=pickle.load(open('lines.pkl','rb'));RD=pickle.load(open('roads.pkl','rb'))
+A,W,N=pickle.load(open(bfile('raw.pkl'),'rb'));lines,ent,bikes=pickle.load(open(bfile('lines.pkl'),'rb'));RD=pickle.load(open(bfile('roads.pkl'),'rb'))
 ndt={n[0]:n[1] for n in N}
 # names for unnamed stops
 named=[(l['c'][0],0) for l in []];P=[];Q=[]
@@ -58,7 +60,7 @@ def num(s,d):
     except:return d
 import shapely
 from shapely import STRtree
-_mid=pickle.load(open('mid.pkl','rb'));_bp=[o['p'].buffer(-.35) for o in _mid['out'] if o['s']!=7 and o['m']<2.5 and o['e']>1 and o['p'].area>12];_bt=STRtree(_bp)
+_mid=pickle.load(open(bfile('mid.pkl'),'rb'));_bp=[o['p'].buffer(-.35) for o in _mid['out'] if o['s']!=7 and o['m']<2.5 and o['e']>1 and o['p'].area>12];_bt=STRtree(_bp)
 _seg=[(tuple(p),tuple(q)) for i,t,refs,c,cl in W if t.get('highway') in('footway','path','cycleway','steps','pedestrian') and 'bridge' not in t for p,q in zip(c[:-1],c[1:])]
 _ls=shapely.linestrings(np.array(_seg));_q=_bt.query(_ls,'intersects');_L=shapely.length(shapely.intersection(_ls[_q[0]],np.array(_bp,dtype=object)[_q[1]]));BAD={_seg[i] for i in set(_q[0][_L>.8])};print('path pieces inside buildings',len(BAD))
 walk=collections.defaultdict(list);car=collections.defaultdict(list);xy={};deg=collections.Counter()
@@ -99,8 +101,6 @@ for k in wk:
             if v not in seen:seen.add(v);st.append(v)
     if len(co)>len(best):best=co
 main=set(best);mk=[k for k in wk if k in main];mt=cKDTree([xy[k] for k in mk]);print('walk nodes',len(wk),'main',len(mk))
-import sys as _s;_s.path.insert(0,'/home/claude/city')
-from base import ground as _gr
 _ks=list(walk);_hz=dict(zip(_ks,_gr([xy[k][0] for k in _ks],[xy[k][1] for k in _ks]).tolist()))
 for _u in _ks:walk[_u]=[(*e,max(-.2,min(.2,(_hz.get(e[0],_hz[_u])-_hz[_u])/max(e[1],3)))) for e in walk[_u]]
 # hills: the same slowing and gaining as in the game
@@ -182,7 +182,7 @@ def evalleg(a,b,verbose=True):
     return r
 PTS=dict(opera=(88,-150),palace=(-1150,728),mono=(-2845,1960),bislett=(-845,1650),olaf=(462,1435),nyd=(1172,4670),ull=(-790,4270),hans=(-486,1911),bot=(1120,980),eke=(520,-1240),hall=(-930,150),holm=(-4640,6000),grun=(300,900),aker=(-1190,40),fram=(-2790,-690),munch=(318,-430),maj=(-1965,2210))
 if __name__=='__main__':
-    pickle.dump((lines,ent,bikes),open('lines2.pkl','wb'))
+    pickle.dump((lines,ent,bikes),open(BUILD/'lines2.pkl','wb'))
     ch=sys.argv[1].split(',');tot=collections.Counter()
     for a,b in zip(ch[:-1],ch[1:]):
         r=evalleg(PTS[a],PTS[b]);d=math.dist(PTS[a],PTS[b])

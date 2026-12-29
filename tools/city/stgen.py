@@ -1,7 +1,7 @@
 # Stortinget, measured in sixteen photos and in the height scan. u from the left as seen from Eidsvolls plass, v from the front to the back, z above the sea
 import json,math,random,pickle,numpy as np
 from stground import OUT,INN,zroad,zup,f as interp
-src=open('/home/claude/city/ntgen.py').read();exec(src[:src.index("MU=21.6")])
+import base as _b;src=open(_b.CITY/'ntgen.py').read();exec(src[:src.index("MU=21.6")])
 C.update(yb='#c1b190',yb2='#b2a282',pale='#cdc4ab',stone='#7d685f',stone2='#69574f',plin='#9c8276',plin2='#877065',blk='#23262a',conc='#8d8b86',span='#2b2e33',walk='#b5b0a6',pave='#a39e95',mb='#baa98a',blind2='#b4b1a7',rf='#454a50',rf2='#59646b',door='#4a2527',oak='#a57f4c',frame='#4b3226',lion='#988470',mane='#7f6b58',lamp2='#ffd38a',flr='#c8202f',flw='#f2f2f0',flb='#14285a',cob='#7d7a76',yel='#c1b190',lite='#7d685f',lite2='#7d685f',mould='#69574f',orn2='#7d685f',wood='#4b3226')
 PAL=list(C);ci=PAL.index
 def arc(w,k,zc,r0,r1,d,c,n=8,a0=0,a1=180,m=23):
@@ -322,13 +322,13 @@ Y=INN+[(51.2,1.2),(51.2,19),(11.3,19),(11.3,1.2)]
 for a,b in zip(Y,Y[1:]+Y[:1]):T.poly('walk',[[31.2,4,12.32],[*a,12.32],[*b,12.32]],30)
 T.ground_('pave',[[8,-19],[54.5,-19]]+[(u,v+1) for u,v in OUT[::-1]],39)
 # solid walls: the outline from the map
-OL=[p for p in pickle.load(open('/home/claude/build/raw.pkl','rb'))[0] if p[0]=='w29132806'][0][2]
+OL=[p for p in pickle.load(open(_b.BUILD/'raw.pkl','rb'))[0] if p[0]=='w29132806'][0][2]
 def loc(x,y):x-=T.o[0];y-=T.o[1];return(x*T.c+y*T.s,-x*T.s+y*T.c)
 OL=OL if OL.geom_type=='Polygon' else max(OL.geoms,key=lambda g:g.area)
 T.solid([loc(*p) for p in list(OL.exterior.coords)[:-1]])
 # ---- everything together
 T.P.append(['B',BAL])
-mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out'];F='/home/claude/site3/data/homes.json';H=[h for h in json.load(open(F)) if h.get('n')!='st']
+mid=pickle.load(open(_b.BUILD/'mid.pkl','rb'))['out'];F=_b.DATA/'homes.json';H=[h for h in json.load(open(F)) if h.get('n')!='st']
 cen=lambda i:[round(float(v),2) for v in np.array(mid[i]['p'].exterior.coords)[:-1].mean(0)]
 ids=[135716,135717,135718,135719,135720,135721,135722];print('centres',cen(76442),[cen(i) for i in ids])
 for p in [q for q in T.P if q[0]=='B']: # balusters: one shape, many places at their own heights

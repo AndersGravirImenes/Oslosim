@@ -1,9 +1,10 @@
 import sys;sys.argv=['x']
-src=open('legs.py').read().split("if __name__")[0];exec(src.split("# stops onto walk graph")[0])
+from base import CITY,DATA,EXTRACT
+src=open(CITY/'gen'/'legs.py').read().split("if __name__")[0];exec(src.split("# stops onto walk graph")[0])
 import base64,json,shapely
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
-race=json.load(open('../site/data/race.json'))['legs']
+race=json.load(open(DATA/'race.json'))['legs']
 cor=unary_union([LineString([l['s'],l['e']]).buffer(750) for l in race]);pc=shapely.prepared.prep(cor)
 T={'r':0,'f':2,'c':3,'s':4,'p':5}
 ins={k:pc.contains(Point(xy[k])) for k in main}
@@ -32,8 +33,8 @@ def nid(k):
     if k not in ids:ids[k]=len(nodes);nodes.append(xy[k])
     return ids[k]
 for e in E:nid(e[0]);nid(e[1])
-exec(open('pack.py').read().split("class B:")[0].split("X0,Y0")[0].replace("A,W,N=pickle.load(open('raw.pkl','rb'));mid=pickle.load(open('mid.pkl','rb'));R=pickle.load(open('roads.pkl','rb'))",""))
-code=open('pack.py').read();exec('class B:'+code.split('class B:')[1].split('def polys')[0])
+exec(open(EXTRACT/'pack.py').read().split("class B:")[0].split("X0,Y0")[0].replace("A,W,N=pickle.load(open('raw.pkl','rb'));mid=pickle.load(open('mid.pkl','rb'));R=pickle.load(open('roads.pkl','rb'))",""))
+code=open(EXTRACT/'pack.py').read();exec('class B:'+code.split('class B:')[1].split('def polys')[0])
 o=sorted(range(len(nodes)),key=lambda i:(int(nodes[i][1]//100),nodes[i][0]));rk={i:n for n,i in enumerate(o)}
 b=B();b.u(len(nodes))
 for i in o:b.p(dm(nodes[i][0]),dm(nodes[i][1]));b.c(0)
@@ -42,4 +43,4 @@ for a,z,t,c in E:
     b.u(rk[ids[a]]);b.u(rk[ids[z]]);b.c(t);b.u(30);b.u(0);b.c(1);b.u(0);b.c(0);b.u(0);b.u(len(c))
     for x,y in c:b.p(dm(x),dm(y))
     b.c(0);b.u(0)
-s=json.dumps([base64.b64encode(bytes(b.b)).decode()]);open('paths.json','w').write(s);print('MB',len(s)/1e6)
+s=json.dumps([base64.b64encode(bytes(b.b)).decode()]);open(CITY/'paths.json','w').write(s);print('MB',len(s)/1e6)

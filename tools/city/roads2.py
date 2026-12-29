@@ -2,7 +2,7 @@
 import numpy as np,pickle,math,collections,copy
 from shapely.geometry import box,LineString
 from base import *
-s=mm('dom_l');R=pickle.load(open('/home/claude/build/roads.pkl','rb'));B=box(X0+20,Y0+20,X0+W-20,Y0+H-20)
+s=mm('dom_l');R=pickle.load(open(BUILD/'roads.pkl','rb'));B=box(X0+20,Y0+20,X0+W-20,Y0+H-20)
 def deck(x,y,w=6.):
     r=max(1.,min(2.6,w/2-.3));k=int(np.ceil(r));yy,xx=np.mgrid[-k:k+1,-k:k+1];q=xx**2+yy**2<=r*r+.3;j=int(x-X0);i=int(y-Y0);v=s[np.clip(i+yy[q],0,H-1),np.clip(j+xx[q],0,W-1)];return float(np.percentile(v,40))/20
 E=R['E'];nxy=R['nxy'];inb=lambda e:B.contains(LineString(e['c']));gr=lambda x,y:float(ground(x,y))
@@ -47,4 +47,4 @@ for k,e in enumerate(E):
     st['raised' if z.max()>0 else 'on ground']+=1;e['c']=P;e['z']=z;e['cr']=cr;E2.append(e)
 print(st,'nodes',sum(v>gr(*nxy[n])+.05 for n,v in node.items()));q=[e for e in E2 if (np.array(e['z'])>0).any() and inb(e)]
 for e in q[:8]:print(e['k'],e['f'],np.round(e['z'],1).tolist()[:12])
-R2=dict(R);R2['E']=E2;pickle.dump(R2,open('roads2.pkl','wb'))
+R2=dict(R);R2['E']=E2;pickle.dump(R2,open(BUILD/'roads2.pkl','wb'))

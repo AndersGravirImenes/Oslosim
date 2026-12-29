@@ -4,10 +4,11 @@ from shapely import STRtree,LineString,box
 def num(s,d=None):
     m=re.search(r'-?\d+(?:[.,]\d+)?',str(s)) if s is not None else None
     return float(m.group().replace(',','.')) if m else d
-src=open('/home/claude/build/rd.py').read()
-A,W,N=pickle.load(open('/home/claude/build/raw.pkl','rb'));mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))
+from base import EXTRACT,BUILD,DATA,OSM_PBF
+src=open(EXTRACT/'rd.py').read()
+A,W,N=pickle.load(open(BUILD/'raw.pkl','rb'));mid=pickle.load(open(BUILD/'mid.pkl','rb'))
 exec(src[src.index('X0,Y0,NX'):src.index("names=[''];")].replace("print('ways',len(ways))",''))
-R=pickle.load(open('roads2.pkl','rb'));E=R['E'];nxy=R['nxy'];nm=R['names']
+R=pickle.load(open(BUILD/'roads2.pkl','rb'));E=R['E'];nxy=R['nxy'];nm=R['names']
 tags={}
 class H(osmium.SimpleHandler):
     def way(s,w):
@@ -15,7 +16,7 @@ class H(osmium.SimpleHandler):
         if 'highway' in t:
             d={k.k:k.v for k in t if k.k.startswith('cycleway') or k.k in('oneway','oneway:bicycle','width','segregated','foot','bicycle','surface','surface:colour','colour','lane_markings')}
             tags[w.id]=d
-H().apply_file('/home/claude/osm/Oslo.osm.pbf')
+H().apply_file(str(OSM_PBF))
 CW=[0,1.2,1.5,1.8,2.0,2.2,2.5,3.0]
 def side(t,s,ow):
     g=lambda k:t.get(f'cycleway:{s}{k}',t.get(f'cycleway:both{k}',t.get(f'cycleway{k}') if t.get('cycleway') in('lane','track','opposite_lane','opposite_track','shared_lane') else None))
@@ -111,9 +112,9 @@ for i,t,refs,c,cl in W:
 print('paths',len(pt),{k:round(v,1) for k,v in km.items() if 'path' in k})
 out.sort();q=0;z=[]
 for a in out:z+=[a[0]-q,*a[1:]];q=a[0]
-json.dump({'e':z,'p':pt},open('/home/claude/site3/data/cycle.json','w'),separators=(',',':'));import os;print(os.path.getsize('/home/claude/site3/data/cycle.json'))
+json.dump({'e':z,'p':pt},open(DATA/'cycle.json','w'),separators=(',',':'));import os;print(os.path.getsize(DATA/'cycle.json'))
 g=collections.defaultdict(list)
 for n,l,w0,w1,s0,s1,cd,f in raw:g[n].append((l,w0,w1,s0,s1 if s1 is not None else s0,cd,f))
 for n,v in sorted(g.items(),key=lambda a:-sum(x[0] for x in a[1]))[:32]:
     l=np.array([x[0] for x in v]);print(n or '(no name)',round(l.sum()),'m width',[round(float(np.average([x[i] for x in v],weights=l)),1) for i in(1,2)],'pavement',[round(float(np.average([x[i] for x in v],weights=l)),1) for i in(3,4)],collections.Counter(str(x[5]) for x in v).most_common(2))
-pickle.dump(raw,open('cycle.pkl','wb'))
+pickle.dump(raw,open(BUILD/'cycle.pkl','wb'))

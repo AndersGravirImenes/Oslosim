@@ -110,7 +110,7 @@ function map(c,A,B){if(!H)return;const tr=s=>self.OSLO_LANG?.t(s)||s;drawRt(c,A,
   for(const h of H){const x=A(h.x),y=B(h.y),b=G.pat&&G.pat.h===h;num(c,x,y,'H','#1f5fd0',12,1);lab(h.n+(b?tr(small?': best':': suits your patient best'):''),x,free(y,x),b?'#ffd23c':'#fff','#16181c')}
   for(const k of G.calls){const x=A(k.p.x),y=B(k.p.y);c.globalAlpha=G.pat?.75:1;num(c,x,y,k.s+1,COL[k.sev],12);lab((k.s+1)+'  '+(small?addr(k.p)+', '+clock(k.t):tr(k.what)+', '+addr(k.p)+', '+clock(k.t)),x,free(y,x),COL[k.sev],'#16181c');c.globalAlpha=1}}
 function view(M){if(!H)return;const L=[pl,...(G.pat?H:G.calls.map(c=>c.p))],x=L.map(p=>p.x),y=L.map(p=>p.y),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);M.x=(a+b)/2;M.y=(c+d)/2;M.s=Math.max(.06,Math.min(.5,(innerWidth-Math.min(320,innerWidth*.45))/(b-a+300),(innerHeight-230)/(d-c+300)))}
-function hud(){const on=shown();if(!self.OSLO_RACE?.Fi?.active())document.body.classList.toggle('amb',on);if(!on)return false;$('bJobs').style.display='';const n=G.done.length;
+function hud(){const on=shown();if(!self.OSLO_RACE?.Fi?.active()&&!self.OSLO_RACE?.Po?.active())document.body.classList.toggle('amb',on);if(!on)return false;$('bJobs').style.display='';const n=G.done.length;
   $('rh').style.display='';$('rhLeg').textContent=n===1?'1 patient delivered':n+' patients delivered';$('rhT').textContent=clock(G.t);$('rhS').textContent=pts(G.pts)+' · ambulance '+Math.ceil(G.body)+' %'+(G.pat&&G.pat.ok<.995?' · patient '+Math.round(G.pat.ok*100)+' %':'');return true}
 function key(k){if(S.mode!=='amb')return false;if(k==='KeyO'){flip();return true}return false}
 $('bAmb').onclick=e=>{e.currentTarget.blur();brief()};

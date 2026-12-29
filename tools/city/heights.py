@@ -4,7 +4,7 @@ import pickle,cv2,shapely,time,sys
 from scipy.ndimage import gaussian_filter as G,map_coordinates
 from shapely.geometry import box,LineString
 from multiprocessing import Pool
-R=pickle.load(open('/home/claude/build/roads.pkl','rb'));mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))
+R=pickle.load(open(BUILD/'roads.pkl','rb'));mid=pickle.load(open(BUILD/'mid.pkl','rb'))
 polys=lambda g:[g] if g.geom_type=='Polygon' else [q for q in getattr(g,'geoms',[]) if q.geom_type=='Polygon']
 dtm=mm('dtm_l');GR=[(m,g) for pr,m,g in mid['G']];GT=shapely.STRtree([g for m,g in GR])
 WAT=[p for m,g in GR if m==9 for p in polys(g)]
@@ -57,7 +57,7 @@ def tile(t):
     return t,np.clip(np.round((h+20)*25),0,65535).astype('u2'),(imp[ii][:,ii]>0).astype('u1')
 WTT=shapely.STRtree(WAT)
 if __name__=='__main__':
-    t0=time.time();LV=[level(p) for p in WAT];pickle.dump([(p.representative_point().x,p.representative_point().y,p.area,L) for p,L in zip(WAT,LV)],open('lev.pkl','wb'))
+    t0=time.time();LV=[level(p) for p in WAT];pickle.dump([(p.representative_point().x,p.representative_point().y,p.area,L) for p,L in zip(WAT,LV)],open(BUILD/'lev.pkl','wb'))
     big=sorted(zip([p.area for p in WAT],LV,[p.representative_point().coords[0] for p in WAT]),key=lambda q:-q[0])[:12];print(len(WAT),'water',round(time.time()-t0),'s',[(round(a/1e4),L,round(c[0]),round(c[1])) for a,L,c in big])
     J=[(i,j) for j in range(NY) for i in range(NX)]
     if len(sys.argv)>1:J=eval(sys.argv[1])

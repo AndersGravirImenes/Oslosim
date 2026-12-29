@@ -41,10 +41,13 @@ export class City extends DurableObject {
   }
   rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
 
-  async fetch() {
+  async fetch(req) {
+    const ip = req?.headers?.get('CF-Connecting-IP') || '', all = this.ctx.getWebSockets();
+    if (all.length >= (+this.env?.MAX_WS || 2500)) return new Response('Too many players', { status: 429 });
+    if (ip) { let n = 0; for (const w of all) if (w.deserializeAttachment?.()?.ip === ip && ++n >= (+this.env?.PER_IP_WS || 64)) return new Response('Too many connections', { status: 429 }); }
     const { 0: mine, 1: theirs } = new WebSocketPair();
     const pid = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('');
-    this.ctx.acceptWebSocket(theirs); theirs.serializeAttachment({ id: '', pid, w: 0, c: 0, pw: 0, pc: 0, p: null });
+    this.ctx.acceptWebSocket(theirs); theirs.serializeAttachment({ id: '', pid, ip, w: 0, c: 0, pw: 0, pc: 0, p: null });
     return new Response(null, { status: 101, webSocket: mine });
   }
 
@@ -71,7 +74,9 @@ export class City extends DurableObject {
       return this.relay(ws, { peer: { peer: a.pid, by: a.id, presence: p }, joined });
     }
     if (q.ghost) {
-      const r = this.rows('SELECT t,p FROM leg WHERE id=? AND i=? AND p IS NOT NULL ORDER BY t LIMIT 1', String(q.ghost.id), q.ghost.i | 0)[0];
+      const gid = String(q.ghost.id || ''), gi = q.ghost.i | 0;
+      if (!/^[0-9a-f]{20}$/.test(gid) || gi < 0 || gi >= FL + NF) return this.tell(ws, { ghost: q.ghost.q, t: 0, p: null });
+      const r = this.rows('SELECT t,p FROM leg WHERE id=? AND i=? AND p IS NOT NULL ORDER BY t LIMIT 1', gid, gi)[0];
       return this.tell(ws, { ghost: q.ghost.q, t: r?.t ?? 0, p: r ? JSON.parse(r.p) : null });
     }
     if (q.save) {

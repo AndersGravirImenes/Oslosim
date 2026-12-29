@@ -3,7 +3,7 @@ import pickle,numpy as np,math,shapely,collections
 from shapely.geometry import LineString,Point,box,Polygon
 from shapely.affinity import translate
 from base import *
-out=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out'];R=pickle.load(open('roads2.pkl','rb'));roofs=pickle.load(open('roofs.pkl','rb'))
+out=pickle.load(open(BUILD/'mid.pkl','rb'))['out'];R=pickle.load(open(BUILD/'roads2.pkl','rb'));roofs=pickle.load(open(BUILD/'roofs.pkl','rb'))
 P=[o['p'] for o in out];T=shapely.STRtree(P);gr=lambda x,y:float(ground(x,y));B=box(X0+30,Y0+30,X0+W-30,Y0+H-30)
 polys=lambda g:[] if g.is_empty else [g] if g.geom_type=='Polygon' else [q for q in getattr(g,'geoms',[]) if q.geom_type=='Polygon']
 lines=lambda g:[] if g.is_empty else [g] if g.geom_type=='LineString' else [q for q in getattr(g,'geoms',[]) if q.geom_type=='LineString']
@@ -60,4 +60,4 @@ for k,L in cor.items():
 for k in sorted(gone|set(cut),key=lambda k:-P[k].area)[:14]:p=P[k].representative_point();print(round(p.x),round(p.y),'area',round(P[k].area),'gone' if k in gone else 'cut')
 # not there yet when the city was measured: the building keeps the height from the map
 new={k for k in flat if k not in cor and not(out[k]['e']<=4.5 and P[k].area>90)};gone-=new
-print('gone',len(gone),'cut',len(cut),'newer than the survey',len(new));pickle.dump((gone,cut,new),open('cut.pkl','wb'))
+print('gone',len(gone),'cut',len(cut),'newer than the survey',len(new));pickle.dump((gone,cut,new),open(BUILD/'cut.pkl','wb'))

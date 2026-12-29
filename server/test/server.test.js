@@ -13,6 +13,12 @@ test('routes', () => {
   for (const g of LEGS.keys()) for (const pen of [0, 5, 15, 60]) assert.equal(checkLeg(g, route(g, 8, pen).t, route(g, 8, pen).p), '');
   const r = route(0); assert.ok(checkLeg(0, 20, r.p)); assert.ok(checkLeg(0, r.t - 10, r.p)); assert.ok(checkLeg(1, r.t, r.p)); assert.ok(checkLeg(0, r.t, null)); assert.ok(checkLeg(0, NaN, r.p));
   const f = route(0, 90); assert.match(checkLeg(0, f.t, f.p), /jumps/); const c = route(0); c.p[3] = 3; assert.match(checkLeg(0, c.t, c.p), /on foot/);
+  const oob = route(0); oob.p[4] = 150000; assert.match(checkLeg(0, oob.t, oob.p), /outside Oslo/);
+  const badZ = route(0); badZ.p[6] = 900; assert.match(checkLeg(0, badZ.t, badZ.p), /height/);
+  const badM = route(0); badM.p[7] = 6; assert.match(checkLeg(0, badM.t, badM.p), /mode/);
+  const { s, e } = LEGS[0], dx = e[0] - s[0], dy = e[1] - s[1], L = Math.hypot(dx, dy), pt = (d, m) => [Math.round((s[0] + dx / L * d) * 10), Math.round((s[1] + dy / L * d) * 10), 0, m];
+  const alt = [...pt(0, 0), ...pt(250, 4), ...pt(500, 0), ...pt(750, 4)]; for (let d = 770; d < L; d += 20) alt.push(...pt(d, 1)); alt.push(Math.round(e[0] * 10), Math.round(e[1] * 10), 0, 0);
+  assert.match(checkLeg(0, (alt.length / 4 - 1) * 2, alt), /jumps/);
 });
 test('one player posts, another sees it at once', async () => {
   const a = await join(), b = await join(); assert.notEqual(a.id, b.id); assert.deepEqual(await save(a, { n: 'Kari', legs: [route(0, 9)] }), []);

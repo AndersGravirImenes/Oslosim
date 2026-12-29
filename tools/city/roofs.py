@@ -8,9 +8,9 @@ from numba import njit
 from multiprocessing import Pool
 from pyproj import Transformer
 warnings.filterwarnings('ignore')
-from base import PRJ,ground,E0,N0,NH,X0,Y0,W,H as HH
+from base import PRJ,ground,E0,N0,NH,X0,Y0,W,H as HH,BUILD
 T=Transformer.from_crs(PRJ,'EPSG:25832',always_xy=True);Ti=Transformer.from_crs('EPSG:25832',PRJ,always_xy=True)
-S=np.load('/home/claude/city/dom_utm.npy',mmap_mode='r');N1=N0+NH
+S=np.load(BUILD/'dom_utm.npy',mmap_mode='r');N1=N0+NH
 @njit(cache=True)
 def fit(X,Y,Z,n):
     sx=sy=sz=0.
@@ -280,11 +280,11 @@ def recon(p,m0):
     err=float(np.nanmedian(np.abs(rz)));err90=float(np.nanpercentile(np.abs(rz),90))
     return dict(lathe=lathe,ox=ox,oy=oy,main=main,planes=planes,faces=out,walls=W,boxes=bx,g=zg,err=err,err90=err90,n=n,nl=len(kept),nf=nf)
 if __name__=='__main__':
-    mid=pickle.load(open('/home/claude/build/mid.pkl','rb'))['out'];B=box(X0+15,Y0+15,X0+W-15,Y0+HH-15)
+    mid=pickle.load(open(BUILD/'mid.pkl','rb'))['out'];B=box(X0+15,Y0+15,X0+W-15,Y0+HH-15)
     J=[(k,o['p'],o['m']) for k,o in enumerate(mid) if B.contains(o['p']) and o['s']!=7 and o['p'].area>7]
     if len(sys.argv)>1:J=J[::int(sys.argv[1])]
     t=time.time()
     with Pool(2) as P:R_=dict(P.imap_unordered(work,J,chunksize=100))
     er=[v for v in R_.values() if isinstance(v,str)];ok={k:v for k,v in R_.items() if isinstance(v,dict)};print(len(J),'ok',len(ok),'none',sum(v is None for v in R_.values()),'err',len(er),collections.Counter(er).most_common(4),round(time.time()-t),'s')
     e=np.array([v['err'] for v in ok.values()]);e9=np.array([v['err90'] for v in ok.values()]);print('median error',np.median(e).round(3),'p90 of buildings',np.percentile(e,90).round(3),'| 90 % of cells within',np.median(e9).round(2),'planes',np.mean([len(v['planes']) for v in ok.values()]).round(1),'boxes',sum(len(v['boxes']) for v in ok.values()),'walls',sum(len(v['walls']) for v in ok.values()))
-    if len(sys.argv)<2:pickle.dump(ok,open('roofs.pkl','wb'),protocol=5)
+    if len(sys.argv)<2:pickle.dump(ok,open(BUILD/'roofs.pkl','wb'),protocol=5)

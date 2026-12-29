@@ -362,4 +362,5 @@ function openHash(ev){
 }
 function tick(real){if(S.mode==='feplay'){simStep(Math.min(.05,real));draw()}}
 function map(c,X,Y){const x=X(ENTRY.x),y=Y(ENTRY.y);if(x<-30||y<-30||x>innerWidth+30||y>innerHeight+30)return;c.fillStyle='#c8102e';c.strokeStyle='#ffd23c';c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke()}
-return{G,ENTRY,active:()=>/^fe(menu|play|done)$/.test(S.mode),flying:()=>false,air:()=>null,menu,openHash,start:startScenario,tick,frame:()=>{},hud:()=>S.mode==='feplay',mini:()=>{},map,hint:()=>'',word:()=>'',actLabel:()=>'',setAct:()=>{},use:()=>false,key:k=>{if(S.mode==='feplay'&&k==='Escape'){toMenu();return true}return false},stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null}}}
+const active=()=>/^fe(menu|play|done)$/.test(S.mode),flying=()=>active();
+return{G,ENTRY,active,flying,menu,openHash,start:startScenario,tick,frame:()=>{},hud:()=>S.mode==='feplay',mini:()=>{},map,hint:()=>'',word:()=>'',actLabel:()=>'',setAct:()=>{},use:()=>false,key:k=>{if(S.mode==='feplay'&&k==='Escape'){toMenu();return true}return false},stop(){if(G.uiEl)G.uiEl.style.display='none';G.modal=null}}}

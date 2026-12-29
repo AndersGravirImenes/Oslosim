@@ -11,15 +11,16 @@ zup=f([(0,9.95),(10,10.15),(12,10.25),(16,10.65),(20,11.2),(24,11.75),(28,11.9),
 plaza=f([(4,9.55),(10,9.5),(18,9.28),(26,9.1),(34,8.98),(42,8.85),(52,8.72),(58,8.5)])
 yard=f([(-5,12.0),(-2,12.2),(2,12.4),(8,12.75),(18,12.85)])
 if __name__=='__main__':
-    g=np.load('grid.npy',mmap_mode='r+');i0,i1=int((-640-X0)/SP),int((-530-X0)/SP);j0,j1=int((300-Y0)/SP),int((400-Y0)/SP)
-    if not os.path.exists('st_grid0.npy'):np.save('st_grid0.npy',np.array(g[j0:j1,i0:i1]))
-    h=np.load('st_grid0.npy')/25.-20;y,x=np.meshgrid(Y0+np.arange(j0,j1)*SP,X0+np.arange(i0,i1)*SP,indexing='ij')
+    g=np.load(BUILD/'grid.npy',mmap_mode='r+');i0,i1=int((-640-X0)/SP),int((-530-X0)/SP);j0,j1=int((300-Y0)/SP),int((400-Y0)/SP)
+    sg=BUILD/'st_grid0.npy';sd=BUILD/'st_done'
+    if not sg.exists():np.save(sg,np.array(g[j0:j1,i0:i1]))
+    h=np.load(sg)/25.-20;y,x=np.meshgrid(Y0+np.arange(j0,j1)*SP,X0+np.arange(i0,i1)*SP,indexing='ij')
     u=(x-O[0])*C_+(y-O[1])*S_;v=-(x-O[0])*S_+(y-O[1])*C_;n=h.copy();a,b=f(OUT)(u),f(INN)(u)+1.9
     a=a+1.9*np.clip(np.minimum(u-11,51.6-u)/3,0,1);k=(u>9)&(u<53.5)&(v<=a)&(v>-19);w=np.clip((v+19)/2.5,0,1);n[k]=(h*(1-w)+plaza(u)*w)[k]
     t=np.clip((v+12)/6,0,1);rd=zroad(u)*(1-t)+zup(u)*t;ed=np.clip(np.minimum(u-7,56-u)/3.5,0,1)
     k=(u>7)&(u<56)&(v>a)&(v<3)&((v<=b)|(u<12.2)|(u>50.7))&(v<2);n[k]=(h*(1-ed)+rd*ed)[k]
     k=(((u>11.6)&(u<51.2))|((v>4)&(u>9)&(u<53.5)))&(v>b)&(v<22);n[k]=12.2
     q=np.clip(np.round((n+20)*25),0,65535).astype('u2');g[j0:j1,i0:i1]=q;g.flush();print('changed',int((abs(n-h)>.05).sum()),'nodes, max',round(float(abs(n-h).max()),2))
-    F='/home/claude/site3/data/h2_2.webp';I=np.array(Image.open(F).convert('RGB'));r,c=j0-2*1536,i0-2*1536
-    old=np.load('st_grid0.npy');cur=I[r:r+j1-j0,c:c+i1-i0];print('same place in the file:',np.abs((cur[...,0].astype(int)*256+cur[...,1])-old).max() if not os.path.exists('st_done') else 'done before')
-    I[r:r+j1-j0,c:c+i1-i0,0]=q>>8;I[r:r+j1-j0,c:c+i1-i0,1]=q&255;Image.fromarray(I).save(F,lossless=True,quality=80,method=5,exact=True);open('st_done','w').write('1');print(os.path.getsize(F))
+    F=DATA/'h2_2.webp';I=np.array(Image.open(F).convert('RGB'));r,c=j0-2*1536,i0-2*1536
+    old=np.load(sg);cur=I[r:r+j1-j0,c:c+i1-i0];print('same place in the file:',np.abs((cur[...,0].astype(int)*256+cur[...,1])-old).max() if not sd.exists() else 'done before')
+    I[r:r+j1-j0,c:c+i1-i0,0]=q>>8;I[r:r+j1-j0,c:c+i1-i0,1]=q&255;Image.fromarray(I).save(F,lossless=True,quality=80,method=5,exact=True);sd.write_text('1');print(os.path.getsize(F))
